@@ -1040,6 +1040,8 @@ requestAnimationFrame(fpsLoop);
 /* ===== Calex: ventana propia (el servidor de Calex prohíbe incrustarlo) o incrustado si lo permite ===== */
 const _calex=APPS.calex.build;
 function openCalexWin(q){
+  if(!S.calex&&!HOSTED){notify('Calex','Primero pega la dirección de tu Calex (abajo)','\u2728');return null}
+  if(q){try{navigator.clipboard.writeText(q);notify('Pregunta copiada','Pégala en Calex para enviarla','\u2728')}catch(e){}}
   const u=calexURL()+(q?'&q='+encodeURIComponent(q):'');
   const W=460,H=Math.min(820,screen.availHeight-80);
   const w=window.open(u,'calex-os-chat',`popup=yes,width=${W},height=${H},left=${Math.max(0,screen.availWidth-W-30)},top=40`);
@@ -1052,10 +1054,16 @@ APPS.calex.build=function(w,q){
     <div style="width:84px;height:84px;margin:0 auto 16px;border-radius:24px;display:grid;place-items:center;font-size:42px;background:linear-gradient(145deg,#7a5cff,#ff4fa3);box-shadow:0 14px 40px rgba(122,92,255,.5)">&#10024;</div>
     <h2 style="margin-bottom:4px">Calex</h2><p class="sub" style="max-width:340px;margin:0 auto 18px">Tu asistente se abre en su propia ventana, integrado con la isla dinámica y la barra de tareas.</p>
     <button class="btn" id="ob" style="height:40px;padding:0 26px;font-size:15px">Abrir Calex</button></div>
+    <div id="cu-box" style="display:${S.calex?'none':'block'};max-width:420px;margin:16px auto 0;padding:14px;border-radius:16px;background:var(--glass-strong)">
+      <b style="font-size:13px">Paso único: tu dirección de Calex</b>
+      <p class="sub" style="margin:4px 0 10px;font-size:12px">Pega la URL de tu Calex (la de tu servidor, p. ej. https://nixel.….workers.dev/). Se guarda en este dispositivo.</p>
+      <div style="display:flex;gap:8px"><input id="cu" placeholder="https://tu-calex.workers.dev/" inputmode="url" autocapitalize="off" style="flex:1;height:38px;border-radius:19px;border:1px solid var(--stroke);background:var(--glass);padding:0 14px;outline:0;user-select:text"><button class="btn" id="cs" style="height:38px">Guardar</button></div></div>
     <div style="display:flex;gap:8px;max-width:420px;margin:22px auto 0"><input id="qq" placeholder="Pregunta rápida a Calex…" style="flex:1;height:40px;border-radius:20px;border:1px solid var(--stroke);background:var(--glass);padding:0 16px;outline:0;user-select:text"><button class="btn g" id="qb" style="height:40px">Enviar</button></div>
     <p class="sub" style="text-align:center;margin-top:20px;font-size:12px">Atajo: Alt+Espacio · o escribe en la isla.</p>`);
   w.body.appendChild(root);
   const go=q=>openCalexWin(q);
+  const sv=()=>{let u=$('#cu',root).value.trim();if(!u)return;if(!/^https?:\/\//.test(u))u='https://'+u;if(!u.endsWith('/'))u+='/';S.calex=u;store.set('settings',S);$('#cu-box',root).style.display='none';notify('Calex','Dirección guardada','\u2728');go()};
+  $('#cs',root).onclick=sv;$('#cu',root).onkeydown=e=>{if(e.key==='Enter')sv()};
   $('#ob',root).onclick=()=>go();
   const send=()=>{const v=$('#qq',root).value.trim();if(v){go(v);$('#qq',root).value=''}};
   $('#qb',root).onclick=send;$('#qq',root).onkeydown=e=>{if(e.key==='Enter')send()};
