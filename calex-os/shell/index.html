@@ -264,7 +264,7 @@ function closeWin(w){
 }
 function toggleMax(w){
   const e=w.el;
-  if(!w.max){w.prev=e.style.cssText;e.classList.add('max');e.style.cssText+=`;left:8px;top:8px;width:${innerWidth-16}px;height:${innerHeight-30-(innerWidth<=640?100:16)}px`;w.max=true}
+  if(!w.max){w.prev=e.style.cssText;e.classList.add('max');e.style.cssText+=`;left:8px;top:8px;width:${innerWidth-16}px;height:${innerHeight-30-(innerWidth<=640?56:(document.body.classList.contains('lay-bar')?74:16))}px`;w.max=true}
   else{e.style.cssText=w.prev;w.max=false;setTimeout(()=>e.classList.remove('max'),450)}
 }
 function wire(w){
@@ -653,6 +653,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 <script src="extras2.js"></script>
 <script src="packages.js"></script>
 <script src="installer.js"></script>
+<script src="perf.js"></script>
+<script src="layout.js"></script>
+<script src="apps2.js"></script>
 <script src="icons.js"></script>
 </body>
 </html>

@@ -239,7 +239,11 @@ function drawWidgets(){
    <div class="wg glass" id="wg-calex" style="cursor:pointer"><h5>&#10024; Calex</h5><p style="color:var(--text);font-size:13px;margin:0">¿En qué te ayudo hoy?</p></div>`;
   $('#wg-calex',wg).onclick=islandAsk;
 }
-drawWidgets();setInterval(drawWidgets,1000);
+drawWidgets();
+// optimizacion: el DOM del reloj se reconstruye 1 vez por minuto; cada segundo solo se mueven las agujas
+function tickHands(){if(document.hidden)return;const L=$$('.clock svg line',wg);if(L.length<15)return;const d=new Date(),h=d.getHours()%12+d.getMinutes()/60,m=d.getMinutes()+d.getSeconds()/60,s=d.getSeconds();
+  [[12,h*Math.PI/6,26],[13,m*Math.PI/30,37],[14,s*Math.PI/30,40]].forEach(([i,a,l])=>{L[i].setAttribute('x2',50+Math.sin(a)*l);L[i].setAttribute('y2',50-Math.cos(a)*l)})}
+setInterval(tickHands,1000);setInterval(()=>{if(!document.hidden)drawWidgets()},60000);
 
 /* ===== apps nuevas ===== */
 const ARG='background:var(--glass-strong);border:1px solid var(--stroke);border-radius:10px;padding:7px 10px;outline:0;user-select:text';
@@ -349,5 +353,6 @@ APPS.settings.build=function(w){_set(w);const root=$('.set',w.body);
 /* apps preinstaladas la primera vez */
 if(!store.get('v2',false)){['calendar','weather','notes','calc','terminal','music','photos','camera','monitor','stopwatch','timer','paint'].forEach(i=>installed.add(i));
   pinned=['calex','store','files','browser','notes','calendar','weather','music','settings'];store.set('v2',true);saveApps()}
+window.__calex={doLock,openSpot,closePanels,openMC,closeMC};
 buildDock();
 })();
