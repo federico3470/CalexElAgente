@@ -209,6 +209,7 @@ const saveApps=()=>{store.set('installed',[...installed]);store.set('pinned',pin
 const wins=new Map(); let zTop=10, active=null;
 function openApp(id,arg){
   const a=APPS[id]; if(!a||!installed.has(id)){return}
+  if(a.launch){closeLP();a.launch(id);return}
   closeLP();
   const ex=[...wins.values()].find(w=>w.app===id&&!a.multi);
   if(ex){restore(ex);if(arg&&ex.onarg)ex.onarg(arg);return}
@@ -290,7 +291,7 @@ function dockItem(id){
 function buildDock(){
   dock.innerHTML='';
   pinned.filter(id=>installed.has(id)&&APPS[id]).forEach(id=>dock.appendChild(dockItem(id)));
-  [...new Set([...wins.values()].map(w=>w.app))].filter(id=>!pinned.includes(id)).forEach(id=>dock.appendChild(dockItem(id)));
+  [...new Set([...[...wins.values()].map(w=>w.app),...(window.__ext||[])])].filter(id=>!pinned.includes(id)&&APPS[id]).forEach(id=>dock.appendChild(dockItem(id)));
   dock.appendChild(el('div','sep'));
   const lp=el('button','di',`<div class="ic" style="background:${grad('#3a3a44','#16161c')}">&#9638;</div><span class="tip glass">Apps</span>`);lp.onclick=toggleLP;dock.appendChild(lp);
   const tray=el('div','',`<div id="tray"><button class="ask" id="askbtn">&#10024; Calex</button><span class="clk" id="dclock"></span></div>`);dock.appendChild(tray);
@@ -298,7 +299,7 @@ function buildDock(){
   refreshDock();
 }
 function refreshDock(){
-  const run=new Set([...wins.values()].map(w=>w.app));
+  const run=new Set([...[...wins.values()].map(w=>w.app),...(window.__ext||[])]);
   $$('.di[data-id]').forEach(d=>d.classList.toggle('on',run.has(d.dataset.id)));
   if(![...$$('.di[data-id]')].every(d=>installed.has(d.dataset.id))||[...run].some(id=>!$(`.di[data-id="${id}"]`)))buildDockLight();
 }
@@ -642,5 +643,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 </script>
 <script src="extras.js"></script>
 <script src="extras2.js"></script>
+<script src="packages.js"></script>
 </body>
 </html>

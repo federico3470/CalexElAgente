@@ -1,0 +1,16 @@
+[Unit]
+Description=Calex OS: servicio de paquetes y escritorio (calex-pkgd)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=calex
+Environment=HOME=/home/calex
+ExecStart=/usr/bin/node /opt/calex-os/daemon/calex-pkgd.mjs
+Restart=on-failure
+RestartSec=2
+PrivateTmp=yes
+# No se activa NoNewPrivileges: el servicio usa sudo para pacman.
+
+[Install]
+WantedBy=multi-user.target

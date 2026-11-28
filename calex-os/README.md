@@ -1,5 +1,7 @@
 # Calex OS
 
+> **Instalar de verdad (Arch Linux):** ISO oficial de Arch → `archinstall` (perfil mínimo) → reiniciar → como root: `CALEX_OS_REPO=https://github.com/TU_USUARIO/Calex-OS.git ./boot/install-arch.sh` → reiniciar. Arranca solo en Calex OS, con **Flatpak (Flathub), AUR y pacman** en la Calex Store y un botón de **buscar actualizaciones**.
+
 Sistema Linux con escritorio propio integrado con **Calex** (el asistente de este repositorio).
 
 | Parte | Qué es |
@@ -44,3 +46,30 @@ Ningún sistema es "100 %" compatible. Calex OS cubre: **apps web/PWA** (cualqui
 
 ## Novedades
 Pantalla de bloqueo con código opcional (cortesía, no seguridad), Centro de control, Centro de notificaciones con calendario y widgets, Spotlight (Ctrl+K), selector de ventanas, ajuste a bordes, menú contextual, dock oculto automático, animación de lanzamiento desde el icono, y apps: Calendario, Tiempo, Cámara, Fotos, Videos, Monitor del sistema, Cronómetro.
+
+## Paquetes reales: Flathub, AUR, Arch y actualizaciones
+El escritorio habla con **`calex-pkgd`** (`daemon/`, Node sin dependencias, solo `127.0.0.1:8800`), que ejecuta `flatpak`, `pacman`, `paru`/`yay`, `checkupdates` y `sway`.
+
+| Pestaña de la Store | Qué hace |
+|---|---|
+| Flathub | Busca (API de Flathub) e instala con `flatpak install --user` (sin root). |
+| AUR | Busca en el AUR RPC. **Obliga a leer el PKGBUILD** y confirmar; el servicio vuelve a descargarlo y rechaza la instalación si su sha256 cambió. Compila con `paru`. |
+| Arch | Busca con `pacman -Ss`, instala con `sudo -n pacman -S --needed`. |
+| Instaladas | Lista y quita paquetes de las tres fuentes. |
+
+**Actualizaciones** (app y botón en la Store): busca en Arch (`checkupdates`), Flatpak, AUR y Calex OS (git); insignia con el número en el dock; búsqueda automática cada 6 h (se desactiva en Ajustes); «Actualizar sistema y Flatpak» ejecuta `pacman -Syu` + `flatpak update`. Las del AUR se actualizan una a una tras revisar el PKGBUILD.
+
+**Apps nativas:** las `.desktop` instaladas aparecen en el Launchpad, Spotlight y dock; se lanzan con `gio launch`. Con **sway** (lo que instala `install-arch.sh`) las ventanas externas aparecen en el dock y se enfocan desde él.
+
+### Seguridad
+- Solo `127.0.0.1`; exige un token que solo recibe la propia página (mismo origen) y valida `Host`/`Origin` (anti DNS-rebinding/CSRF).
+- Programas con argumentos en array (nunca shell); nombres validados con listas estrictas; `--` antes del nombre.
+- `install-arch.sh` da a `calex` **sudo sin contraseña para `pacman`** (lo necesitan la Store y `paru`). Es equivalente a root para ese usuario: bórralo (`/etc/sudoers.d/10-calex-pkgd`) si no quieres instalar desde la Store. Los paquetes AUR los sube cualquiera: leer el PKGBUILD no te protege de todo.
+- Actualizar Calex OS desde git ejecuta el código de ese repositorio: solo configura uno en el que confíes.
+
+### Pruebas
+- `node daemon/test.mjs`: 35 pruebas con programas simulados (argumentos exactos, validaciones de seguridad, flujo de PKGBUILD, ventanas, lanzamiento).
+- `node daemon/demo-mock.mjs`: modo demostración (programas simulados, no instala nada) para ver la Store sin Arch.
+- Comprobado con binarios reales: `flatpak` 1.14 (búsqueda en la API de Flathub, `remote-add` y `remote-ls` con la URL oficial) y la configuración de `sway` (`sway --validate`).
+- **No probado**: `pacman`, `paru`, `checkupdates`, el instalador `install-arch.sh` y el arranque completo en un Arch real (no hay Arch aquí). Instalar un paquete Flatpak real de principio a fin tampoco (descarga cientos de MB).
+- `boot/install-debian.sh` es la versión anterior (solo Flatpak, sin AUR).
