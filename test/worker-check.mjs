@@ -62,7 +62,7 @@ const profile = { name: "Zoe", tone: "funny", avatar: { kind: "valen", color: "#
 try {
   // 1) interfaz y cabeceras
   let r = await call("/"); let html = await r.text();
-  t("sirve la interfaz con cabeceras de seguridad", r.status === 200 && r.headers.get("content-security-policy")?.includes("frame-ancestors 'none'") && r.headers.get("x-frame-options") === "DENY");
+  t("sirve la interfaz con cabeceras de seguridad", r.status === 200 && r.headers.get("content-security-policy")?.includes("frame-ancestors 'self'") && r.headers.get("x-frame-options") === "SAMEORIGIN");
   t("la interfaz web: login primero, invitado, sin pasos de PC", html.includes("Entrar como invitado") && html.includes("/auth/guest") && !html.includes("'device','safety'") && html.includes("Powered by Intelligence"));
   // 2) sin sesión
   r = await call("/auth/status"); let st = await r.json();

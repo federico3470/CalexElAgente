@@ -194,7 +194,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const grad=(a,b)=>`linear-gradient(145deg,${a},${b})`;
 
 /* ================= ajustes ================= */
-const defCalex=(location.protocol==='file:'||!location.hostname)?'http://localhost:8787/':location.origin+'/';
+const HOSTED=/^\/os(\/|$)/.test(location.pathname);   // Calex OS servido por el propio servidor de Calex (mismo origen)
+const defCalex=HOSTED?location.origin+'/':'http://localhost:8787/';
+const calexMode=()=>S.calexMode||(HOSTED?'embed':'window');
+// Con el mismo origen, el sistema habla con Calex directamente (sin postMessage): envia la pregunta a su funcion send()
+function askCalexIn(f,q,tries){try{const cw=f.contentWindow;if(typeof cw.send==='function'&&cw.document.readyState!=='loading'){if(typeof cw.newChat==='function'&&cw.document.querySelector('.m.u,.m.a')){}cw.send(q);return true}}catch(e){return false}
+  if(tries>0)setTimeout(()=>askCalexIn(f,q,tries-1),700);return false}
 const S=Object.assign({theme:'dark',accent:'#0a84ff',blur:28,noblur:false,wall:0,calex:'',still:false,dockAuto:false},store.get('settings',{}));
 const WALLS=[['#5b3df5','#ff4f9a','#0ac8ff'],['#ff7a18','#ff3d6e','#7b2ff7'],['#00c9a7','#0072ff','#845ec2'],['#232526','#414345','#0a84ff'],['#f9d423','#ff4e50','#8e2de2']];
 function applySettings(){
@@ -403,7 +408,8 @@ reg({id:'calex',name:'Calex',icon:'&#10024;',bg:grad('#7a5cff','#ff4fa3'),cat:'I
     err.style.cssText='display:none;position:absolute;inset:0;background:var(--win-solid)';w.body.appendChild(err);
     let ok=false;f.onload=()=>{ok=true;err.style.display='none'};setTimeout(()=>{if(!ok)err.style.display='block'},6000);
     $('#rt',err).onclick=()=>{err.style.display='none';f.src=calexURL()};
-    w.onarg=q=>{f.src=calexURL()+'&q='+encodeURIComponent(q);try{f.contentWindow.postMessage({type:'calex-os:ask',text:q},'*')}catch(e){}};
+    if(q)f.addEventListener('load',()=>askCalexIn(f,q,20),{once:true});
+    w.onarg=q=>{if(!askCalexIn(f,q,0)){f.src=calexURL()+'&q='+encodeURIComponent(q);f.addEventListener('load',()=>askCalexIn(f,q,20),{once:true})}};
   }});
 
 /* --- Tienda --- */

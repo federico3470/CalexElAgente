@@ -238,7 +238,7 @@ APPS.settings.build=function(w,arg){
         ${row('Tipo de conexión',c.effectiveType?`Velocidad estimada ${c.downlink||'?'} Mbps · latencia ${c.rtt||'?'} ms`:'El navegador no informa de la conexión',`<b>${esc((c.type||c.effectiveType||'—').toString().toUpperCase())}</b>`)}
         ${row('Ahorro de datos','Activado por el sistema: '+(c.saveData?'sí':'no'),'')}
         ${row('Dirección de Calex','URL de tu servidor de Calex (p. ej. https://nixel.….workers.dev/)',`<input class="txt" id="cu" placeholder="http://localhost:8787/" value="${esc(S.calex||'')}" style="width:240px">`)}
-        ${row('Abrir Calex','',`<select class="sel" id="cm"><option value="window" ${(S.calexMode||'window')==='window'?'selected':''}>En su propia ventana</option><option value="embed" ${S.calexMode==='embed'?'selected':''}>Incrustado</option></select>`)}`;
+        ${row('Abrir Calex','',`<select class="sel" id="cm"><option value="window" ${calexMode()==='window'?'selected':''}>En su propia ventana</option><option value="embed" ${calexMode()==='embed'?'selected':''}>Incrustado</option></select>`)}`;
       $('#cu',b).onchange=e=>{S.calex=e.target.value.trim();save();notify('Calex','Dirección guardada','✨')};$('#cm',b).onchange=e=>{S.calexMode=e.target.value;save()};
     },
     energia(b){
