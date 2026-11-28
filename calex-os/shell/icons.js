@@ -30,7 +30,9 @@ const ICONS={
 const GRID=S('<rect x="4.5" y="4.5" width="6" height="6" rx="1.8" fill="#fff" stroke="none"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8" fill="#fff" stroke="none"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8" fill="#fff" stroke="none"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8" fill="#fff" stroke="none"/>');
 
 const css=el('style');css.textContent=`
-.di .ic,#lp .it .ic,.row .ic,#mc .c .ic,#spot .r .ic,.pic{border-radius:30%!important}
+.di .ic,#lp .it .ic,.row .ic,#mc .c .ic,#spot .r .ic,.pic{border-radius:22.5%!important;aspect-ratio:1/1}
+.di .ic{width:100%!important;height:auto!important;align-self:center}
+.di{aspect-ratio:1/1;padding:0!important}
 .di .ic,#lp .it .ic{box-shadow:0 4px 12px rgba(0,0,0,.28)!important}
 .di .ic svg,#lp .it .ic svg,.row .ic svg,#mc .c .ic svg,#spot .r .ic svg{display:block}
 .di .ic .ic-letter{font-weight:700}
