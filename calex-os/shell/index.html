@@ -145,6 +145,7 @@ textarea.notes{width:100%;height:100%;border:0;outline:0;resize:none;background:
 .sw{display:flex;gap:8px}.sw button{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px transparent;transition:.25s var(--spring)}.sw button.on{box-shadow:0 0 0 2px var(--text);transform:scale(1.1)}
 .fi{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:14px}.fi:hover{background:var(--glass)}
 canvas{display:block;width:100%;height:100%;touch-action:none;background:#fff}
+.hero{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:20px;margin:6px 0 12px;background:linear-gradient(120deg,#7a5cff,#ff4fa3 60%,#ff9f0a);color:#fff;box-shadow:0 10px 30px rgba(122,92,255,.35)}.hero div{flex:1}.hero small{display:block;font-size:10px;letter-spacing:.12em;opacity:.8}.hero b{display:block;font-size:20px;margin:2px 0}.hero span{font-size:13px;opacity:.9}.hero .btn{background:#fff;color:#111}
 @media (max-width:640px){#menubar .m.h{display:none}.di{width:46px;height:46px}#dock{gap:6px;padding:8px}#tray .clk{display:none}.win.max-m{inset:0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -156,7 +157,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;background:#fff}
   <span style="font-size:15px">&#9672;</span><span id="appname">Calex OS</span>
   <span class="m h" data-m="Archivo">Archivo</span><span class="m h" data-m="Editar">Editar</span><span class="m h" data-m="Ver">Ver</span>
   <span class="sp"></span>
-  <span class="m" id="bat">&#128267; 100%</span><span class="m">&#128246;</span><span class="m" id="mclock"></span>
+  <span class="m" id="bat">&#128267; 100%</span><span class="m" id="mclock"></span>
 </div>
 
 <div id="island" class="s-idle">
@@ -390,6 +391,7 @@ reg({id:'store',name:'Calex Store',icon:'&#128717;',bg:grad('#1ec8ff','#0a5bff')
     function draw(){
       const cats=['Todo',...new Set(Object.values(APPS).filter(a=>!a.core).map(a=>a.cat))];
       root.innerHTML=`<h2>Calex Store</h2><p class="sub">Apps nativas del sistema, apps web (PWA) y programas Linux vía Flatpak.</p>
+        <div class="hero" id="hero"><div><small>DESTACADA</small><b>Calex Cámara y Fotos</b><span>Haz fotos y guárdalas en tu galería privada.</span></div><button class="btn" id="herob">Ver</button></div>
         <input id="sq" placeholder="Buscar en la tienda" style="width:100%;height:36px;border-radius:18px;border:1px solid var(--stroke);background:var(--glass);padding:0 16px;outline:0;user-select:text" value="${esc(q)}">
         <div class="tabs">${cats.map(c=>`<button class="${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('')}</div><div id="lst"></div>
         <div class="row" style="border:0"><div class="ic" style="background:${BG.dark}">&#127760;</div><div class="d"><b>Añadir app web</b><span>Instala cualquier sitio como app (YouTube, Spotify, WhatsApp…)</span></div><button class="btn g" id="addweb">Añadir</button></div>`;
@@ -405,6 +407,7 @@ reg({id:'store',name:'Calex Store',icon:'&#128717;',bg:grad('#1ec8ff','#0a5bff')
         };
         r.appendChild(b);lst.appendChild(r);
       });
+      const hb=$('#herob',root);if(hb)hb.onclick=()=>{q='cámara';draw()};
       $$('.tabs button',root).forEach(b=>b.onclick=()=>{cat=b.dataset.c;draw()});
       $('#sq',root).oninput=e=>{q=e.target.value;const pos=e.target.selectionStart;draw();const i=$('#sq',root);i.focus();i.setSelectionRange(pos,pos)};
       $('#addweb',root).onclick=()=>{
@@ -525,7 +528,7 @@ const TRACKS=[['Amanecer','Calex Lab'],['Neón','Calex Lab'],['Marea','Calex Lab
 let mus={i:0,playing:false,ac:null,osc:null,t:0,T:0};
 function musicTone(){
   try{if(!mus.ac)mus.ac=new (window.AudioContext||window.webkitAudioContext)();
-    mus.stopTone();const o=mus.ac.createOscillator(),g=mus.ac.createGain();o.type='sine';g.gain.value=.04;o.connect(g);g.connect(mus.ac.destination);
+    mus.stopTone();const o=mus.ac.createOscillator(),g=mus.ac.createGain();o.type='sine';g.gain.value=.08*(S.vol==null?.5:S.vol);o.connect(g);g.connect(mus.ac.destination);
     const notes=[[261,329,392,523],[220,277,330,440],[196,247,294,392]][mus.i];let k=0;o.frequency.value=notes[0];o.start();
     mus.arp=setInterval(()=>{k=(k+1)%notes.length;o.frequency.setTargetAtTime(notes[k],mus.ac.currentTime,.05)},450);mus.osc=o;
   }catch(e){}
@@ -623,5 +626,6 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeLP();island.close()}if(
 // service worker: funciona sin conexion e instalable como PWA
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="extras.js"></script>
 </body>
 </html>
