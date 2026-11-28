@@ -193,7 +193,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const grad=(a,b)=>`linear-gradient(145deg,${a},${b})`;
 
 /* ================= ajustes ================= */
-const defCalex=(location.protocol==='file:'||!location.hostname)?'http://localhost:8787/':location.origin+'/';
+const HOSTED=/^\/os(\/|$)/.test(location.pathname);   // Calex OS servido por el propio servidor de Calex (mismo origen)
+const defCalex=HOSTED?location.origin+'/':'http://localhost:8787/';
+const calexMode=()=>S.calexMode||(HOSTED?'embed':'window');
+// Con el mismo origen, el sistema habla con Calex directamente (sin postMessage): envia la pregunta a su funcion send()
+function askCalexIn(f,q,tries){try{const cw=f.contentWindow;if(typeof cw.send==='function'&&cw.document.readyState!=='loading'){if(typeof cw.newChat==='function'&&cw.document.querySelector('.m.u,.m.a')){}cw.send(q);return true}}catch(e){return false}
+  if(tries>0)setTimeout(()=>askCalexIn(f,q,tries-1),700);return false}
 const S=Object.assign({theme:'dark',accent:'#0a84ff',blur:28,noblur:false,wall:0,calex:'',still:false,dockAuto:false},store.get('settings',{}));
 const WALLS=[['#5b3df5','#ff4f9a','#0ac8ff'],['#ff7a18','#ff3d6e','#7b2ff7'],['#00c9a7','#0072ff','#845ec2'],['#232526','#414345','#0a84ff'],['#f9d423','#ff4e50','#8e2de2']];
 function applySettings(){
@@ -402,7 +407,8 @@ reg({id:'calex',name:'Calex',icon:'&#10024;',bg:grad('#7a5cff','#ff4fa3'),cat:'I
     err.style.cssText='display:none;position:absolute;inset:0;background:var(--win-solid)';w.body.appendChild(err);
     let ok=false;f.onload=()=>{ok=true;err.style.display='none'};setTimeout(()=>{if(!ok)err.style.display='block'},6000);
     $('#rt',err).onclick=()=>{err.style.display='none';f.src=calexURL()};
-    w.onarg=q=>{f.src=calexURL()+'&q='+encodeURIComponent(q);try{f.contentWindow.postMessage({type:'calex-os:ask',text:q},'*')}catch(e){}};
+    if(q)f.addEventListener('load',()=>askCalexIn(f,q,20),{once:true});
+    w.onarg=q=>{if(!askCalexIn(f,q,0)){f.src=calexURL()+'&q='+encodeURIComponent(q);f.addEventListener('load',()=>askCalexIn(f,q,20),{once:true})}};
   }});
 
 /* --- Tienda --- */
@@ -1041,7 +1047,7 @@ function openCalexWin(q){
   return w;
 }
 APPS.calex.build=function(w,q){
-  if((S.calexMode||'window')==='embed')return _calex(w,q);
+  if(calexMode()==='embed')return _calex(w,q);
   const root=el('div','pad',`<div style="text-align:center;padding:34px 10px 8px">
     <div style="width:84px;height:84px;margin:0 auto 16px;border-radius:24px;display:grid;place-items:center;font-size:42px;background:linear-gradient(145deg,#7a5cff,#ff4fa3);box-shadow:0 14px 40px rgba(122,92,255,.5)">&#10024;</div>
     <h2 style="margin-bottom:4px">Calex</h2><p class="sub" style="max-width:340px;margin:0 auto 18px">Tu asistente se abre en su propia ventana, integrado con la isla dinámica y la barra de tareas.</p>
@@ -2053,7 +2059,7 @@ APPS.settings.build=function(w,arg){
         ${row('Tipo de conexión',c.effectiveType?`Velocidad estimada ${c.downlink||'?'} Mbps · latencia ${c.rtt||'?'} ms`:'El navegador no informa de la conexión',`<b>${esc((c.type||c.effectiveType||'—').toString().toUpperCase())}</b>`)}
         ${row('Ahorro de datos','Activado por el sistema: '+(c.saveData?'sí':'no'),'')}
         ${row('Dirección de Calex','URL de tu servidor de Calex (p. ej. https://nixel.….workers.dev/)',`<input class="txt" id="cu" placeholder="http://localhost:8787/" value="${esc(S.calex||'')}" style="width:240px">`)}
-        ${row('Abrir Calex','',`<select class="sel" id="cm"><option value="window" ${(S.calexMode||'window')==='window'?'selected':''}>En su propia ventana</option><option value="embed" ${S.calexMode==='embed'?'selected':''}>Incrustado</option></select>`)}`;
+        ${row('Abrir Calex','',`<select class="sel" id="cm"><option value="window" ${calexMode()==='window'?'selected':''}>En su propia ventana</option><option value="embed" ${calexMode()==='embed'?'selected':''}>Incrustado</option></select>`)}`;
       $('#cu',b).onchange=e=>{S.calex=e.target.value.trim();save();notify('Calex','Dirección guardada','✨')};$('#cm',b).onchange=e=>{S.calexMode=e.target.value;save()};
     },
     energia(b){
