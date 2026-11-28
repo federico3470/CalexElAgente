@@ -1,5 +1,18 @@
 # Calex OS
 
+**Calex OS es un sistema operativo con identidad propia** (nombre, logotipo, escritorio, tienda e instalador propios) **construido sobre Arch Linux**: usa el kernel Linux y el gestor de paquetes `pacman` de Arch por debajo (por eso funcionan Flatpak, AUR y miles de paquetes). No es un Linux «desde cero»: eso exigiría mantener miles de paquetes a mano. En el sistema, `/etc/os-release` dice `Calex OS` (`ID_LIKE=arch`).
+
+## Requisitos y tamaño
+| | |
+|---|---|
+| **ISO (USB de instalación)** | ≈ 1,7 GB (1,59 GiB; híbrido BIOS + UEFI). USB de 4 GB o más. |
+| **Instalado en disco** | ≈ 4,7 GB usados tras instalar (incluye controladores de todo tipo de hardware). Recomendado **20 GB o más** para tus apps. |
+| **Memoria RAM** | El escritorio en reposo gasta ≈ 600 MB (Chromium 515 MB, servicio 64 MB, sway 18 MB) más el sistema base. **Mínimo 2 GB, recomendado 4 GB** (probado arrancando con 3–4 GB; el instalador exige ≥ 1,5 GB). |
+| **CPU** | Cualquier x86-64 de 64 bits (Intel/AMD) de los últimos ~12 años; 2 núcleos recomendados. |
+| **Gráficos** | Cualquiera con driver Mesa (Intel, AMD, NVIDIA con *nouveau*, máquinas virtuales). Sin GPU usa render por software (más lento). |
+| **Internet** | Necesario para instalar (≈ 2 GB de descarga). |
+| **Arranque** | UEFI (sin Secure Boot) o BIOS/Legacy. |
+
 > **Instalar de verdad (Arch Linux):** ISO oficial de Arch → `archinstall` (perfil mínimo) → reiniciar → como root: `CALEX_OS_REPO=https://github.com/TU_USUARIO/Calex-OS.git ./boot/install-arch.sh` → reiniciar. Arranca solo en Calex OS, con **Flatpak (Flathub), AUR y pacman** en la Calex Store y un botón de **buscar actualizaciones**.
 
 Sistema Linux con escritorio propio integrado con **Calex** (el asistente de este repositorio).
@@ -73,3 +86,9 @@ El escritorio habla con **`calex-pkgd`** (`daemon/`, Node sin dependencias, solo
 - Comprobado con binarios reales: `flatpak` 1.14 (búsqueda en la API de Flathub, `remote-add` y `remote-ls` con la URL oficial) y la configuración de `sway` (`sway --validate`).
 - **No probado**: `pacman`, `paru`, `checkupdates`, el instalador `install-arch.sh` y el arranque completo en un Arch real (no hay Arch aquí). Instalar un paquete Flatpak real de principio a fin tampoco (descarga cientos de MB).
 - `boot/install-debian.sh` es la versión anterior (solo Flatpak, sin AUR).
+
+## ISO, instalador e identidad
+- `iso/build-iso.sh` construye el ISO (Arch + archiso; ver `iso/LEEME-RUFUS.md` para flashearlo). Alternativas: `iso/build-with-docker.ps1` (Windows + Docker Desktop) o el workflow `.github/workflows/build-iso.yml`.
+- **Instalador gráfico** (`shell/installer.js`): se abre solo en el modo live; 4 pasos (disco → cuenta → confirmar → instalar) con progreso en la isla dinámica. Debajo está `calex-install` (terminal, también usable a mano).
+- **Identidad**: `boot/branding/` (logotipo SVG/PNG, splash de arranque, `os-release`, `/etc/issue`, política de Chromium). Un hook de pacman reaplica el nombre «Calex OS» si se actualiza el paquete `filesystem`.
+- Probado en QEMU: ISO en BIOS y UEFI (arranca solo al asistente) y una instalación completa sobre un disco virtual (BIOS) que luego arranca hasta el escritorio. **No probado:** hardware real, Secure Boot, instalación UEFI sobre disco, Wi-Fi real.

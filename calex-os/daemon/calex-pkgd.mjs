@@ -50,7 +50,7 @@ function caps() {
   let pretty = 'Linux';
   try { pretty = /^PRETTY_NAME="?([^"\n]*)/m.exec(fs.readFileSync('/etc/os-release', 'utf8'))[1]; } catch {}
   return { version: VERSION, os: pretty, flatpak: which('flatpak'), pacman: which('pacman'), aur: !!aurHelper(), aurHelper: aurHelper(),
-    checkupdates: which('checkupdates'), sway: which('swaymsg'), gio: which('gio'), git: which('git'), sudo: which('sudo') };
+    live: fs.existsSync('/run/archiso') || !!process.env.CALEX_INSTALLER, checkupdates: which('checkupdates'), sway: which('swaymsg'), gio: which('gio'), git: which('git'), sudo: which('sudo') };
 }
 
 /* ---------- búsquedas ---------- */
@@ -186,7 +186,7 @@ function newJob(title, steps) {
     job.status = 'running';
     for (const s of steps) {
       job.log.push('$ ' + [s.cmd, ...s.args].join(' '));
-      const r = await run(s.cmd, s.args, { timeout: 0, onLine: l => { job.log.push(l); if (job.log.length > 4000) job.log.splice(0, 1000); } });
+      const r = await run(s.cmd, s.args, { timeout: 0, env: s.env, onLine: l => { job.log.push(l); if (job.log.length > 4000) job.log.splice(0, 1000); } });
       if (r.code !== 0) { job.status = 'error'; job.code = r.code; job.log.push(`✗ terminó con código ${r.code}`); return; }
     }
     job.status = 'done'; job.code = 0; job.log.push('✓ listo');
@@ -204,6 +204,23 @@ const sudo = (...a) => ({ cmd: 'sudo', args: ['-n', ...a] });
 const needTool = (ok, msg) => { if (!ok) { const e = new Error(msg); e.status = 501; throw e; } };
 const bad = msg => { const e = new Error(msg); e.status = 400; return e; };
 
+const INSTALLER = process.env.CALEX_INSTALLER || '/usr/local/bin/calex-install';
+async function listDisks() {
+  if (process.env.CALEX_FAKE_DISKS) return [{ path: '/dev/nvme0n1', size: 512110190592, model: 'Samsung SSD 980', tran: 'nvme', removable: false }, { path: '/dev/sda', size: 1000204886016, model: 'WDC WD10EZEX', tran: 'sata', removable: false }];
+  const r = await run('lsblk', ['-J', '-d', '-b', '-p', '-o', 'NAME,SIZE,MODEL,TRAN,RM,TYPE', '-e', '7,11,2']);
+  let j; try { j = JSON.parse(r.out); } catch { return []; }
+  const live = (await run('findmnt', ['-no', 'SOURCE', '/run/archiso/bootmnt'])).out.trim();
+  const liveDisk = live ? (await run('lsblk', ['-no', 'PKNAME', live])).out.trim().split('\n')[0] : '';
+  return (j.blockdevices || []).filter(d => d.type === 'disk' && d.size > 4e9 && path.basename(d.name) !== liveDisk)
+    .map(d => ({ path: d.name, size: d.size, model: (d.model || 'Disco').trim(), tran: d.tran || '', removable: !!d.rm }));
+}
+async function installInfo() {
+  const mem = (() => { try { return Math.round(/MemTotal:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8'))[1] / 1024); } catch { return 0; } })();
+  let online = !!process.env.CALEX_FAKE_DISKS; if (!online) try { online = (await fetch('https://geo.mirror.pkgbuild.com/', { method: 'HEAD', signal: AbortSignal.timeout(8000) })).ok; } catch {}
+  const tz = (await run('timedatectl', ['list-timezones'])).out.split('\n').filter(Boolean);
+  return { live: fs.existsSync('/run/archiso') || !!process.env.CALEX_INSTALLER, uefi: fs.existsSync('/sys/firmware/efi/efivars'), ram: mem, online, timezones: tz, disks: await listDisks() };
+}
+
 async function createJob(b) {
   const { kind, src, id } = b || {};
   const c = caps();
@@ -218,6 +235,18 @@ async function createJob(b) {
     const root = path.join(SHELL, '..');
     needTool(c.git && fs.existsSync(path.join(root, '.git')), 'Calex OS no está instalado desde un repositorio git');
     return newJob('Actualizar Calex OS', [{ cmd: 'git', args: ['-C', root, 'pull', '--ff-only'] }]);
+  }
+  if (kind === 'install-os') {
+    needTool(c.live || process.env.CALEX_INSTALLER, 'El instalador solo funciona desde el USB/ISO de Calex OS');
+    const { disk, pass, hostname, tz, keymap, confirm } = b;
+    if (confirm !== 'BORRAR') throw bad('Falta la confirmación BORRAR');
+    const disks = await listDisks(); if (!disks.some(d => d.path === disk)) throw bad('Disco no válido');
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(hostname || '')) throw bad('Nombre de equipo no válido (minúsculas, números y guiones)');
+    if (!/^[A-Za-z0-9_+\-\/]{1,60}$/.test(tz || '') || !fs.existsSync('/usr/share/zoneinfo/' + tz)) throw bad('Zona horaria no válida');
+    if (!/^[a-z0-9_.-]{1,24}$/.test(keymap || '')) throw bad('Teclado no válido');
+    if (typeof pass !== 'string' || pass.length < 1 || pass.length > 100 || /[\r\n\0]/.test(pass)) throw bad('Contraseña no válida');
+    const env = { CALEX_AUTO: '1', CALEX_DISK: disk, CALEX_CONFIRM: 'BORRAR', CALEX_PASS: pass, CALEX_HOSTNAME: hostname, CALEX_TZ: tz, CALEX_KEYMAP: keymap };
+    return newJob('Instalar Calex OS', [{ cmd: 'sudo', args: ['-n', '-E', INSTALLER], env }]);
   }
   if (kind === 'refresh-flatpak') { needTool(c.flatpak, 'Flatpak no está instalado'); return newJob('Actualizar catálogo Flatpak', [{ cmd: 'flatpak', args: ['update', '--user', '--appstream', '-y', '--noninteractive'] }]); }
   if (kind !== 'install' && kind !== 'remove' && kind !== 'update') throw bad('Tipo de trabajo no válido');
@@ -269,6 +298,7 @@ async function api(req, res, url) {
     const name = url.searchParams.get('name') || ''; if (!RE_PKG.test(name)) throw bad('Nombre no válido');
     try { const t = await aurPkgbuild(name); return json(res, 200, { name, sha: sha(t), text: t, url: `${AUR_RPC}/packages/${name}` }); } catch (e) { return json(res, 502, { error: e.message }); }
   }
+  if (route === 'install/info') return json(res, 200, await installInfo());
   if (route === 'jobs' && m === 'POST') { const j = await createJob(await readBody(req)); return json(res, 200, { id: j.id }); }
   if (route.startsWith('jobs/') && m === 'GET') {
     const j = jobs.get(route.slice(5)); if (!j) return json(res, 404, { error: 'no existe' });

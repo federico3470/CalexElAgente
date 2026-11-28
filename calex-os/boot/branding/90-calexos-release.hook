@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+
+[Action]
+Description = Aplicando la identidad de Calex OS...
+When = PostTransaction
+Exec = /bin/sh /opt/calex-os/boot/branding/apply-branding.sh

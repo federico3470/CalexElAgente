@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Instalador de Calex OS (Arch Linux). BORRA el disco que elijas. Necesita internet (~2 GB de descarga).
+# Uso interactivo: sudo calex-install        Automático (pruebas): CALEX_AUTO=1 CALEX_DISK=/dev/vda CALEX_CONFIRM=BORRAR CALEX_PASS=... sudo -E calex-install
+set -uo pipefail
+LOG=/tmp/calex-install.log; exec > >(tee -a "$LOG") 2>&1
+[ "$(id -u)" = 0 ] || exec sudo -E "$0" "$@"
+B=$'\e[1m'; R=$'\e[0m'; RED=$'\e[31m'; GRN=$'\e[32m'
+die() { echo "${RED}✗ $*${R}"; echo "Registro: $LOG"; read -rp "Pulsa Intro para cerrar" _ </dev/tty 2>/dev/null || true; exit 1; }
+step() { echo; echo "${B}==> $*${R}"; }
+ask() { local v; if [ "${CALEX_AUTO:-}" = 1 ]; then echo "$2"; return; fi; read -rp "$1 [$2]: " v </dev/tty; echo "${v:-$2}"; }
+
+clear 2>/dev/null || true
+echo "${B}Instalador de Calex OS${R}"
+echo "Se instalará Calex OS (con Flatpak y AUR) en un disco COMPLETO: se borra todo."
+step "Comprobaciones"
+[ -d /run/archiso ] || die "Este instalador solo funciona desde el USB/ISO de Calex OS."
+curl -fsI --max-time 15 https://geo.mirror.pkgbuild.com/ >/dev/null || die "No hay internet. Conecta el cable o el Wi-Fi (nmtui) y reintenta."
+MEM=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo); [ "$MEM" -ge 1500 ] || die "Se necesitan al menos 2 GB de RAM (hay ${MEM} MB)."
+[ -d /sys/firmware/efi/efivars ] && UEFI=1 || UEFI=0
+case "${CALEX_BOOTMODE:-}" in uefi) UEFI=1;; bios) UEFI=0;; esac   # solo para pruebas
+echo "Arranque: $([ $UEFI = 1 ] && echo UEFI || echo BIOS/Legacy) · RAM: ${MEM} MB · Internet: ok"
+
+step "Disco de destino"
+LIVE=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null)" 2>/dev/null | head -1)
+mapfile -t DISKS < <(lsblk -dpno NAME,SIZE,MODEL,TRAN -e 7,11,2 | while read -r l; do n=${l%% *}; [ "$(basename "$n")" = "$LIVE" ] || echo "$l"; done)
+[ "${CALEX_AUTO:-}" = 1 ] || [ ${#DISKS[@]} -gt 0 ] || die "No encontré discos donde instalar."
+if [ "${CALEX_AUTO:-}" = 1 ]; then DISK=${CALEX_DISK:?}; else
+  i=1; for d in "${DISKS[@]}"; do echo "  $i) $d"; i=$((i+1)); done
+  read -rp "Número del disco: " N </dev/tty; DISK=$(echo "${DISKS[$((N-1))]:-}" | awk '{print $1}')
+fi
+[ -b "$DISK" ] || die "Disco no válido: $DISK"
+echo; lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$DISK"
+echo "${RED}${B}¡ATENCIÓN! Se BORRARÁ TODO el contenido de $DISK.${R}"
+if [ "${CALEX_AUTO:-}" = 1 ]; then [ "${CALEX_CONFIRM:-}" = BORRAR ] || die "Falta CALEX_CONFIRM=BORRAR"; else
+  read -rp "Escribe BORRAR para continuar: " C </dev/tty; [ "$C" = BORRAR ] || die "Cancelado. No se tocó el disco."; fi
+
+step "Datos del sistema"
+HOSTN=$(ask "Nombre del equipo" "${CALEX_HOSTNAME:-calexos}")
+TZ=$(ask "Zona horaria (ej. Europe/Madrid, America/Mexico_City, America/Argentina/Buenos_Aires)" "${CALEX_TZ:-Europe/Madrid}")
+[ -e "/usr/share/zoneinfo/$TZ" ] || die "Zona horaria no válida: $TZ"
+KEYMAP=$(ask "Teclado de consola (es, us, la-latin1…)" "${CALEX_KEYMAP:-es}")
+if [ "${CALEX_AUTO:-}" = 1 ]; then PASS=${CALEX_PASS:?}; else
+  while :; do read -rsp "Contraseña para el usuario 'calex': " PASS </dev/tty; echo; read -rsp "Repítela: " P2 </dev/tty; echo; [ -n "$PASS" ] && [ "$PASS" = "$P2" ] && break; echo "No coinciden o está vacía."; done; fi
+
+p() { case "$DISK" in *[0-9]) echo "${DISK}p$1";; *) echo "${DISK}$1";; esac; }
+step "Particionando $DISK"
+pkill -f 'gpg-agent --homedir /mnt' 2>/dev/null; pkill -f 'dirmngr' 2>/dev/null; sleep 1
+umount -R /mnt 2>/dev/null || true
+wipefs -af "$DISK" >/dev/null; sgdisk --zap-all "$DISK" >/dev/null 2>&1 || true
+if [ $UEFI = 1 ]; then
+  sgdisk -n1:0:+512M -t1:EF00 -c1:ESP -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >/dev/null || die "sgdisk falló"
+else
+  sgdisk -n1:0:+2M -t1:EF02 -c1:bios -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >/dev/null || die "sgdisk falló"
+fi
+partprobe "$DISK"; udevadm settle; sleep 1
+ROOT=$(p 2); ESP=$(p 1)
+mkfs.ext4 -F -L CalexOS "$ROOT" >/dev/null || die "mkfs.ext4 falló"
+mount "$ROOT" /mnt || die "No se pudo montar"
+if [ $UEFI = 1 ]; then mkfs.fat -F32 -n ESP "$ESP" >/dev/null || die "mkfs.fat falló"; mkdir -p /mnt/boot/efi; mount "$ESP" /mnt/boot/efi; fi
+
+step "Instalando el sistema base (descarga; tarda unos minutos)"
+ok=0
+for t in 1 2 3; do
+  pacstrap -K /mnt base linux mkinitcpio linux-firmware intel-ucode amd-ucode grub efibootmgr networkmanager sudo nano git base-devel && { ok=1; break; }
+  echo "${RED}Falló la descarga (intento $t de 3). Reintentando…${R}"; sleep 5
+done
+[ $ok = 1 ] || die "pacstrap falló: revisa la conexión a internet y reintenta"
+genfstab -U /mnt >> /mnt/etc/fstab
+
+step "Configurando"
+arch-chroot /mnt /bin/bash -e <<CHROOT || die "La configuración falló"
+ln -sf /usr/share/zoneinfo/$TZ /etc/localtime; hwclock --systohc || true
+sed -i 's/^#\(es_ES.UTF-8\|en_US.UTF-8\)/\1/' /etc/locale.gen && locale-gen
+echo LANG=es_ES.UTF-8 > /etc/locale.conf
+echo KEYMAP=$KEYMAP > /etc/vconsole.conf
+echo $HOSTN > /etc/hostname
+useradd -m -G wheel,video,audio,input,render -s /bin/bash calex
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/00-wheel && chmod 440 /etc/sudoers.d/00-wheel
+passwd -l root
+CHROOT
+printf 'calex:%s\n' "$PASS" | arch-chroot /mnt chpasswd || die "No se pudo fijar la contraseña"
+
+step "Instalando el escritorio Calex, Flatpak y AUR (descarga y compilación)"
+mkdir -p /mnt/opt/calex-os && cp -a /opt/calex-os/. /mnt/opt/calex-os/
+# Redes con proxy que re-firma TLS: CALEX_CA_BUNDLE=/ruta/ca.crt sudo -E calex-install
+if [ -n "${CALEX_CA_BUNDLE:-}" ] && [ -f "$CALEX_CA_BUNDLE" ]; then
+  mkdir -p /mnt/etc/ca-certificates/trust-source/anchors; cp "$CALEX_CA_BUNDLE" /mnt/etc/ca-certificates/trust-source/anchors/calex-extra.crt
+  arch-chroot /mnt update-ca-trust || true
+fi
+arch-chroot /mnt /bin/bash /opt/calex-os/boot/install-arch.sh || die "install-arch.sh falló"
+
+step "Instalando el cargador de arranque"
+if [ $UEFI = 1 ]; then
+  arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CalexOS --removable || die "grub-install (UEFI) falló"
+else
+  arch-chroot /mnt grub-install --target=i386-pc "$DISK" || die "grub-install (BIOS) falló"
+fi
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Calex OS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/' /mnt/etc/default/grub
+arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg || die "grub-mkconfig falló"
+sync; umount -R /mnt
+echo; echo "${GRN}${B}✓ Calex OS instalado.${R} Quita el USB y reinicia. Usuario: calex (con la contraseña que elegiste)."
+[ "${CALEX_AUTO:-}" = 1 ] || { read -rp "Pulsa Intro para reiniciar" _ </dev/tty; reboot; }

@@ -1,0 +1,9 @@
+NAME="Calex OS"
+PRETTY_NAME="Calex OS 1.1"
+ID=calexos
+ID_LIKE=arch
+BUILD_ID=rolling
+VERSION_ID=1.1
+ANSI_COLOR="38;2;122;92;255"
+HOME_URL="https://github.com/federico3470/Calex-OS"
+LOGO=calexos

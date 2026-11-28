@@ -62,7 +62,7 @@ const isInst=(src,id)=>!!(PK.inst&&(PK.inst[src]||[]).some(p=>p.id===id));
 /* ---------- Store con pestañas ---------- */
 const _store=APPS.store.build;
 const SUG={flatpak:['Firefox','VLC','GIMP','Steam','Discord','OBS Studio','Spotify','Visual Studio Code','LibreOffice','Telegram'],aur:['yay','visual-studio-code-bin','spotify','google-chrome','discord','neofetch'],pacman:['firefox','vlc','git','htop','neovim','gimp']};
-const NAMES={flatpak:'Flathub',aur:'AUR',pacman:'Arch'};
+const NAMES={flatpak:'Flathub',aur:'AUR',pacman:'Sistema'};
 function noBackend(){return `<div class="nobk"><div style="font-size:42px">🔌</div><h2>Modo navegador</h2><p class="sub">Los paquetes reales (Flatpak, AUR, Arch) necesitan el servicio <code>calex-pkgd</code>, que viene con Calex OS instalado. Aquí solo funciona el catálogo integrado.</p><p class="sub" style="font-size:12px">Para probarlo: <code>node daemon/calex-pkgd.mjs</code> y abre <code>http://127.0.0.1:8800</code>.</p></div>`}
 
 APPS.store.build=function(w){
@@ -70,7 +70,7 @@ APPS.store.build=function(w){
   const root=el('div','');root.style.cssText='display:flex;flex-direction:column;height:100%';w.body.appendChild(root);
   const head=el('div','pad');head.style.cssText='padding-bottom:0;flex:none';root.appendChild(head);
   const body=el('div','');body.style.cssText='flex:1;overflow:auto;position:relative;min-height:0';root.appendChild(body);
-  const tabs=[['calex','Calex'],['flatpak','Flathub'],['aur','AUR'],['pacman','Arch'],['inst','Instaladas']];
+  const tabs=[['calex','Calex'],['flatpak','Flathub'],['aur','AUR'],['pacman','Sistema'],['inst','Instaladas']];
   function drawHead(){
     head.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">Calex Store</h2><button class="btn g" id="upd">&#8635; Buscar actualizaciones${PK.ups&&PK.ups.total?` <b>(${PK.ups.total})</b>`:''}</button></div>
       <div class="tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('')}</div>`;
@@ -84,7 +84,7 @@ APPS.store.build=function(w){
     if(tab==='inst')return drawInst();
     const src=tab,box=el('div','pad');body.appendChild(box);
     const c=PK.caps;if((src==='flatpak'&&!c.flatpak)||(src==='aur'&&!c.aur)||(src==='pacman'&&!c.pacman)){box.innerHTML=`<div class="nobk"><h2>${NAMES[src]} no disponible</h2><p class="sub">${src==='aur'?'Falta paru o yay (los instala install-arch.sh).':src==='pacman'?'Este sistema no usa pacman.':'Falta Flatpak.'}</p></div>`;return}
-    box.innerHTML=`<p class="sub">${src==='flatpak'?'Apps de Flathub, aisladas y sin permisos de administrador.':src==='aur'?'Paquetes de la comunidad. <b>Revisa siempre el PKGBUILD</b>: se compila en tu equipo.':'Repositorios oficiales de Arch Linux.'}</p>
+    box.innerHTML=`<p class="sub">${src==='flatpak'?'Apps de Flathub, aisladas y sin permisos de administrador.':src==='aur'?'Paquetes de la comunidad. <b>Revisa siempre el PKGBUILD</b>: se compila en tu equipo.':'Repositorios oficiales del sistema (base Arch Linux).'}</p>
       <div class="sbar"><input id="q" placeholder="Buscar en ${NAMES[src]}" value="${esc(q)}"><button class="btn" id="go">Buscar</button></div>
       <div class="chips" id="sg">${SUG[src].map(s=>`<button>${esc(s)}</button>`).join('')}</div><div id="res"></div>`;
     const res=$('#res',box);
@@ -199,6 +199,8 @@ async function loadNative(){
       launch(){const w=lastWins.find(x=>matchWin(x,{did:a.id,name:a.name}));if(w)post('/api/window/focus',{con:w.con}).catch(()=>{});else launchId(a.id,a.name)}};
     reg(app);installed.add(id);natives.set(id,{did:a.id,name:a.name,app});
   }));
+  const ins=natives.get('native:calex-installer.desktop');
+  if(ins){ins.app.icon='\ud83d\udcbf';ins.app.bg=BG.blue;if(!pinned.includes(ins.app.id))pinned.unshift(ins.app.id);setTimeout(()=>{notify('Modo live','Estás probando Calex OS desde el USB. Pulsa «Instalar Calex OS» en el dock para instalarlo en el disco.','\ud83d\udcbf');island.flash('\ud83d\udcbf Instalar Calex OS')},5000)}
   buildDock();pollWins();setInterval(pollWins,2000);
 }
 async function pollWins(){
@@ -222,6 +224,7 @@ APPS.settings.build=function(w){_st(w);const root=$('.set',w.body),last=root.que
 };
 
 /* ---------- arranque ---------- */
+window.PKAPI={api,post,sleep,PK};
 PK.init=(async()=>{if(!TOK||location.protocol==='file:')return;try{PK.caps=await api('/api/caps');PK.ok=true;window.PK=PK}catch(e){}})();
 PK.init.then(()=>{
   if(!PK.ok)return;

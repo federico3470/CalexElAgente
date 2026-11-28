@@ -13,7 +13,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'calexpkgd-'));
 const bin = path.join(tmp, 'bin'); fs.mkdirSync(bin);
 const LOG = path.join(tmp, 'calls.log');
 const shim = (name, body) => { const f = path.join(bin, name); fs.writeFileSync(f, `#!/bin/sh\necho "${name} $*" >> "${LOG}"\n${body}\n`); fs.chmodSync(f, 0o755); };
-shim('sudo', 'if [ "$1" = "-n" ]; then shift; fi; exec "$@"');
+shim('sudo', 'while [ "$1" = "-n" ] || [ "$1" = "-E" ]; do shift; done; exec "$@"');
 shim('flatpak', `case "$1" in
  list) printf 'org.gnome.Calculator\\tCalculadora\\t46.1\\n';;
  remote-ls) printf 'org.mozilla.firefox\\tFirefox\\t130.0\\n';;

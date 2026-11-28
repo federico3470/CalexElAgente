@@ -14,17 +14,18 @@ echo "==> Paquetes base"
 pacman -Syu --noconfirm --needed \
   sway foot chromium seatd polkit sudo networkmanager pipewire pipewire-pulse wireplumber brightnessctl \
   flatpak xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr \
-  base-devel git nodejs glib2 pacman-contrib mesa vulkan-icd-loader noto-fonts noto-fonts-emoji ttf-inter
+  base-devel git nodejs glib2 pacman-contrib mesa vulkan-icd-loader noto-fonts noto-fonts-emoji inter-font
 
 echo "==> Usuario $U"
 id $U >/dev/null 2>&1 || useradd -m -s /bin/bash -G seat,video,audio,input,render $U
+usermod -aG seat,video,audio,input,render $U 2>/dev/null || true
 passwd -S $U | grep -q ' L ' && echo "   (el usuario $U no tiene contraseña: pon una con: passwd $U)"
 
 echo "==> Calex OS en /opt/calex-os"
 if [ -n "$REPO" ]; then
   [ -d /opt/calex-os/.git ] || { rm -rf /opt/calex-os; git clone "$REPO" /opt/calex-os; }
 else
-  mkdir -p /opt/calex-os && cp -a "$SRC/." /opt/calex-os/
+  if [ "$SRC" != /opt/calex-os ]; then mkdir -p /opt/calex-os && cp -a "$SRC/." /opt/calex-os/; fi
 fi
 chown -R $U:$U /opt/calex-os
 
@@ -41,6 +42,12 @@ cat > /etc/sudoers.d/10-calex-pkgd <<'S'
 calex ALL=(root) NOPASSWD: /usr/bin/pacman *
 S
 chmod 440 /etc/sudoers.d/10-calex-pkgd && visudo -cf /etc/sudoers.d/10-calex-pkgd
+
+echo "==> Identidad de Calex OS"
+sh /opt/calex-os/boot/branding/apply-branding.sh
+install -Dm644 /opt/calex-os/boot/branding/90-calexos-release.hook /usr/share/libalpm/hooks/90-calexos-release.hook
+
+install -Dm644 /opt/calex-os/boot/branding/chromium-policy.json /etc/chromium/policies/managed/calex.json
 
 echo "==> Flathub (instalación de usuario)"
 sudo -u $U flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
@@ -61,7 +68,7 @@ ExecStart=-/sbin/agetty --autologin calex --noclear %I $TERM
 S
 echo 'if [ "$(tty)" = /dev/tty1 ]; then exec calex-session; fi' > /home/$U/.bash_profile
 chown $U:$U /home/$U/.bash_profile
-systemctl daemon-reload
+systemctl daemon-reload || true
 systemctl enable seatd NetworkManager calex-pkgd
 
 echo
