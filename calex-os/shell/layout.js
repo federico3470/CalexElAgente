@@ -3,7 +3,7 @@
    espacios de trabajo, pantalla de inicio/iconos de escritorio y barra de navegación en el móvil. Opciones de energía. */
 (()=>{
 const isMob=()=>innerWidth<=640;
-if(S.layout==null)S.layout='bar';
+if(S.layout==null||!store.get('v5',false)){S.layout=innerWidth<=640?'dock':'panel';store.set('v5',true);store.set('settings',S)}   // v5: panel estilo Linux por defecto
 if(S.deskIcons==null)S.deskIcons=false;
 if(!S.user)S.user='Usuario';
 const NWS=4;let curWS=0;
@@ -55,7 +55,7 @@ body.lay-bar #dock .di:hover{background:var(--glass-strong);border-radius:12px}
 body.lay-bar #dock .di .tip{bottom:calc(100% + 16px)}
 body.lay-bar #dock .sep{display:none}
 .startb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;transition:transform .25s var(--spring),background .2s}
-.startb:hover{background:var(--glass-strong)}.startb:active{transform:scale(.9)}.startb img{width:30px;height:30px;filter:drop-shadow(0 2px 6px rgba(122,92,255,.5))}
+.startb:hover{background:var(--glass-strong)}.startb:active{transform:scale(.9)}.startb img{width:30px;height:30px;filter:none}
 .srch{height:38px;border-radius:19px;padding:0 14px;display:flex;align-items:center;gap:8px;background:var(--glass-strong);border:1px solid var(--stroke);font-size:13px;color:var(--text-dim);margin:0 6px;min-width:170px;flex:none}
 .srch:hover{background:var(--glass)}
 #tray2{margin-left:auto;display:flex;align-items:center;gap:2px;flex:none}
@@ -116,6 +116,7 @@ function applyWS(){wins.forEach(w=>w.el.classList.toggle('ws-off',(w.ws||0)!==cu
   if(active&&(active.ws||0)!==curWS){const v=[...wins.values()].filter(x=>(x.ws||0)===curWS&&!x.min).pop();v?focus(v):(active=null)}
   refreshDock();updateHome()}
 function setWS(n){curWS=(n+NWS)%NWS;applyWS()}
+window.__ws={cur:()=>curWS,set:setWS,NWS};
 const _open=openApp;
 openApp=function(id,arg){const before=new Set(wins.keys());_open(id,arg);
   wins.forEach((w,e)=>{if(!before.has(e)){w.ws=curWS;decorate(w)}});
@@ -240,7 +241,7 @@ window.__power=power;
 
 /* ---------- aplicar diseño ---------- */
 function applyLayout(){
-  const b=document.body;b.classList.toggle('lay-bar',S.layout==='bar'&&!isMob());b.classList.toggle('lay-mob',isMob());
+  const b=document.body;b.classList.toggle('lay-bar',S.layout==='bar'&&!isMob());b.classList.toggle('lay-panel',S.layout==='panel'&&!isMob());b.classList.toggle('lay-mob',isMob());
   b.classList.toggle('deskicons',!!S.deskIcons&&!isMob());
   drawHome();buildDock();updateHome();
 }

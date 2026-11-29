@@ -45,6 +45,7 @@ function popMenu(x,y,items){
   document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=Math.min(x,innerWidth-r.width-8)+'px';m.style.top=Math.min(y,innerHeight-r.height-8)+'px';
   setTimeout(()=>document.addEventListener('pointerdown',function f(e){if(!m.contains(e.target)){m.remove()}document.removeEventListener('pointerdown',f,true)},true),0);
 }
+window.__popMenu=popMenu;
 const IC={
   folder:'<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M2.5 7a2.5 2.5 0 0 1 2.5-2.5h4.2l2.2 2.4H19A2.5 2.5 0 0 1 21.5 9.4V17A2.5 2.5 0 0 1 19 19.5H5A2.5 2.5 0 0 1 2.5 17z" fill="#ffb300"/><path d="M2.5 10.5h19V17A2.5 2.5 0 0 1 19 19.5H5A2.5 2.5 0 0 1 2.5 17z" fill="#ffca3a"/></svg>',
   file:'<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M6 2.5h8l4.5 4.5v12.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z" fill="#cfd8e3"/><path d="M14 2.5V7h4.5z" fill="#9fb0c4"/></svg>',
@@ -215,7 +216,9 @@ APPS.settings.build=function(w,arg){
       b.innerHTML=`${row('Tema','',`<span><button class="btn ${S.themeMode!=='auto'&&S.theme==='dark'?'':'g'}" data-t="dark">Oscuro</button> <button class="btn ${S.themeMode!=='auto'&&S.theme==='light'?'':'g'}" data-t="light">Claro</button> <button class="btn ${S.themeMode==='auto'?'':'g'}" data-t="auto">Auto</button></span>`)}
         ${row('Color de acento','',`<span class="sw8" id="ac">${ACC.map(a=>`<button data-a="${a}" class="${a===S.accent?'on':''}" style="background:${a};width:34px"></button>`).join('')}</span>`)}
         <div class="srow" style="flex-direction:column;align-items:flex-start"><div>Fondo de pantalla</div><div class="sw8" id="wl" style="margin-top:8px">${WALLS.map((c,i)=>`<button data-w="${i}" class="${!S.wallImg&&i===S.wall?'on':''}" style="background:linear-gradient(135deg,${c[0]},${c[1]},${c[2]})"></button>`).join('')}<button id="wu" style="background:var(--glass-strong);font-size:12px;font-weight:600;width:auto;padding:0 12px;border:2px solid ${S.wallImg?'var(--text)':'transparent'}">Mi imagen…</button></div></div>
-        ${row('Diseño del escritorio','Barra de tareas con menú Inicio, o dock flotante',`<select class="sel" id="ly"><option value="bar" ${S.layout==='bar'?'selected':''}>Barra de tareas</option><option value="dock" ${S.layout==='dock'?'selected':''}>Dock flotante</option></select>`)}
+        ${row('Diseño del escritorio','Panel estilo Linux, barra flotante o dock',`<select class="sel" id="ly"><option value="panel" ${S.layout==='panel'?'selected':''}>Panel Linux (recomendado)</option><option value="bar" ${S.layout==='bar'?'selected':''}>Barra flotante</option><option value="dock" ${S.layout==='dock'?'selected':''}>Dock flotante</option></select>`)}
+        ${row('Posición del panel','Solo con el panel Linux',`<select class="sel" id="pp"><option value="bottom" ${S.panelPos!=='top'?'selected':''}>Abajo</option><option value="top" ${S.panelPos==='top'?'selected':''}>Arriba</option></select>`)}
+        ${row('Tamaño del panel','',`<select class="sel" id="ps"><option value="40" ${S.panelSize==40?'selected':''}>Compacto</option><option value="46" ${(S.panelSize||46)==46?'selected':''}>Normal</option><option value="54" ${S.panelSize==54?'selected':''}>Grande</option></select>`)}
         ${row('Iconos en el escritorio','Muestra tus apps sobre el fondo',SW(S.deskIcons,'di'))}
         ${row('Rendimiento sin blur','Cristal sólido en lugar de translúcido',SW(S.noblur,'nb'))}`;
       $$('[data-t]',b).forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(t==='auto'){S.themeMode='auto';applyTheme()}else{S.themeMode='';S.theme=t;applySettings()}draw()});
@@ -224,6 +227,7 @@ APPS.settings.build=function(w,arg){
       $('#wu',b).onclick=()=>{const f=el('input');f.type='file';f.accept='image/*';f.onchange=()=>{const im=new Image(),u=URL.createObjectURL(f.files[0]);im.onload=()=>{const k=Math.min(1,1920/Math.max(im.width,im.height)),c=el('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
         try{localStorage.setItem('cx.wallimg',JSON.stringify(c.toDataURL('image/jpeg',.82)));S.wallImg=true;save();applyA11y();draw()}catch(e){notify('Fondo','La imagen es demasiado grande para guardarla','⚠️')}};im.src=u};f.click()};
       $('#ly',b).onchange=e=>{S.layout=e.target.value;save();window.__applyLayout&&window.__applyLayout()};
+      $('#pp',b).onchange=e=>{S.panelPos=e.target.value;save();window.__applyPanel&&window.__applyPanel()};$('#ps',b).onchange=e=>{S.panelSize=+e.target.value;save();window.__applyPanel&&window.__applyPanel()};
       bindSw({di:v=>{S.deskIcons=v;save();window.__applyLayout&&window.__applyLayout()},nb:v=>{S.noblur=v;applySettings()}});
     },
     widgets(b){
@@ -299,7 +303,7 @@ APPS.settings.build=function(w,arg){
     acerca(b){
       const c=window.PK&&PK.caps,sc=screen;
       const rows=[['Sistema',c?c.os:'Calex OS 1.1 (modo navegador)'],['Versión de Calex OS',c?c.version:'1.1.0'],['Pantalla',`${sc.width}×${sc.height} @${devicePixelRatio}x · ${window.PERF?PERF.hz:60} Hz`],['Procesador',(navigator.hardwareConcurrency||'?')+' núcleos lógicos'],['Memoria',navigator.deviceMemory?navigator.deviceMemory+' GB (aprox.)':'No informada'],['Navegador',navigator.userAgent.replace(/\(.*?\)/,'').slice(0,70)],['Idioma / zona',navigator.language+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone],['Sesión iniciada hace',Math.round(performance.now()/60000)+' min']];
-      b.innerHTML=`<div style="text-align:center;padding:10px 0 4px"><img src="logo.svg" style="width:84px;filter:drop-shadow(0 10px 28px rgba(122,92,255,.6))"><h2 style="font-size:24px;margin:10px 0 2px">Calex OS</h2><p class="sub">Un sistema propio sobre Linux (base Arch) con escritorio, tienda e instalador propios.</p></div>`+rows.map(r=>row(r[0],'',`<b style="text-align:right;max-width:60%;font-size:13px">${esc(String(r[1]))}</b>`)).join('');
+      b.innerHTML=`<div style="text-align:center;padding:10px 0 4px"><img src="logo.svg" style="width:84px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.4))"><h2 style="font-size:24px;margin:10px 0 2px">Calex OS</h2><p class="sub">Un sistema propio sobre Linux (base Arch) con escritorio, tienda e instalador propios.</p></div>`+rows.map(r=>row(r[0],'',`<b style="text-align:right;max-width:60%;font-size:13px">${esc(String(r[1]))}</b>`)).join('');
     }
   };
   draw();

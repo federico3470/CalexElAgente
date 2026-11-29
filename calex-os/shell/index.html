@@ -239,7 +239,7 @@ function openApp(id,arg){
   const di=$(`.di[data-id="${id}"]`);if(di){di.classList.remove('bounce');void di.offsetWidth;di.classList.add('bounce')}
 }
 function launchAnim(e,id){
-  const di=$(`.di[data-id="${id}"]`);
+  const di=document.body.classList.contains('lay-panel')?($(`#pq .pbtn[data-id="${id}"]`)||$('#pmenu')):$(`.di[data-id="${id}"]`);
   if(di){const r=di.getBoundingClientRect(),b=e.getBoundingClientRect();
     e.style.transition='none';e.style.opacity='0';
     e.style.transform=`translate3d(${r.left+r.width/2-(b.left+b.width/2)}px,${r.top+r.height/2-(b.top+b.height/2)}px,0) scale(.1)`;
@@ -256,7 +256,7 @@ function restore(w){
   focus(w);
 }
 function minimize(w){
-  const di=$(`.di[data-id="${w.app}"]`),r=w.el.getBoundingClientRect(),d=di?di.getBoundingClientRect():{left:innerWidth/2,top:innerHeight,width:0,height:0};
+  const di=document.body.classList.contains('lay-panel')?($(`.ptask[data-id="${w.app}"]`)||$('#pmenu')):$(`.di[data-id="${w.app}"]`),r=w.el.getBoundingClientRect(),d=di?di.getBoundingClientRect():{left:innerWidth/2,top:innerHeight,width:0,height:0};
   const dx=d.left+d.width/2-(r.left+r.width/2),dy=d.top+d.height/2-(r.top+r.height/2);
   w.min=true;w.el.classList.add('min');w.el.style.transform=`translate(${dx}px,${dy}px) scale(.08)`;
   const nx=[...wins.values()].filter(o=>!o.min).pop();if(nx)focus(nx);else{active=null;$('#appname').textContent='Calex OS'}
@@ -269,7 +269,7 @@ function closeWin(w){
 }
 function toggleMax(w){
   const e=w.el;
-  if(!w.max){w.prev=e.style.cssText;e.classList.add('max');e.style.cssText+=`;left:8px;top:8px;width:${innerWidth-16}px;height:${innerHeight-30-(innerWidth<=640?56:(document.body.classList.contains('lay-bar')?74:16))}px`;w.max=true}
+  if(!w.max){w.prev=e.style.cssText;e.classList.add('max');e.style.cssText+=`;left:8px;top:8px;width:${innerWidth-16}px;height:${innerHeight-30-(innerWidth<=640?56:(document.body.classList.contains('lay-bar')?74:(document.body.classList.contains('lay-panel')?(document.body.classList.contains('panel-top')?16:(+getComputedStyle(document.documentElement).getPropertyValue('--ph').replace('px','')||46)+12):16)))}px`;w.max=true}
   else{e.style.cssText=w.prev;w.max=false;setTimeout(()=>e.classList.remove('max'),450)}
 }
 function wire(w){
@@ -664,7 +664,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 <script src="catalog.js"></script>
 <script src="apps2.js"></script>
 <script src="widgets.js"></script>
+<script src="panel.js"></script>
 <script src="store2.js"></script>
 <script src="icons.js"></script>
+<script src="icons2.js"></script>
 </body>
 </html>

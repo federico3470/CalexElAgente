@@ -198,7 +198,7 @@ async function loadNative(){
     if(a.icon){try{const b=await fetch('/api/icon/'+encodeURIComponent(a.id),{headers:{'x-calex-token':TOK}});if(b.ok){const u=URL.createObjectURL(await b.blob());ic=`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">`;bg='var(--glass-strong)'}}catch(e){}}
     const id='native:'+a.id,app={id,name:a.name,icon:ic,bg,cat:'Linux',desc:a.comment||'App de Linux',size:'Nativa',native:1,
       launch(){const w=lastWins.find(x=>matchWin(x,{did:a.id,name:a.name}));if(w)post('/api/window/focus',{con:w.con}).catch(()=>{});else launchId(a.id,a.name)}};
-    reg(app);installed.add(id);natives.set(id,{did:a.id,name:a.name,app});
+    app.cats=a.cats;reg(app);installed.add(id);natives.set(id,{did:a.id,name:a.name,app});
   }));
   const ins=natives.get('native:calex-installer.desktop');
   if(ins){ins.app.icon='\ud83d\udcbf';ins.app.bg=BG.blue;if(!pinned.includes(ins.app.id))pinned.unshift(ins.app.id);setTimeout(()=>{notify('Modo live','Estás probando Calex OS desde el USB. Pulsa «Instalar Calex OS» en el dock para instalarlo en el disco.','\ud83d\udcbf');island.flash('\ud83d\udcbf Instalar Calex OS')},5000)}

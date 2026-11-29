@@ -5,7 +5,7 @@
 const css=el('style');css.textContent=`
 #boot{position:fixed;inset:0;z-index:3000;background:#000;display:grid;place-items:center;transition:opacity .7s var(--smooth)}
 #boot.off{opacity:0;pointer-events:none}
-#boot .lg{width:92px;height:92px;border-radius:26px;display:grid;place-items:center;font-size:46px;background:linear-gradient(145deg,#7a5cff,#ff4fa3);box-shadow:0 0 80px rgba(122,92,255,.6);animation:bpulse 1.6s ease-in-out infinite alternate}
+#boot .lg{width:92px;height:92px;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.45);animation:bpulse 2.4s ease-in-out infinite}
 #boot .nm{margin-top:22px;text-align:center;font-weight:600;letter-spacing:.2em;font-size:13px;color:#fff;opacity:.85}
 #boot .pb{width:150px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:18px auto 0;overflow:hidden}
 #boot .pb i{display:block;height:100%;width:0;background:#fff;border-radius:2px;transition:width 1.3s cubic-bezier(.3,.7,.2,1)}
@@ -76,7 +76,7 @@ if(S.dnd==null)S.dnd=false;
 if(S.bright==null)S.bright=1;if(S.vol==null)S.vol=.5;
 
 /* ===== arranque + bloqueo ===== */
-const boot=el('div','',`<div><div class="lg">&#10024;</div><div class="nm">CALEX OS</div><div class="pb"><i></i></div></div>`);boot.id='boot';document.body.appendChild(boot);
+const boot=el('div','',`<div><img class="lg" src="logo.svg" alt=""><div class="nm">CALEX OS</div><div class="pb"><i></i></div></div>`);boot.id='boot';document.body.appendChild(boot);
 requestAnimationFrame(()=>requestAnimationFrame(()=>$('.pb i',boot).style.width='100%'));
 const lock=el('div','',`<div class="d" id="lkd"></div><div class="t" id="lkt"></div>
   <div class="h">&#8679; Desliza hacia arriba o pulsa para entrar</div>
