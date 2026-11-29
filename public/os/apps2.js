@@ -148,7 +148,7 @@ APPS.files.build=function(w){
 /* ---------- AJUSTES con secciones ---------- */
 const WALLS2=[['#5b3df5','#ff4f9a','#0ac8ff'],['#ff7a18','#ff3d6e','#7b2ff7'],['#00c9a7','#0072ff','#845ec2'],['#232526','#414345','#0a84ff'],['#f9d423','#ff4e50','#8e2de2'],['#11998e','#38ef7d','#0575e6'],['#ee0979','#ff6a00','#4a00e0'],['#0f2027','#2c5364','#00c6ff']];
 if(typeof WALLS!=='undefined'){while(WALLS.length<WALLS2.length)WALLS.push(WALLS2[WALLS.length])}
-const SECS=[['perfil','Perfil y cuenta','👤'],['pantalla','Pantalla y rendimiento','🖥️'],['apariencia','Apariencia','🎨'],['sonido','Sonido','🔊'],['red','Red y Calex','📶'],['energia','Energía y batería','🔋'],['almacenamiento','Almacenamiento','💾'],['acceso','Accesibilidad','♿'],['apps','Aplicaciones','📦'],['updates','Actualizaciones','⬆️'],['atajos','Atajos de teclado','⌨️'],['acerca','Acerca de Calex OS','ℹ️']];
+const SECS=[['perfil','Perfil y cuenta','👤'],['pantalla','Pantalla y rendimiento','🖥️'],['apariencia','Apariencia','🎨'],['widgets','Widgets y estilo','🧩'],['sonido','Sonido','🔊'],['red','Red y Calex','📶'],['energia','Energía y batería','🔋'],['almacenamiento','Almacenamiento','💾'],['acceso','Accesibilidad','♿'],['apps','Aplicaciones','📦'],['updates','Actualizaciones','⬆️'],['atajos','Atajos de teclado','⌨️'],['acerca','Acerca de Calex OS','ℹ️']];
 const SW=(on,id)=>`<span class="swt ${on?'on':''}" data-sw="${id}" role="switch" aria-checked="${!!on}"></span>`;
 const sty=el('style');sty.textContent=`.swt{width:44px;height:26px;border-radius:13px;background:var(--glass-strong);position:relative;flex:none;cursor:pointer;transition:background .25s}.swt::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s var(--spring);box-shadow:0 1px 4px rgba(0,0,0,.4)}.swt.on{background:var(--accent)}.swt.on::after{transform:translateX(18px)}
 .st{display:flex;height:100%}.st .sd{width:210px;flex:none;border-right:1px solid var(--stroke);overflow:auto;padding:8px}.st .sd button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:500}.st .sd button.on{background:var(--accent);color:#fff}.st .sd button:not(.on):hover{background:var(--glass)}
@@ -225,6 +225,17 @@ APPS.settings.build=function(w,arg){
         try{localStorage.setItem('cx.wallimg',JSON.stringify(c.toDataURL('image/jpeg',.82)));S.wallImg=true;save();applyA11y();draw()}catch(e){notify('Fondo','La imagen es demasiado grande para guardarla','⚠️')}};im.src=u};f.click()};
       $('#ly',b).onchange=e=>{S.layout=e.target.value;save();window.__applyLayout&&window.__applyLayout()};
       bindSw({di:v=>{S.deskIcons=v;save();window.__applyLayout&&window.__applyLayout()},nb:v=>{S.noblur=v;applySettings()}});
+    },
+    widgets(b){
+      const WG=window.__widgets;if(!WG){b.innerHTML='<p class="sub">Widgets no disponibles</p>';return}
+      const PREV={ios:'background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);border-radius:22px;color:#fff',oneui:'background:#f2f4f8;border-radius:28px;color:#111',my:'background:hsl(260 55% 88%);border-radius:30px;color:hsl(260 40% 16%)',nothing:'background:#0a0a0a;border:1px solid #333;border-radius:18px;color:#fff;font-family:ui-monospace,monospace;text-transform:uppercase',hyper:'background:linear-gradient(150deg,rgba(255,255,255,.35),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.4);border-radius:34px;color:#fff'};
+      b.innerHTML=`<p class="sub">Estilo de los widgets del escritorio y de la pantalla de inicio.</p><div id="wst" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div>
+        <div class="sec" style="margin-top:18px">Redondeo de esquinas</div><div style="display:flex;gap:8px;flex-wrap:wrap" id="wrn"></div>
+        ${row('Editar widgets','Mover, cambiar tamaño, quitar o añadir. También: clic derecho en el escritorio o mantener pulsado en el móvil',`<button class="btn" id="wed">Editar</button>`)}
+        ${row('Restablecer widgets','Vuelve a la disposición inicial',`<button class="btn g" id="wrs">Restablecer</button>`)}`;
+      const st=$('#wst',b);Object.entries(WG.styles).forEach(([k,n])=>{const c=el('button','',`<div style="${PREV[k]};height:70px;display:grid;place-items:center;font-size:22px;font-weight:700">12:30</div><div style="margin-top:6px;font-size:12px;font-weight:600">${n}</div>`);c.style.cssText=`padding:8px;border-radius:16px;text-align:center;border:2px solid ${S.wstyle===k?'var(--accent)':'transparent'};background:${S.wstyle===k?'rgba(10,132,255,.12)':'transparent'}`;c.onclick=()=>{WG.setStyle(k);draw()};st.appendChild(c)});
+      const rn=$('#wrn',b);[['normal','Normal'],['alto','Alto'],['max','Máximo']].forEach(([k,n])=>{const x=el('button','btn '+(S.round===k?'':'g'),n);x.onclick=()=>{WG.setRound(k);draw()};rn.appendChild(x)});
+      $('#wed',b).onclick=()=>{closeWin(w);setTimeout(()=>WG.edit(true),400)};$('#wrs',b).onclick=()=>{WG.reset();notify('Widgets','Disposición restablecida','🧩')};
     },
     sonido(b){
       b.innerHTML=`${row('Volumen del sistema','',`<input type="range" min="0" max="100" value="${Math.round((S.vol==null?.5:S.vol)*100)}" id="vl" style="accent-color:var(--accent)">`)}${row('Sonido de prueba','',`<button class="btn" id="bp">Reproducir</button>`)}
