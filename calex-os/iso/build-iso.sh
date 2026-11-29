@@ -60,6 +60,8 @@ echo "==> Archivos del sistema (overlay + Calex OS en /opt/calex-os)"
 cp -a "$HERE/overlay/." "$P/airootfs/"
 mkdir -p "$P/airootfs/opt/calex-os"
 tar -C "$REPO" --exclude=.git --exclude=videos --exclude=screenshots --exclude=iso --exclude=base --exclude=node_modules -cf - . | tar -C "$P/airootfs/opt/calex-os" -xf -
+echo "==> Calex (paquete v2.9) en el sistema live"
+( cd "$P/airootfs/opt/calex-os/boot/pkg" && sha256sum -c SHA256SUMS.txt ) && tar --zstd -xf "$P/airootfs/opt/calex-os/boot/pkg/calex-2.9-1-any.pkg.tar.zst" -C "$P/airootfs" --exclude='.PKGINFO' --exclude='.MTREE' --exclude='.BUILDINFO'
 cp "$P/airootfs/opt/calex-os/boot/calex-pkgd.service" "$P/airootfs/etc/systemd/system/calex-pkgd.service"
 sed -i 's/^User=.*/User=calex/' "$P/airootfs/etc/systemd/system/calex-pkgd.service"
 W="$P/airootfs/etc/systemd/system"

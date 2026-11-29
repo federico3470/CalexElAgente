@@ -47,6 +47,9 @@ echo "==> Identidad de Calex OS"
 sh /opt/calex-os/boot/branding/apply-branding.sh
 install -Dm644 /opt/calex-os/boot/branding/90-calexos-release.hook /usr/share/libalpm/hooks/90-calexos-release.hook
 
+echo "==> Calex (paquete oficial v2.9, verificado con SHA256)"
+( cd /opt/calex-os/boot/pkg && sha256sum -c SHA256SUMS.txt && pacman -U --noconfirm --needed calex-*-any.pkg.tar.zst ) || echo "   (no se pudo instalar el paquete de Calex)"
+
 install -Dm644 /opt/calex-os/boot/branding/chromium-policy.json /etc/chromium/policies/managed/calex.json
 
 echo "==> Flathub (instalación de usuario)"
