@@ -1,5 +1,13 @@
 #!/bin/sh
-export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway MOZ_ENABLE_WAYLAND=1
-export WLR_RENDERER_ALLOW_SOFTWARE=1
+# Sesión de Calex OS: Hyprland si la GPU lo permite; si no arranca en 15 s, cae a sway (funciona sin GPU).
+export XDG_SESSION_TYPE=wayland MOZ_ENABLE_WAYLAND=1 WLR_RENDERER_ALLOW_SOFTWARE=1
 [ -f /etc/calex-os/session.env ] && . /etc/calex-os/session.env
+if [ "${CALEX_COMPOSITOR:-hyprland}" = hyprland ] && command -v Hyprland >/dev/null 2>&1; then
+  export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland
+  t0=$(date +%s)
+  Hyprland -c /opt/calex-os/boot/hyprland.lua
+  [ $(( $(date +%s) - t0 )) -ge 15 ] && exit 0
+  echo "Hyprland no pudo iniciar: usando sway" >&2
+fi
+export XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway
 exec sway --config /opt/calex-os/boot/sway.conf

@@ -34,6 +34,11 @@ shim('swaymsg', `case "$*" in *get_tree*) cat <<'J'
 J
 ;; *) echo '[{"success":true}]';; esac`);
 
+shim('hyprctl', `case "$1" in clients) cat <<'J'
+[{"address":"0xaaa111","mapped":true,"class":"org.gnome.Calculator","title":"Calculadora","pid":1,"focusHistoryID":1},
+ {"address":"0xbbb222","mapped":true,"class":"chromium","title":"Calex OS","pid":2,"focusHistoryID":0}]
+J
+;; *) echo ok;; esac`);
 const apps = path.join(tmp, 'apps'); fs.mkdirSync(apps);
 fs.writeFileSync(path.join(apps, 'htop.desktop'), '[Desktop Entry]\nType=Application\nName=Htop\nExec=htop\nIcon=htop\nCategories=System;Monitor;\n');
 fs.writeFileSync(path.join(apps, 'oculta.desktop'), '[Desktop Entry]\nType=Application\nName=Oculta\nExec=x\nNoDisplay=true\n');
@@ -119,6 +124,20 @@ t('enfocar ventana', (await post('/api/window/focus', { con: 7 })).ok && /swayms
 t('ventana inexistente → 400', (await post('/api/window/focus', { con: 99 })).status === 400);
 t('con no numérico → 400', (await post('/api/window/focus', { con: '7; reboot' })).status === 400);
 t('ruta fuera de shell → 403/404', [403, 404].includes((await fetch(B + '/..%2f..%2fetc/passwd')).status));
+
+// ---- Hyprland (hyprctl simulado) ----
+const child2 = spawn(process.execPath, [path.join(HERE, 'calex-pkgd.mjs')], { env: { ...process.env, PATH: bin + ':' + process.env.PATH, HOME: tmp, CALEX_PORT: 18802, CALEX_COMPOSITOR: 'hyprland', CALEX_APP_DIRS: apps, CALEX_CONFIG: path.join(tmp, 'none.json') }, stdio: 'inherit' });
+await new Promise(r => setTimeout(r, 900));
+const B2 = 'http://127.0.0.1:18802', T2 = /name="calex-token" content="([0-9a-f]+)"/.exec(await (await fetch(B2 + '/')).text())?.[1];
+const get2 = p => fetch(B2 + p, { headers: { 'x-calex-token': T2 } }), post2 = (p, b) => fetch(B2 + p, { method: 'POST', headers: { 'x-calex-token': T2, 'content-type': 'application/json' }, body: JSON.stringify(b) });
+t('Hyprland: detecta el compositor', (await J(await get2('/api/caps'))).compositor === 'hyprland');
+const hw = await J(await get2('/api/windows'));
+t('Hyprland: lista ventanas (oculta el escritorio Calex)', hw.windows.length === 1 && hw.windows[0].con === '0xaaa111' && hw.windows[0].app === 'org.gnome.Calculator');
+t('Hyprland: enfocar por dirección', (await post2('/api/window/focus', { con: '0xaaa111' })).ok && /hyprctl dispatch focuswindow address:0xaaa111/.test(calls()));
+t('Hyprland: cerrar ventana', (await post2('/api/window/focus', { con: '0xaaa111', action: 'close' })).ok && /hyprctl dispatch closewindow address:0xaaa111/.test(calls()));
+t('Hyprland: dirección inválida → 400', (await post2('/api/window/focus', { con: '0xzz; reboot' })).status === 400);
+t('Hyprland: ventana inexistente → 400', (await post2('/api/window/focus', { con: '0xdead' })).status === 400);
+child2.kill();
 
 child.kill(); mock.close();
 console.log(`\n${pass} correctas, ${fail} fallidas`);

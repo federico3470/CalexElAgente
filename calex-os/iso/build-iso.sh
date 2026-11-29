@@ -21,7 +21,12 @@ echo "==> Paquetes"
 for pkg in clonezilla partimage partclone ddrescue testdisk cloud-init hyperv open-vm-tools virtualbox-guest-utils-nox vpnc openconnect openvpn pptpclient ppp wvdial xl2tpd b43-fwcutter bcachefs-tools; do
   sed -i "/^${pkg}\$/d" "$P/packages.x86_64"
 done
+# Firmware de los fabricantes habituales (sin Qualcomm/Mellanox/Marvell/QLogic...): ~436 MiB menos
+sed -i '/^linux-firmware$/d;/^linux-firmware-marvell$/d' "$P/packages.x86_64"
+for f in linux-firmware-amd linux-firmware-amdgpu linux-firmware-radeon linux-firmware-intel linux-firmware-nvidia linux-firmware-realtek linux-firmware-atheros linux-firmware-broadcom linux-firmware-mediatek linux-firmware-cirrus linux-firmware-ti linux-firmware-other linux-firmware-whence; do echo "$f" >> "$P/packages.x86_64"; done
 cat >> "$P/packages.x86_64" <<'PK'
+hyprland
+xdg-desktop-portal-hyprland
 sway
 foot
 chromium

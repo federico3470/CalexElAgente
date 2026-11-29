@@ -50,7 +50,7 @@ function caps() {
   let pretty = 'Linux';
   try { pretty = /^PRETTY_NAME="?([^"\n]*)/m.exec(fs.readFileSync('/etc/os-release', 'utf8'))[1]; } catch {}
   return { version: VERSION, os: pretty, flatpak: which('flatpak'), pacman: which('pacman'), aur: !!aurHelper(), aurHelper: aurHelper(),
-    live: fs.existsSync('/run/archiso') || !!process.env.CALEX_INSTALLER, checkupdates: which('checkupdates'), sway: which('swaymsg'), gio: which('gio'), git: which('git'), sudo: which('sudo') };
+    live: fs.existsSync('/run/archiso') || !!process.env.CALEX_INSTALLER, checkupdates: which('checkupdates'), sway: which('swaymsg'), hypr: which('hyprctl'), compositor: compositor(), gio: which('gio'), git: which('git'), sudo: which('sudo') };
 }
 
 /* ---------- búsquedas ---------- */
@@ -160,10 +160,32 @@ function findIcon(name) {
   return null;
 }
 
-/* ---------- ventanas (sway) ---------- */
+/* ---------- ventanas (Hyprland o sway) ---------- */
+const UID = process.getuid ? process.getuid() : 1000;
+const RUN = process.env.XDG_RUNTIME_DIR || `/run/user/${UID}`;
+const newest = (dir, re) => { try { return fs.readdirSync(dir).filter(f => re.test(f)).map(f => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs })).sort((a, b) => b.t - a.t)[0]?.f; } catch { return null; } };
+function compositor() {
+  if (process.env.CALEX_COMPOSITOR) return process.env.CALEX_COMPOSITOR;
+  if (which('hyprctl') && newest(path.join(RUN, 'hypr'), /./)) return 'hyprland';
+  if (which('swaymsg')) return 'sway';
+  return which('hyprctl') ? 'hyprland' : null;
+}
+// el servicio no corre dentro de la sesión gráfica: se localiza su socket
+function ipcEnv() {
+  const env = { XDG_RUNTIME_DIR: RUN };
+  const h = newest(path.join(RUN, 'hypr'), /./); if (h) env.HYPRLAND_INSTANCE_SIGNATURE = h;
+  const s = newest(RUN, /^sway-ipc\..*\.sock$/); if (s) env.SWAYSOCK = path.join(RUN, s);
+  return env;
+}
+const RE_ADDR = /^0x[0-9a-f]{1,16}$/;
 async function windows() {
+  if (compositor() === 'hyprland') {
+    const r = await run('hyprctl', ['clients', '-j'], { timeout: 5000, env: ipcEnv() });
+    let arr; try { arr = JSON.parse(r.out); } catch { return []; }
+    return arr.filter(w => w.mapped !== false && RE_ADDR.test(w.address || '')).map(w => ({ con: w.address, app: w.class || w.initialClass || '', title: w.title || w.class, focused: w.focusHistoryID === 0, pid: w.pid })).filter(w => w.title !== 'Calex OS');
+  }
   if (!which('swaymsg')) return [];
-  const r = await run('swaymsg', ['-t', 'get_tree', '-r'], { timeout: 5000 });
+  const r = await run('swaymsg', ['-t', 'get_tree', '-r'], { timeout: 5000, env: ipcEnv() });
   let tree; try { tree = JSON.parse(r.out); } catch { return []; }
   const out = [];
   (function walk(n) {
@@ -317,11 +339,17 @@ async function api(req, res, url) {
   }
   if (route === 'windows') return json(res, 200, { windows: await windows() });
   if (route === 'window/focus' && m === 'POST') {
-    const { con, action } = await readBody(req); if (!Number.isInteger(con)) throw bad('Ventana no válida'); needTool(which('swaymsg'), 'Requiere sway');
+    const { con, action } = await readBody(req); const comp = compositor();
+    if (!(Number.isInteger(con) || (typeof con === 'string' && RE_ADDR.test(con)))) throw bad('Ventana no válida');
+    needTool(comp, 'Requiere Hyprland o sway');
     const known = (await windows()).some(w => w.con === con); if (!known) throw bad('Esa ventana ya no existe');
-    await run('swaymsg', [`[con_id=${con}]`, action === 'close' ? 'kill' : 'focus']); return json(res, 200, { ok: true });
+    if (comp === 'hyprland') await run('hyprctl', ['dispatch', action === 'close' ? 'closewindow' : 'focuswindow', 'address:' + con], { env: ipcEnv() });
+    else await run('swaymsg', [`[con_id=${con}]`, action === 'close' ? 'kill' : 'focus'], { env: ipcEnv() });
+    return json(res, 200, { ok: true });
   }
-  if (route === 'shell/focus' && m === 'POST') { needTool(which('swaymsg'), 'Requiere sway'); await run('swaymsg', ['[title="Calex OS"]', 'focus']); return json(res, 200, { ok: true }); }
+  if (route === 'shell/focus' && m === 'POST') { const comp = compositor(); needTool(comp, 'Requiere Hyprland o sway');
+    if (comp === 'hyprland') await run('hyprctl', ['dispatch', 'focuswindow', 'title:^Calex OS$'], { env: ipcEnv() }); else await run('swaymsg', ['[title="Calex OS"]', 'focus'], { env: ipcEnv() });
+    return json(res, 200, { ok: true }); }
   if (route === 'power' && m === 'POST') {
     const { action } = await readBody(req); const map = { poweroff: ['systemctl', 'poweroff'], reboot: ['systemctl', 'reboot'], suspend: ['systemctl', 'suspend'] };
     if (!map[action]) throw bad('Acción no válida'); const r = await run(map[action][0], map[action].slice(1)); return json(res, r.code === 0 ? 200 : 500, { ok: r.code === 0 });

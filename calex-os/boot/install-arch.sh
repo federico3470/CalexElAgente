@@ -12,7 +12,7 @@ U=calex
 
 echo "==> Paquetes base"
 pacman -Syu --noconfirm --needed \
-  sway foot chromium seatd polkit sudo networkmanager pipewire pipewire-pulse wireplumber brightnessctl \
+  hyprland xdg-desktop-portal-hyprland sway foot chromium seatd polkit sudo networkmanager pipewire pipewire-pulse wireplumber brightnessctl \
   flatpak xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr \
   base-devel git nodejs glib2 pacman-contrib mesa vulkan-icd-loader noto-fonts noto-fonts-emoji inter-font
 
@@ -54,11 +54,7 @@ sudo -u $U flatpak remote-add --user --if-not-exists flathub https://dl.flathub.
 
 echo "==> Servicios y sesión"
 cp /opt/calex-os/boot/calex-pkgd.service /etc/systemd/system/
-cat > /usr/local/bin/calex-session <<'S'
-#!/bin/sh
-export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway MOZ_ENABLE_WAYLAND=1
-exec sway --config /opt/calex-os/boot/sway.conf
-S
+install -m755 /opt/calex-os/boot/calex-session /usr/local/bin/calex-session
 chmod +x /usr/local/bin/calex-session
 install -d /etc/systemd/system/getty@tty1.service.d
 cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'S'

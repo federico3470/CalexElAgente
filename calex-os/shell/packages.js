@@ -204,7 +204,7 @@ async function loadNative(){
   buildDock();pollWins();setInterval(pollWins,2000);
 }
 async function pollWins(){
-  if(!PK.caps||!PK.caps.sway||document.hidden)return;
+  if(!PK.caps||!(PK.caps.sway||PK.caps.hypr)||document.hidden)return;
   let r;try{r=await api('/api/windows')}catch(e){return}
   lastWins=r.windows;const ids=[];
   r.windows.forEach(wn=>{const n=[...natives.values()].find(x=>matchWin(wn,x));

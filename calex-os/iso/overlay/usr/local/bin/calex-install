@@ -61,7 +61,7 @@ if [ $UEFI = 1 ]; then mkfs.fat -F32 -n ESP "$ESP" >/dev/null || die "mkfs.fat f
 step "Instalando el sistema base (descarga; tarda unos minutos)"
 ok=0
 for t in 1 2 3; do
-  pacstrap -K /mnt base linux mkinitcpio linux-firmware intel-ucode amd-ucode grub efibootmgr networkmanager sudo nano git base-devel && { ok=1; break; }
+  pacstrap -K /mnt base linux mkinitcpio linux-firmware-amd linux-firmware-amdgpu linux-firmware-radeon linux-firmware-intel linux-firmware-nvidia linux-firmware-realtek linux-firmware-atheros linux-firmware-broadcom linux-firmware-mediatek linux-firmware-cirrus linux-firmware-ti linux-firmware-other linux-firmware-whence intel-ucode amd-ucode grub efibootmgr networkmanager sudo nano git base-devel && { ok=1; break; }
   echo "${RED}Falló la descarga (intento $t de 3). Reintentando…${R}"; sleep 5
 done
 [ $ok = 1 ] || die "pacstrap falló: revisa la conexión a internet y reintenta"
