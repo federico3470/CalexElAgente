@@ -27,6 +27,7 @@ shim('pacman', `case "$1" in
 shim('checkupdates', `printf 'linux 6.10.1-1 -> 6.10.2-1\\nhtop 3.3.0-1 -> 3.3.1-1\\n'; exit 0`);
 shim('paru', `case "$1" in -Qua) printf 'mi-aur-pkg 1.0-1 -> 1.1-1\\n';; *) echo "paru ok $*";; esac`);
 shim('gio', 'echo "gio ok $*"');
+shim('chromium', 'echo "chromium ok $*"');
 shim('swaymsg', `case "$*" in *get_tree*) cat <<'J'
 {"type":"root","nodes":[{"type":"output","nodes":[{"type":"workspace","nodes":[
  {"id":7,"type":"con","app_id":"org.gnome.Calculator","name":"Calculadora","focused":false,"pid":111,"nodes":[]},
@@ -139,6 +140,11 @@ t('Hyprland: dirección inválida → 400', (await post2('/api/window/focus', { 
 t('Hyprland: ventana inexistente → 400', (await post2('/api/window/focus', { con: '0xdead' })).status === 400);
 child2.kill();
 
+// ---- apps web como ventana propia ----
+r = await post('/api/openurl', { url: 'https://web.whatsapp.com/' }); await new Promise(r => setTimeout(r, 300));
+t('abrir web: https válida lanza chromium --app', (await r.json()).ok && /chromium --app=https:\/\/web\.whatsapp\.com\/ .*--user-data-dir=.*calex-web\/web\.whatsapp\.com/.test(calls()));
+for (const u of ['http://web.whatsapp.com/', 'javascript:alert(1)', 'https://x.com/a b', 'https://x.com/"; reboot', '--no-sandbox', 'file:///etc/passwd'])
+  t('abrir web: rechaza ' + u, (await post('/api/openurl', { url: u })).status === 400);
 child.kill(); mock.close();
 console.log(`\n${pass} correctas, ${fail} fallidas`);
 process.exit(fail ? 1 : 0);

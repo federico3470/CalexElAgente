@@ -1196,11 +1196,11 @@ const NAMES={flatpak:'Flathub',aur:'AUR',pacman:'Sistema'};
 function noBackend(){return `<div class="nobk"><div style="font-size:42px">🔌</div><h2>Modo navegador</h2><p class="sub">Los paquetes reales (Flatpak, AUR, Arch) necesitan el servicio <code>calex-pkgd</code>, que viene con Calex OS instalado. Aquí solo funciona el catálogo integrado.</p><p class="sub" style="font-size:12px">Para probarlo: <code>node daemon/calex-pkgd.mjs</code> y abre <code>http://127.0.0.1:8800</code>.</p></div>`}
 
 APPS.store.build=function(w){
-  let tab='calex',q='';
+  let tab='pop',q='';
   const root=el('div','');root.style.cssText='display:flex;flex-direction:column;height:100%';w.body.appendChild(root);
   const head=el('div','pad');head.style.cssText='padding-bottom:0;flex:none';root.appendChild(head);
   const body=el('div','');body.style.cssText='flex:1;overflow:auto;position:relative;min-height:0';root.appendChild(body);
-  const tabs=[['calex','Calex'],['flatpak','Flathub'],['aur','AUR'],['pacman','Sistema'],['inst','Instaladas']];
+  const tabs=[['pop','Populares'],['calex','Calex'],['flatpak','Flathub'],['aur','AUR'],['pacman','Sistema'],['inst','Instaladas']];
   function drawHead(){
     head.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">Calex Store</h2><button class="btn g" id="upd">&#8635; Buscar actualizaciones${PK.ups&&PK.ups.total?` <b>(${PK.ups.total})</b>`:''}</button></div>
       <div class="tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('')}</div>`;
@@ -1209,6 +1209,7 @@ APPS.store.build=function(w){
   }
   async function drawBody(){
     body.innerHTML='';
+    if(tab==='pop'){body.style.padding='0';window.__popTab(body,w);return}
     if(tab==='calex'){const inner={body,el:w.el};body.style.padding='0';_store(inner);return}
     if(!PK.ok){body.innerHTML=noBackend();return}
     if(tab==='inst')return drawInst();
@@ -1247,7 +1248,7 @@ APPS.store.build=function(w){
     if(!i.flatpak.length&&!i.aur.length&&!i.pacman.length)box.innerHTML='<p class="sub">Aún no hay paquetes instalados.</p>';
   }
   drawHead();drawBody();
-  PK.init.then(()=>{if(tab!=='calex')drawBody()});
+  PK.init.then(()=>{if(tab!=='calex'&&tab!=='pop')drawBody()});
 };
 
 /* ---------- revisión de PKGBUILD (AUR) ---------- */
@@ -1354,7 +1355,7 @@ APPS.settings.build=function(w){_st(w);const root=$('.set',w.body),last=root.que
 };
 
 /* ---------- arranque ---------- */
-window.PKAPI={api,post,sleep,PK};
+window.PKAPI={api,post,sleep,PK,runJob,launchId};
 PK.init=(async()=>{if(!TOK||location.protocol==='file:')return;try{PK.caps=await api('/api/caps');PK.ok=true;window.PK=PK}catch(e){}})();
 PK.init.then(()=>{
   if(!PK.ok)return;
@@ -1824,6 +1825,111 @@ window.__applyLayout=applyLayout;
 addEventListener('resize',()=>{clearTimeout(window.__rl);window.__rl=setTimeout(applyLayout,200)});
 applyLayout();
 })();
+
+</script>
+<script>
+'use strict';
+/* Calex OS · catálogo de apps populares. Cada entrada: [id, nombre, categoría, color, monograma, descripción, web, flatpak]
+   - web: se abre como app web (en una ventana propia / pestaña nueva); funciona también en el móvil.
+   - flatpak: id en Flathub; en el sistema instalado se puede instalar la versión nativa.
+   Los nombres y colores son de sus respectivos propietarios; Calex OS no está afiliado a ellos. */
+window.CATALOG=[
+ // Redes y mensajería
+ ['whatsapp','WhatsApp','Mensajes','#25d366','W','Mensajes y llamadas','https://web.whatsapp.com/',''],
+ ['telegram','Telegram','Mensajes','#2aabee','T','Mensajería rápida y segura','https://web.telegram.org/','org.telegram.desktop'],
+ ['signal','Signal','Mensajes','#3a76f0','S','Mensajería privada','','org.signal.Signal'],
+ ['discord','Discord','Mensajes','#5865f2','D','Voz, chat y comunidades','https://discord.com/app','com.discordapp.Discord'],
+ ['messenger','Messenger','Mensajes','#0084ff','M','Chat de Facebook','https://www.messenger.com/',''],
+ ['instagram','Instagram','Redes','#e1306c','I','Fotos, reels e historias','https://www.instagram.com/',''],
+ ['facebook','Facebook','Redes','#1877f2','f','Red social','https://www.facebook.com/',''],
+ ['x','X (Twitter)','Redes','#111111','X','Noticias y conversación','https://x.com/',''],
+ ['tiktok','TikTok','Redes','#fe2c55','T','Vídeos cortos','https://www.tiktok.com/',''],
+ ['threads','Threads','Redes','#101010','@','Conversaciones de Instagram','https://www.threads.net/',''],
+ ['snapchat','Snapchat','Redes','#fffc00','S','Mensajes con fotos','https://web.snapchat.com/',''],
+ ['reddit','Reddit','Redes','#ff4500','R','Comunidades de todo tipo','https://www.reddit.com/',''],
+ ['linkedin','LinkedIn','Redes','#0a66c2','in','Red profesional','https://www.linkedin.com/',''],
+ ['pinterest','Pinterest','Redes','#e60023','P','Ideas e inspiración','https://www.pinterest.com/',''],
+ ['bluesky','Bluesky','Redes','#1185fe','B','Red social abierta','https://bsky.app/',''],
+ // Vídeo y música
+ ['youtube','YouTube','Vídeo y música','#ff0000','▶','Vídeos de todo el mundo','https://www.youtube.com/',''],
+ ['ytmusic','YouTube Music','Vídeo y música','#ff0033','♪','Música en streaming','https://music.youtube.com/',''],
+ ['netflix','Netflix','Vídeo y música','#e50914','N','Series y películas','https://www.netflix.com/',''],
+ ['disney','Disney+','Vídeo y música','#113ccf','D+','Disney, Pixar, Marvel, Star Wars','https://www.disneyplus.com/',''],
+ ['prime','Prime Video','Vídeo y música','#00a8e1','P','Series y películas de Amazon','https://www.primevideo.com/',''],
+ ['max','Max','Vídeo y música','#5822b4','M','HBO, Warner y más','https://www.max.com/',''],
+ ['twitch','Twitch','Vídeo y música','#9146ff','T','Streaming en directo','https://www.twitch.tv/',''],
+ ['spotify','Spotify','Vídeo y música','#1db954','S','Música y podcasts','https://open.spotify.com/','com.spotify.Client'],
+ ['soundcloud','SoundCloud','Vídeo y música','#ff5500','☁','Música independiente','https://soundcloud.com/',''],
+ ['deezer','Deezer','Vídeo y música','#a238ff','D','Música en streaming','https://www.deezer.com/',''],
+ ['plex','Plex','Vídeo y música','#e5a00d','P','Tu biblioteca multimedia','https://app.plex.tv/','tv.plex.PlexDesktop'],
+ ['vlc','VLC','Vídeo y música','#ff8800','▶','Reproduce cualquier formato','','org.videolan.VLC'],
+ ['kodi','Kodi','Vídeo y música','#17b2e7','K','Centro multimedia','','tv.kodi.Kodi'],
+ // Productividad y trabajo
+ ['gmail','Gmail','Productividad','#ea4335','M','Correo de Google','https://mail.google.com/',''],
+ ['gdrive','Google Drive','Productividad','#34a853','D','Tus archivos en la nube','https://drive.google.com/',''],
+ ['gdocs','Google Docs','Productividad','#4285f4','D','Documentos en línea','https://docs.google.com/document/',''],
+ ['gsheets','Google Sheets','Productividad','#0f9d58','S','Hojas de cálculo','https://docs.google.com/spreadsheets/',''],
+ ['gslides','Google Slides','Productividad','#f4b400','P','Presentaciones','https://docs.google.com/presentation/',''],
+ ['gcal','Google Calendar','Productividad','#4285f4','31','Agenda y eventos','https://calendar.google.com/',''],
+ ['gmaps','Google Maps','Productividad','#34a853','⌖','Mapas y rutas','https://www.google.com/maps',''],
+ ['gmeet','Google Meet','Productividad','#00897b','M','Videollamadas','https://meet.google.com/',''],
+ ['gtranslate','Google Traductor','Productividad','#4285f4','文','Traduce textos y webs','https://translate.google.com/',''],
+ ['outlook','Outlook','Productividad','#0078d4','O','Correo de Microsoft','https://outlook.live.com/',''],
+ ['office','Microsoft 365','Productividad','#d83b01','O','Word, Excel y PowerPoint en línea','https://www.office.com/',''],
+ ['teams','Microsoft Teams','Productividad','#6264a7','T','Reuniones y chat','https://teams.microsoft.com/',''],
+ ['zoom','Zoom','Productividad','#0b5cff','Z','Videollamadas','https://app.zoom.us/wc','us.zoom.Zoom'],
+ ['slack','Slack','Productividad','#4a154b','#','Mensajería de equipo','https://app.slack.com/','com.slack.Slack'],
+ ['notion','Notion','Productividad','#111111','N','Notas, tareas y wikis','https://www.notion.so/',''],
+ ['trello','Trello','Productividad','#0079bf','T','Tableros de tareas','https://trello.com/',''],
+ ['canva','Canva','Productividad','#00c4cc','C','Diseño gráfico fácil','https://www.canva.com/',''],
+ ['figma','Figma','Productividad','#f24e1e','F','Diseño de interfaces','https://www.figma.com/',''],
+ ['dropbox','Dropbox','Productividad','#0061ff','D','Archivos en la nube','https://www.dropbox.com/','com.dropbox.Client'],
+ ['obsidian','Obsidian','Productividad','#7c3aed','O','Notas en Markdown','','md.obsidian.Obsidian'],
+ ['bitwarden','Bitwarden','Productividad','#175ddc','B','Gestor de contraseñas','https://vault.bitwarden.com/','com.bitwarden.desktop'],
+ ['calexai','Calex AI','Productividad','#7a5cff','✨','Tu asistente de inteligencia artificial','',''],
+ ['chatgpt','ChatGPT','Productividad','#10a37f','G','Asistente de OpenAI','https://chatgpt.com/',''],
+ ['gemini','Gemini','Productividad','#4285f4','G','Asistente de Google','https://gemini.google.com/',''],
+ // Navegadores
+ ['firefox','Firefox','Navegadores','#ff7139','F','Navegador privado','https://www.mozilla.org/firefox/','org.mozilla.firefox'],
+ ['chrome','Google Chrome','Navegadores','#4285f4','C','Navegador de Google','','com.google.Chrome'],
+ ['brave','Brave','Navegadores','#fb542b','B','Navegador con bloqueo de anuncios','','com.brave.Browser'],
+ ['edge','Microsoft Edge','Navegadores','#0078d4','E','Navegador de Microsoft','','com.microsoft.Edge'],
+ ['opera','Opera','Navegadores','#ff1b2d','O','Navegador con VPN','','com.opera.Opera'],
+ ['thunderbird','Thunderbird','Navegadores','#0a84ff','T','Cliente de correo','','org.mozilla.Thunderbird'],
+ // Juegos
+ ['steam','Steam','Juegos','#1b2838','S','Tienda y biblioteca de juegos','https://store.steampowered.com/','com.valvesoftware.Steam'],
+ ['heroic','Heroic Games','Juegos','#8b5cf6','H','Epic, GOG y Amazon Games','','com.heroicgameslauncher.hgl'],
+ ['lutris','Lutris','Juegos','#ff9800','L','Todos tus juegos en uno','','net.lutris.Lutris'],
+ ['minecraft','Minecraft','Juegos','#62b47a','M','Lanzador de Minecraft','','com.mojang.Minecraft'],
+ ['prism','Prism Launcher','Juegos','#6c63ff','P','Instancias de Minecraft','','org.prismlauncher.PrismLauncher'],
+ ['roblox','Roblox','Juegos','#e2231a','R','Mundos creados por jugadores','https://www.roblox.com/',''],
+ ['geforce','GeForce NOW','Juegos','#76b900','G','Juegos en la nube','https://play.geforcenow.com/',''],
+ // Compras y servicios
+ ['amazon','Amazon','Compras','#ff9900','a','Compras en línea','https://www.amazon.com/',''],
+ ['mercadolibre','Mercado Libre','Compras','#ffe600','ML','Compra y vende','https://www.mercadolibre.com/',''],
+ ['aliexpress','AliExpress','Compras','#e62e04','A','Compras internacionales','https://www.aliexpress.com/',''],
+ ['temu','Temu','Compras','#fb7701','T','Ofertas en línea','https://www.temu.com/',''],
+ ['ebay','eBay','Compras','#e53238','e','Subastas y compras','https://www.ebay.com/',''],
+ ['uber','Uber','Compras','#111111','U','Viajes y comida','https://m.uber.com/',''],
+ ['paypal','PayPal','Compras','#003087','P','Pagos en línea','https://www.paypal.com/',''],
+ ['wikipedia','Wikipedia','Compras','#636466','W','La enciclopedia libre','https://es.wikipedia.org/',''],
+ // Oficina y creatividad
+ ['libreoffice','LibreOffice','Oficina y creatividad','#18a303','L','Word, Excel y PowerPoint libres','','org.libreoffice.LibreOffice'],
+ ['onlyoffice','ONLYOFFICE','Oficina y creatividad','#ff6f3d','O','Suite ofimática','','org.onlyoffice.desktopeditors'],
+ ['gimp','GIMP','Oficina y creatividad','#5c5543','G','Editor de imágenes','','org.gimp.GIMP'],
+ ['krita','Krita','Oficina y creatividad','#3babff','K','Pintura digital','','org.kde.krita'],
+ ['inkscape','Inkscape','Oficina y creatividad','#000000','I','Gráficos vectoriales','','org.inkscape.Inkscape'],
+ ['blender','Blender','Oficina y creatividad','#ea7600','B','Modelado y animación 3D','','org.blender.Blender'],
+ ['obs','OBS Studio','Oficina y creatividad','#302e31','O','Graba y retransmite','','com.obsproject.Studio'],
+ ['kdenlive','Kdenlive','Oficina y creatividad','#1d99f3','K','Editor de vídeo','','org.kde.kdenlive'],
+ ['audacity','Audacity','Oficina y creatividad','#0000cc','A','Editor de audio','','org.audacityteam.Audacity'],
+ ['handbrake','HandBrake','Oficina y creatividad','#e5334d','H','Convierte vídeos','','fr.handbrake.ghb'],
+ // Utilidades y desarrollo
+ ['vscode','Visual Studio Code','Utilidades y desarrollo','#007acc','VS','Editor de código','https://vscode.dev/','com.visualstudio.code'],
+ ['github','GitHub','Utilidades y desarrollo','#24292f','G','Código y colaboración','https://github.com/',''],
+ ['postman','Postman','Utilidades y desarrollo','#ff6c37','P','Prueba de APIs','','com.getpostman.Postman'],
+ ['qbittorrent','qBittorrent','Utilidades y desarrollo','#2f67ba','q','Cliente de descargas','','org.qbittorrent.qBittorrent']
+].map(a=>({id:a[0],name:a[1],cat:a[2],color:a[3],mono:a[4],desc:a[5],web:a[6],flatpak:a[7]}));
 
 </script>
 <script>
@@ -2445,6 +2551,82 @@ if(window.PERF)PERF.listeners.push(()=>{});
 addEventListener('resize',()=>{clearTimeout(window.__wrz);window.__wrz=setTimeout(draw,250)});
 const _apply=applySettings;applySettings=function(){_apply();setTimeout(draw,20)};
 draw();loadWx();setInterval(loadWx,15*60e3);
+})();
+
+</script>
+<script>
+'use strict';
+/* Calex OS · pestaña «Populares» de la Calex Store: apps famosas del día a día.
+   - Sistema instalado (con servicio): versión nativa por Flatpak si existe; si no, app web en su propia ventana (Chromium --app).
+   - Navegador / móvil: app web en una ventana o pestaña nueva (las webs grandes no se pueden incrustar en un iframe). */
+(()=>{
+const CAT=window.CATALOG||[];
+const byId=Object.fromEntries(CAT.map(a=>[a.id,a]));
+const CATS=['Todo',...new Set(CAT.map(a=>a.cat))];
+const KEY='capps';let added=store.get(KEY,[]);
+
+/* ---------- abrir una app web ---------- */
+async function openWeb(a){
+  if(window.PK&&PK.ok&&window.PKAPI){
+    try{await PKAPI.post('/api/openurl',{url:a.web});island.flash('🚀 '+a.name);return}catch(e){}
+  }
+  const w=window.open(a.web,'_blank','noopener,noreferrer');
+  if(!w)notify(a.name,'El navegador bloqueó la ventana: permite ventanas emergentes para abrirla','⚠️');
+  else island.flash('🚀 '+a.name);
+}
+function iconHTML(a){return `<span style="font-weight:800;font-size:${a.mono.length>1?'.55em':'.8em'};color:${isLight(a.color)?'#111':'#fff'};letter-spacing:-.02em">${esc(a.mono)}</span>`}
+function isLight(c){const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>170}
+function regApp(a){
+  const id='cat:'+a.id;if(APPS[id])return id;
+  reg({id,name:a.name,icon:iconHTML(a),bg:`linear-gradient(145deg,${a.color},${shade(a.color,-28)})`,cat:a.cat,desc:a.desc,size:'App',native:1,
+    launch(){if(a.id==='calexai')return openApp('calex');if(a.web)openWeb(a);else notify(a.name,'Instálala desde la pestaña Populares (versión nativa del sistema)','ℹ️')}});
+  return id;
+}
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=x=>Math.max(0,Math.min(255,Math.round(x+(p/100)*255)));return '#'+((1<<24)|(f(r)<<16)|(f(g)<<8)|f(b)).toString(16).slice(1)}
+function addToLauncher(a){
+  const id=regApp(a);installed.add(id);if(!pinned.includes(id)&&pinned.length<14)pinned.push(id);saveApps();
+  if(!added.includes(a.id)){added.push(a.id);store.set(KEY,added)}
+  buildDock();
+}
+function removeFromLauncher(a){const id='cat:'+a.id;installed.delete(id);pinned=pinned.filter(x=>x!==id);saveApps();added=added.filter(x=>x!==a.id);store.set(KEY,added);buildDock()}
+// al arrancar: recuperar las apps ya añadidas
+added.forEach(i=>{const a=byId[i];if(a){regApp(a);installed.add('cat:'+i)}});
+
+/* ---------- pestaña Populares ---------- */
+window.__popTab=function(body,w,refresh){
+  let q='',cat='Todo';const root=el('div','pad');body.appendChild(root);
+  const real=()=>window.PK&&PK.ok&&PK.caps&&PK.caps.flatpak;
+  async function draw(){
+    const inst=window.PK&&PK.inst?PK.inst.flatpak.map(p=>p.id):[];
+    root.innerHTML=`<p class="sub" style="margin-bottom:8px">Las apps de todos los días en un solo sitio. ${real()?'Con <b>Instalar</b> se instala la versión nativa del sistema.':'Se abren como apps web (en una ventana o pestaña nueva).'}</p>
+      <div class="sbar"><input id="pq" placeholder="Buscar entre ${CAT.length} apps (WhatsApp, Spotify, Chrome…)" value="${esc(q)}"></div>
+      <div class="tabs" style="flex-wrap:wrap">${CATS.map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}</div><div id="pl"></div>`;
+    const L=q.toLowerCase();
+    const list=CAT.filter(a=>(cat==='Todo'||a.cat===cat)&&(!L||(a.name+' '+a.desc+' '+a.cat).toLowerCase().includes(L)));
+    const pl=$('#pl',root);if(!list.length)pl.innerHTML='<p class="sub">Sin resultados.</p>';
+    let lastCat='';
+    list.forEach(a=>{
+      if(cat==='Todo'&&!L&&a.cat!==lastCat){pl.insertAdjacentHTML('beforeend',`<div class="sec">${esc(a.cat)}</div>`);lastCat=a.cat}
+      const isIn=added.includes(a.id)||inst.includes(a.flatpak);
+      const r=el('div','row',`<div class="pic" style="background:linear-gradient(145deg,${a.color},${shade(a.color,-28)});font-size:22px">${iconHTML(a)}</div><div class="d"><b>${esc(a.name)}</b><span>${esc(a.desc)}${a.flatpak&&real()?' · <b style="color:var(--accent)">nativa</b>':a.web?' · web':''}</span></div>`);
+      const act=el('div','');act.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';r.appendChild(act);
+      const btn=(t,cls,fn)=>{const b=el('button','btn '+cls,t);b.onclick=fn;act.appendChild(b);return b};
+      if(a.id==='calexai'){btn('Abrir','',()=>openApp('calex'))}
+      else if(real()&&a.flatpak){
+        if(inst.includes(a.flatpak)){btn('Abrir','',()=>PKAPI.launchId(a.flatpak+'.desktop',a.name));btn('Quitar','g',()=>{if(confirm('¿Quitar '+a.name+'?'))PKAPI.runJob({kind:'remove',src:'flatpak',id:a.flatpak},'Quitar '+a.name,()=>{PK.inst=null;draw()})})}
+        else{btn('Instalar','',()=>PKAPI.runJob({kind:'install',src:'flatpak',id:a.flatpak},'Instalar '+a.name,()=>{PK.inst=null;loadInst().then(draw)}));if(a.web)btn('Web','g',()=>openWeb(a))}
+      }else if(a.web){
+        if(added.includes(a.id)){btn('Abrir','',()=>openWeb(a));btn('Quitar','g',()=>{removeFromLauncher(a);draw()})}
+        else btn('Añadir','',()=>{addToLauncher(a);notify(a.name,'Añadida al lanzador','✓');draw()});
+      }else{const b=btn('Solo en el sistema instalado','g',()=>notify(a.name,'Está en el ISO de Calex OS: se instala con Flatpak','ℹ️'));b.style.fontSize='11px'}
+      pl.appendChild(r);
+    });
+    $$('[data-c]',root).forEach(b=>b.onclick=()=>{cat=b.dataset.c;draw()});
+    const pq=$('#pq',root);pq.oninput=()=>{q=pq.value;const pos=pq.selectionStart;draw();const n=$('#pq',root);n.focus();n.setSelectionRange(pos,pos)};
+  }
+  async function loadInst(){if(real()&&window.PKAPI){try{PK.inst=await PKAPI.api('/api/installed')}catch(e){}}}
+  loadInst().then(draw);draw();
+};
 })();
 
 </script>

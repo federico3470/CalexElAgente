@@ -175,6 +175,7 @@ function ipcEnv() {
   const env = { XDG_RUNTIME_DIR: RUN };
   const h = newest(path.join(RUN, 'hypr'), /./); if (h) env.HYPRLAND_INSTANCE_SIGNATURE = h;
   const s = newest(RUN, /^sway-ipc\..*\.sock$/); if (s) env.SWAYSOCK = path.join(RUN, s);
+  const wl = newest(RUN, /^wayland-\d+$/); if (wl) env.WAYLAND_DISPLAY = wl;
   return env;
 }
 const RE_ADDR = /^0x[0-9a-f]{1,16}$/;
@@ -332,10 +333,18 @@ async function api(req, res, url) {
     if (!p) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream', 'cache-control': 'max-age=3600' }); return fs.createReadStream(p).pipe(res);
   }
+  if (route === 'openurl' && m === 'POST') {
+    const { url } = await readBody(req); const RE_URL = /^https:\/\/[a-z0-9]([a-z0-9.-]{0,120})(:\d{1,5})?(\/[^\s"'<>\\]{0,300})?$/i;
+    if (typeof url !== 'string' || !RE_URL.test(url)) throw bad('Dirección no válida (solo https)');
+    const host = new URL(url).hostname.replace(/[^a-z0-9.-]/gi, '_');
+    const bin = which('chromium') ? 'chromium' : which('google-chrome-stable') ? 'google-chrome-stable' : null; needTool(bin, 'Falta Chromium');
+    const p = spawn(bin, ['--app=' + url, '--ozone-platform=wayland', '--user-data-dir=' + path.join(HOME, '.config/calex-web', host), '--lang=es', '--no-first-run', '--disable-features=Translate,TranslateUI'], { detached: true, stdio: 'ignore', env: { ...process.env, ...ipcEnv() } });
+    p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
+  }
   if (route === 'launch' && m === 'POST') {
     const { id } = await readBody(req); const a = scanApps().find(x => x.id === id); if (!a) throw bad('App desconocida');
     needTool(which('gio'), 'Falta gio (paquete glib2)');
-    const p = spawn('gio', ['launch', a.path], { detached: true, stdio: 'ignore' }); p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
+    const p = spawn('gio', ['launch', a.path], { detached: true, stdio: 'ignore', env: { ...process.env, ...ipcEnv() } }); p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
   }
   if (route === 'windows') return json(res, 200, { windows: await windows() });
   if (route === 'window/focus' && m === 'POST') {

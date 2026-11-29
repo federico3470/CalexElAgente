@@ -66,11 +66,11 @@ const NAMES={flatpak:'Flathub',aur:'AUR',pacman:'Sistema'};
 function noBackend(){return `<div class="nobk"><div style="font-size:42px">🔌</div><h2>Modo navegador</h2><p class="sub">Los paquetes reales (Flatpak, AUR, Arch) necesitan el servicio <code>calex-pkgd</code>, que viene con Calex OS instalado. Aquí solo funciona el catálogo integrado.</p><p class="sub" style="font-size:12px">Para probarlo: <code>node daemon/calex-pkgd.mjs</code> y abre <code>http://127.0.0.1:8800</code>.</p></div>`}
 
 APPS.store.build=function(w){
-  let tab='calex',q='';
+  let tab='pop',q='';
   const root=el('div','');root.style.cssText='display:flex;flex-direction:column;height:100%';w.body.appendChild(root);
   const head=el('div','pad');head.style.cssText='padding-bottom:0;flex:none';root.appendChild(head);
   const body=el('div','');body.style.cssText='flex:1;overflow:auto;position:relative;min-height:0';root.appendChild(body);
-  const tabs=[['calex','Calex'],['flatpak','Flathub'],['aur','AUR'],['pacman','Sistema'],['inst','Instaladas']];
+  const tabs=[['pop','Populares'],['calex','Calex'],['flatpak','Flathub'],['aur','AUR'],['pacman','Sistema'],['inst','Instaladas']];
   function drawHead(){
     head.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;margin:0">Calex Store</h2><button class="btn g" id="upd">&#8635; Buscar actualizaciones${PK.ups&&PK.ups.total?` <b>(${PK.ups.total})</b>`:''}</button></div>
       <div class="tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('')}</div>`;
@@ -79,6 +79,7 @@ APPS.store.build=function(w){
   }
   async function drawBody(){
     body.innerHTML='';
+    if(tab==='pop'){body.style.padding='0';window.__popTab(body,w);return}
     if(tab==='calex'){const inner={body,el:w.el};body.style.padding='0';_store(inner);return}
     if(!PK.ok){body.innerHTML=noBackend();return}
     if(tab==='inst')return drawInst();
@@ -117,7 +118,7 @@ APPS.store.build=function(w){
     if(!i.flatpak.length&&!i.aur.length&&!i.pacman.length)box.innerHTML='<p class="sub">Aún no hay paquetes instalados.</p>';
   }
   drawHead();drawBody();
-  PK.init.then(()=>{if(tab!=='calex')drawBody()});
+  PK.init.then(()=>{if(tab!=='calex'&&tab!=='pop')drawBody()});
 };
 
 /* ---------- revisión de PKGBUILD (AUR) ---------- */
@@ -224,7 +225,7 @@ APPS.settings.build=function(w){_st(w);const root=$('.set',w.body),last=root.que
 };
 
 /* ---------- arranque ---------- */
-window.PKAPI={api,post,sleep,PK};
+window.PKAPI={api,post,sleep,PK,runJob,launchId};
 PK.init=(async()=>{if(!TOK||location.protocol==='file:')return;try{PK.caps=await api('/api/caps');PK.ok=true;window.PK=PK}catch(e){}})();
 PK.init.then(()=>{
   if(!PK.ok)return;
