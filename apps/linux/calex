@@ -1,0 +1,31 @@
+#!/bin/sh
+# Calex para Linux: abre Calex como una aplicacion (sin barra del navegador) con el navegador que ya tiene.
+#   calex          abre Calex
+#   calex --voz    abre el asistente de voz en una ventana flotante
+HOME_URL="${CALEX_URL:-https://calex.federicoreta773.workers.dev}"
+URL="$HOME_URL"; SIZE="1180,820"; VOZ=0
+case "$1" in
+  --voz) VOZ=1; URL="$HOME_URL/?assist=1&style=siri"; SIZE="480,800" ;;
+  --version) echo "Calex 2.9 para Linux"; exit 0 ;;
+  -h|--help) echo "Uso: calex [--voz | --version]"; exit 0 ;;
+esac
+
+# navegadores basados en Chromium: permiten la ventana de aplicacion
+for b in ${CALEX_BROWSER:-} google-chrome-stable google-chrome chromium chromium-browser microsoft-edge-stable microsoft-edge brave-browser brave vivaldi-stable; do
+  if command -v "$b" >/dev/null 2>&1; then
+    PERFIL="${XDG_DATA_HOME:-$HOME/.local/share}/calex/perfil"; mkdir -p "$PERFIL"
+    exec "$b" "--app=$URL" "--user-data-dir=$PERFIL" "--window-size=$SIZE" --class=Calex --no-first-run --no-default-browser-check
+  fi
+done
+
+# Chromium instalado como Flatpak (usa su propio perfil)
+if command -v flatpak >/dev/null 2>&1; then
+  for f in com.google.Chrome org.chromium.Chromium com.microsoft.Edge com.brave.Browser; do
+    if flatpak info "$f" >/dev/null 2>&1; then exec flatpak run "$f" "--app=$URL" "--window-size=$SIZE"; fi
+  done
+fi
+
+# Firefox u otro navegador predeterminado
+if command -v firefox >/dev/null 2>&1; then exec firefox --new-window "$URL"; fi
+if command -v xdg-open >/dev/null 2>&1; then exec xdg-open "$URL"; fi
+echo "No se encontro un navegador. Abra $HOME_URL" >&2; exit 1

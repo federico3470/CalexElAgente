@@ -18,3 +18,4 @@ Antes de publicar una versión, confirmar cada punto.
 - [ ] Prueba de funcionamiento del worker (`node test/worker-check.mjs`).
 - [ ] Notas de la release: novedades, no correcciones.
 - [ ] Archivos: celular, GTV, ATV, exe, Calex Auto, iPhone, SHA256SUMS.
+- [ ] Linux (`apps/linux`): `node apps/linux/build.mjs <versión>` y subir el `.deb` y el `.tar.gz`.

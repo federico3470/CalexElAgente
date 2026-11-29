@@ -11,7 +11,15 @@ Calex ahora entrega archivos de todo tipo y siempre responde con información de
 | Android TV | `Calex-2.9v-ATV.apk` (la misma aplicación que la de Google TV) |
 | Windows 10 y 11 | `Calex-2.9.exe` (`Calex.exe --voz` abre el panel de voz) |
 | Calex Auto (Android) | `Calex-Auto-2.9.apk` |
+| Linux (Debian, Ubuntu, Mint) | `calex_2.9_all.deb` |
+| Linux (otras distribuciones) | `Calex-2.9-linux.tar.gz` (descomprima y ejecute `./install.sh`) |
 | iPhone | `Calex-iPhone.mobileconfig` (guía en `calex.federicoreta773.workers.dev/iphone`) |
+
+## Linux
+
+- Calex se abre como una aplicación de escritorio con Chrome, Chromium, Edge, Brave, Vivaldi o Firefox.
+- El menú del ícono incluye «Asistente de voz» (`calex --voz`). El instalador `install.sh` agrega además el atajo Ctrl+Alt+C en GNOME.
+- Instalación del paquete: `sudo apt install ./calex_2.9_all.deb`
 
 ## Novedades
 

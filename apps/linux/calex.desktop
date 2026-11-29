@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Calex
+Comment=Su asistente personal
+Exec=calex
+Icon=calex
+Terminal=false
+Categories=Utility;Network;
+StartupWMClass=Calex
+Actions=voz;
+
+[Desktop Action voz]
+Name=Asistente de voz
+Exec=calex --voz
