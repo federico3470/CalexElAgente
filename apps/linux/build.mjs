@@ -7,7 +7,7 @@ const icon = fs.readFileSync(path.join(HERE, "..", "icon-256.png"));
 const mtime = Math.floor(Date.now() / 1000);
 
 // archivo tar (formato ustar); los directorios terminan en "/"
-function tar(entries) {
+function tar(entries, comprimir = (b) => zlib.gzipSync(b, { level: 9 })) {
   const blocks = [];
   for (const [name, data, mode] of entries) {
     const dir = name.endsWith("/"), body = dir ? Buffer.alloc(0) : data, h = Buffer.alloc(512);
@@ -18,7 +18,7 @@ function tar(entries) {
     blocks.push(h, body, Buffer.alloc((512 - (body.length % 512)) % 512));
   }
   blocks.push(Buffer.alloc(1024));
-  return zlib.gzipSync(Buffer.concat(blocks), { level: 9 });
+  return comprimir(Buffer.concat(blocks));
 }
 // contenedor ar (el formato exterior de un .deb)
 function ar(files) {
@@ -55,3 +55,12 @@ fs.writeFileSync(deb, ar([["debian-binary", Buffer.from("2.0\n")], ["control.tar
 const R = `calex-${VER}/`;
 fs.writeFileSync(tgz, tar([[R, null, 0o755], [R + "calex", Buffer.from(bin), 0o755], [R + "install.sh", text("install.sh"), 0o755], [R + "calex.desktop", text("calex.desktop"), 0o644], [R + "calex.png", icon, 0o644]]));
 console.log(deb, fs.statSync(deb).size); console.log(tgz, fs.statSync(tgz).size);
+// Arch Linux, Manjaro, EndeavourOS: sudo pacman -U calex-<ver>-1-any.pkg.tar.zst
+const bytes = files.reduce((a, [, d]) => a + d.length, 0);
+const pkginfo = ["pkgname = calex", "pkgbase = calex", "xdata = pkgtype=pkg", `pkgver = ${VER}-1`, "pkgdesc = Calex, su asistente personal", "url = https://github.com/federico3470/CalexElAgente",
+  `builddate = ${mtime}`, "packager = Calex <federico3470@users.noreply.github.com>", `size = ${bytes}`, "arch = any", "license = custom", "depend = sh", "depend = xdg-utils",
+  "optdepend = chromium: ventana de aplicacion y asistente de voz", "optdepend = firefox: navegador alternativo", ""].join(String.fromCharCode(10));
+const usr = [...dirs].filter((d) => d !== "./").sort().map((d) => [d.slice(2), null, 0o755]);
+const arch = path.join(OUT, `calex-${VER}-1-any.pkg.tar.zst`);
+fs.writeFileSync(arch, tar([[".PKGINFO", Buffer.from(pkginfo), 0o644], ...usr, ...files], (b) => zlib.zstdCompressSync(b)));
+console.log(arch, fs.statSync(arch).size);
