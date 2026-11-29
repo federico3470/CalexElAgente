@@ -194,7 +194,7 @@ const grad=(a,b)=>`linear-gradient(145deg,${a},${b})`;
 
 /* ================= ajustes ================= */
 const HOSTED=/^\/os(\/|$)/.test(location.pathname);   // Calex OS servido por el propio servidor de Calex (mismo origen)
-const defCalex=HOSTED?location.origin+'/':'http://localhost:8787/';
+const defCalex=HOSTED?location.origin+'/':(/^(localhost|127\.)/.test(location.hostname)&&location.port==='8787'?'http://localhost:8787/':'https://calex.federicoreta773.workers.dev/');
 const calexMode=()=>S.calexMode||(HOSTED?'embed':'window');
 // Con el mismo origen, el sistema habla con Calex directamente (sin postMessage): envia la pregunta a su funcion send()
 function askCalexIn(f,q,tries){try{const cw=f.contentWindow;if(typeof cw.send==='function'&&cw.document.readyState!=='loading'){if(typeof cw.newChat==='function'&&cw.document.querySelector('.m.u,.m.a')){}cw.send(q);return true}}catch(e){return false}
@@ -1039,7 +1039,9 @@ requestAnimationFrame(fpsLoop);
 
 /* ===== Calex: ventana propia (el servidor de Calex prohíbe incrustarlo) o incrustado si lo permite ===== */
 const _calex=APPS.calex.build;
-function openCalexWin(q){
+function openCalexWin(q,voz){
+  /* sistema real con el paquete calex: abre la app nativa (/usr/bin/calex) */
+  if(window.PKAPI&&PKAPI.PK&&PKAPI.PK.caps&&PKAPI.PK.caps.calex&&!q){PKAPI.post('/api/calex',{voz:!!voz}).catch(()=>{});return null}
   if(!S.calex&&!HOSTED){notify('Calex','Primero pega la dirección de tu Calex (abajo)','\u2728');return null}
   if(q){try{navigator.clipboard.writeText(q);notify('Pregunta copiada','Pégala en Calex para enviarla','\u2728')}catch(e){}}
   const u=calexURL()+(q?'&q='+encodeURIComponent(q):'');
@@ -1049,6 +1051,7 @@ function openCalexWin(q){
   return w;
 }
 APPS.calex.build=function(w,q){
+  if(window.PKAPI&&PKAPI.PK&&PKAPI.PK.caps&&PKAPI.PK.caps.calex&&!q){PKAPI.post('/api/calex',{}).catch(()=>{});setTimeout(()=>{try{closeWin(w)}catch(e){}},0);return}
   if(calexMode()==='embed')return _calex(w,q);
   const root=el('div','pad',`<div style="text-align:center;padding:34px 10px 8px">
     <div style="width:84px;height:84px;margin:0 auto 16px;border-radius:24px;display:grid;place-items:center;font-size:42px;background:linear-gradient(145deg,#7a5cff,#ff4fa3);box-shadow:0 14px 40px rgba(122,92,255,.5)">&#10024;</div>

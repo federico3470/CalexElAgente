@@ -21,7 +21,9 @@ requestAnimationFrame(fpsLoop);
 
 /* ===== Calex: ventana propia (el servidor de Calex prohíbe incrustarlo) o incrustado si lo permite ===== */
 const _calex=APPS.calex.build;
-function openCalexWin(q){
+function openCalexWin(q,voz){
+  /* sistema real con el paquete calex: abre la app nativa (/usr/bin/calex) */
+  if(window.PKAPI&&PKAPI.PK&&PKAPI.PK.caps&&PKAPI.PK.caps.calex&&!q){PKAPI.post('/api/calex',{voz:!!voz}).catch(()=>{});return null}
   if(!S.calex&&!HOSTED){notify('Calex','Primero pega la dirección de tu Calex (abajo)','\u2728');return null}
   if(q){try{navigator.clipboard.writeText(q);notify('Pregunta copiada','Pégala en Calex para enviarla','\u2728')}catch(e){}}
   const u=calexURL()+(q?'&q='+encodeURIComponent(q):'');
@@ -31,6 +33,7 @@ function openCalexWin(q){
   return w;
 }
 APPS.calex.build=function(w,q){
+  if(window.PKAPI&&PKAPI.PK&&PKAPI.PK.caps&&PKAPI.PK.caps.calex&&!q){PKAPI.post('/api/calex',{}).catch(()=>{});setTimeout(()=>{try{closeWin(w)}catch(e){}},0);return}
   if(calexMode()==='embed')return _calex(w,q);
   const root=el('div','pad',`<div style="text-align:center;padding:34px 10px 8px">
     <div style="width:84px;height:84px;margin:0 auto 16px;border-radius:24px;display:grid;place-items:center;font-size:42px;background:linear-gradient(145deg,#7a5cff,#ff4fa3);box-shadow:0 14px 40px rgba(122,92,255,.5)">&#10024;</div>

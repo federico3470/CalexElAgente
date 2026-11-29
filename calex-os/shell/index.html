@@ -195,7 +195,7 @@ const grad=(a,b)=>`linear-gradient(145deg,${a},${b})`;
 
 /* ================= ajustes ================= */
 const HOSTED=/^\/os(\/|$)/.test(location.pathname);   // Calex OS servido por el propio servidor de Calex (mismo origen)
-const defCalex=HOSTED?location.origin+'/':'http://localhost:8787/';
+const defCalex=HOSTED?location.origin+'/':(/^(localhost|127\.)/.test(location.hostname)&&location.port==='8787'?'http://localhost:8787/':'https://calex.federicoreta773.workers.dev/');
 const calexMode=()=>S.calexMode||(HOSTED?'embed':'window');
 // Con el mismo origen, el sistema habla con Calex directamente (sin postMessage): envia la pregunta a su funcion send()
 function askCalexIn(f,q,tries){try{const cw=f.contentWindow;if(typeof cw.send==='function'&&cw.document.readyState!=='loading'){if(typeof cw.newChat==='function'&&cw.document.querySelector('.m.u,.m.a')){}cw.send(q);return true}}catch(e){return false}

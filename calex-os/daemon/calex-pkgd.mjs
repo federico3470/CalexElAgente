@@ -49,7 +49,7 @@ const aurHelper = () => (which('paru') ? 'paru' : which('yay') ? 'yay' : null);
 function caps() {
   let pretty = 'Linux';
   try { pretty = /^PRETTY_NAME="?([^"\n]*)/m.exec(fs.readFileSync('/etc/os-release', 'utf8'))[1]; } catch {}
-  return { version: VERSION, os: pretty, flatpak: which('flatpak'), pacman: which('pacman'), aur: !!aurHelper(), aurHelper: aurHelper(),
+  return { calex: which('calex'), version: VERSION, os: pretty, flatpak: which('flatpak'), pacman: which('pacman'), aur: !!aurHelper(), aurHelper: aurHelper(),
     live: fs.existsSync('/run/archiso') || !!process.env.CALEX_INSTALLER, checkupdates: which('checkupdates'), sway: which('swaymsg'), hypr: which('hyprctl'), compositor: compositor(), gio: which('gio'), git: which('git'), sudo: which('sudo') };
 }
 
@@ -339,6 +339,12 @@ async function api(req, res, url) {
     const host = new URL(url).hostname.replace(/[^a-z0-9.-]/gi, '_');
     const bin = which('chromium') ? 'chromium' : which('google-chrome-stable') ? 'google-chrome-stable' : null; needTool(bin, 'Falta Chromium');
     const p = spawn(bin, ['--app=' + url, '--ozone-platform=wayland', '--user-data-dir=' + path.join(HOME, '.config/calex-web', host), '--lang=es', '--no-first-run', '--disable-features=Translate,TranslateUI'], { detached: true, stdio: 'ignore', env: { ...process.env, ...ipcEnv() } });
+    p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
+  }
+  if (route === 'calex' && m === 'POST') {
+    // Calex nativo: el paquete oficial instala /usr/bin/calex (ventana de app o asistente de voz)
+    const { voz } = await readBody(req); needTool(which('calex') ? 'calex' : null, 'Calex no está instalado (paquete calex)');
+    const p = spawn('calex', voz ? ['--voz'] : [], { detached: true, stdio: 'ignore', env: { ...process.env, ...ipcEnv() } });
     p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
   }
   if (route === 'launch' && m === 'POST') {
