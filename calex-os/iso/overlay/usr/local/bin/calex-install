@@ -116,7 +116,7 @@ TZ=$(input "Zona horaria (ej. America/Argentina/Buenos_Aires, America/Mexico_Cit
 if [ "$AUTO" = 1 ]; then KEYMAP=${CALEX_KEYMAP:-es}; else
   KEYMAP=$(menu "Teclado" "Distribución del teclado:" es "Español (España)" la-latin1 "Latinoamérica" us "Inglés (EE. UU.)") || exit 0
 fi
-if [ "$AUTO" = 1 ]; then PASS=${CALEX_PASS:?}; else
+if [ "$AUTO" = 1 ]; then PASS=${CALEX_PASS:-}; [ -n "$PASS" ] || [ "${CALEX_NOPASS:-0}" = 1 ] || { echo "Falta CALEX_PASS"; exit 1; }; else
   while :; do
     PASS=$(whiptail --title "$TITLE" --passwordbox "Contraseña para el usuario 'calex':" 10 60 3>&1 1>&2 2>&3) || exit 0
     P2=$(whiptail --title "$TITLE" --passwordbox "Repite la contraseña:" 10 60 3>&1 1>&2 2>&3) || exit 0
@@ -133,13 +133,17 @@ log "particionando"
 umount -R /mnt 2>/dev/null || true
 if [ "$MODE" = disk ]; then
   wipefs -af "$DISK" >/dev/null 2>&1; sgdisk --zap-all "$DISK" >/dev/null 2>&1 || true
-  if [ $UEFI = 1 ]; then
+  if [ "${CALEX_HYBRID:-0}" = 1 ]; then
+    # Imagen final: arranca en BIOS y en UEFI desde el mismo disco (1=bios_grub 2=EFI 3=sistema)
+    sgdisk -n1:0:+2M -t1:EF02 -c1:bios -n2:0:+512M -t2:EF00 -c2:ESP -n3:0:0 -t3:8300 -c3:CalexOS "$DISK" >>"$LOG" 2>&1 || die "sgdisk falló"
+  elif [ $UEFI = 1 ]; then
     sgdisk -n1:0:+512M -t1:EF00 -c1:ESP -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >>"$LOG" 2>&1 || die "sgdisk falló"
   else
     sgdisk -n1:0:+2M -t1:EF02 -c1:bios -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >>"$LOG" 2>&1 || die "sgdisk falló"
   fi
   partprobe "$DISK" >>"$LOG" 2>&1; udevadm settle; sleep 1
   ROOT=$(part_of "$DISK" 2); [ $UEFI = 1 ] && ESP=$(part_of "$DISK" 1)
+  [ "${CALEX_HYBRID:-0}" = 1 ] && { ROOT=$(part_of "$DISK" 3); ESP=$(part_of "$DISK" 2); UEFI=1; }
   [ $UEFI = 1 ] && { mkfs.fat -F32 -n ESP "$ESP" >>"$LOG" 2>&1 || die "mkfs.fat falló"; }
 fi
 mkfs.ext4 -F -L CalexOS "$ROOT" >>"$LOG" 2>&1 || die "mkfs.ext4 falló en $ROOT"
@@ -189,15 +193,33 @@ echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/00-wheel && chmod 440 /etc/sudo
 passwd -l root
 systemctl enable seatd NetworkManager calex-pkgd || true
 CHROOT
-printf 'calex:%s\n' "$PASS" | arch-chroot /mnt chpasswd >>"$LOG" 2>&1 || die "No se pudo fijar la contraseña"
+if [ -n "$PASS" ]; then printf 'calex:%s\n' "$PASS" | arch-chroot /mnt chpasswd >>"$LOG" 2>&1 || die "No se pudo fijar la contraseña"; else arch-chroot /mnt passwd -d calex >>"$LOG" 2>&1; fi
+# La tienda (calex-pkgd) instala paquetes con pacman sin pedir contraseña, como en el instalador original
+printf '%s\n' '# Calex OS: la Store y paru ejecutan pacman como root sin contraseña (equivale a dar root al usuario calex).' 'calex ALL=(root) NOPASSWD: /usr/bin/pacman *' > /mnt/etc/sudoers.d/10-calex-pkgd; chmod 440 /mnt/etc/sudoers.d/10-calex-pkgd
 [ -d /mnt/home/calex ] && arch-chroot /mnt chown -R calex:calex /home/calex /opt/calex-os 2>>"$LOG"
 
+if [ "${CALEX_HYBRID:-0}" = 1 ]; then
+  cat > /mnt/usr/local/bin/calex-growroot <<'G'
+#!/bin/bash
+# Primer arranque: expande la partición del sistema para usar todo el disco/USB.
+ROOT=$(findmnt -no SOURCE /); DISK=/dev/$(lsblk -no PKNAME "$ROOT"); N=$(cat /sys/class/block/$(basename "$ROOT")/partition)
+START=$(sgdisk -i "$N" "$DISK" | awk '/First sector/{print $3}')
+sgdisk -e "$DISK" && sgdisk -d "$N" -n "$N:$START:0" -t "$N:8300" -c "$N:CalexOS" "$DISK" && partx -u "$DISK" && resize2fs "$ROOT"
+touch /var/lib/calex-grown
+G
+  chmod +x /mnt/usr/local/bin/calex-growroot
+  printf '%s\n' '[Unit]' 'Description=Calex OS: expandir el sistema a todo el disco (primer arranque)' 'ConditionPathExists=!/var/lib/calex-grown' 'After=local-fs.target' 'Before=calex-pkgd.service' '' '[Service]' 'Type=oneshot' 'ExecStart=/usr/local/bin/calex-growroot' '' '[Install]' 'WantedBy=multi-user.target' > /mnt/etc/systemd/system/calex-growroot.service
+  arch-chroot /mnt systemctl enable calex-growroot >>"$LOG" 2>&1
+fi
 say "==> Creando el arranque (initramfs)"
 arch-chroot /mnt mkinitcpio -P >>"$LOG" 2>&1 || die "mkinitcpio falló (mira $LOG)"
 
 # ---------------- cargador de arranque ----------------
 say "==> Instalando el cargador de arranque"
 log "grub"
+if [ "${CALEX_HYBRID:-0}" = 1 ]; then
+  arch-chroot /mnt grub-install --target=i386-pc "$DISK" >>"$LOG" 2>&1 || die "grub-install (BIOS) falló"
+fi
 if [ $UEFI = 1 ]; then
   RM=""; { [ $REMOVABLE = 1 ] || [ "$MODE" = disk ]; } && RM="--removable"
   arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CalexOS $RM >>"$LOG" 2>&1 || die "grub-install (UEFI) falló"
