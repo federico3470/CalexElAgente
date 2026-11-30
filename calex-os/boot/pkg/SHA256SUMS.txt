@@ -1,0 +1,1 @@
+3595afd10b3fba4c6c9985bfce2e318b3fbef99ff9f8ca118ca28c846b65b172  calex-2.9-1-any.pkg.tar.zst

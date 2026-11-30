@@ -1,0 +1,4 @@
+
+  CalexOS - Linux minimo hecho con kernel Linux + BusyBox
+  Escribe "busybox --list" para ver los comandos. "poweroff" para apagar.
+

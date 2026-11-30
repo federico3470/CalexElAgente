@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0b12">
+<title>Calex OS</title>
+<style>
+:root{
+  --accent:#0a84ff; --blur:28px; --sat:1.8;
+  --glass:rgba(255,255,255,.14); --glass-strong:rgba(255,255,255,.22); --stroke:rgba(255,255,255,.22);
+  --text:#fff; --text-dim:rgba(255,255,255,.66); --win:rgba(28,28,34,.78); --win-solid:#1c1c22; --shadow:0 24px 60px rgba(0,0,0,.45);
+  --spring:cubic-bezier(.32,1.35,.4,1); --smooth:cubic-bezier(.2,.8,.2,1);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+}
+:root[data-theme=light]{--glass:rgba(255,255,255,.55);--glass-strong:rgba(255,255,255,.75);--stroke:rgba(255,255,255,.7);--text:#111;--text-dim:rgba(0,0,0,.55);--win:rgba(250,250,252,.82);--win-solid:#f6f6f9;--shadow:0 24px 60px rgba(0,0,0,.25)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0b12;color:var(--text);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.glass{background:var(--glass);border:1px solid var(--stroke);-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
+body.noblur .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--win-solid)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--win-solid)}}
+@media (prefers-reduced-transparency:reduce){.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--win-solid)}}
+
+/* Fondo: capas con transform, una sola composicion */
+#wall{position:fixed;inset:0;z-index:0;overflow:hidden;background:#0b0b12}
+#wall i{position:absolute;inset:-25%;will-change:transform;animation:drift 44s ease-in-out infinite alternate}
+#wall i:nth-child(1){background:radial-gradient(42% 42% at 25% 28%,var(--w1,#5b3df5),transparent 72%)}
+#wall i:nth-child(2){background:radial-gradient(40% 40% at 76% 34%,var(--w2,#ff4f9a),transparent 72%);animation-duration:58s;animation-delay:-12s}
+#wall i:nth-child(3){background:radial-gradient(46% 46% at 46% 82%,var(--w3,#0ac8ff),transparent 72%);animation-duration:70s;animation-delay:-24s}
+@keyframes drift{to{transform:translate3d(6%,4%,0) scale(1.14) rotate(5deg)}}
+body.still #wall i,body.hid #wall i{animation-play-state:paused}
+
+/* Barra de menu */
+#menubar{position:fixed;top:0;left:0;right:0;height:30px;z-index:900;display:flex;align-items:center;padding:0 14px;gap:16px;font-size:13px;font-weight:500;border-width:0 0 1px 0;border-radius:0}
+#menubar .sp{flex:1}
+#menubar b{font-weight:700}
+#menubar .m{opacity:.9;cursor:default}
+#appname{font-weight:700}
+
+/* Dynamic Island */
+#island{position:fixed;top:8px;left:50%;z-index:1000;transform:translateX(-50%);width:126px;height:34px;border-radius:20px;background:#000;color:#fff;overflow:hidden;
+  transition:width .55s var(--spring),height .55s var(--spring),border-radius .55s var(--spring);box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer;will-change:width,height}
+#island .in{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;opacity:0;transform:scale(.9);transition:opacity .25s,transform .45s var(--spring);pointer-events:none;white-space:nowrap}
+#island .in.on{opacity:1;transform:none;pointer-events:auto;transition-delay:.12s}
+#island.s-compact{width:230px}
+#island.s-expand{width:min(420px,92vw);height:150px;border-radius:34px}
+#island.s-ask{width:min(440px,92vw);height:62px;border-radius:31px}
+#island .dot{width:9px;height:9px;border-radius:50%;background:#30d158;box-shadow:0 0 10px #30d158}
+#island .lbl{font-size:13px;font-weight:600}
+#island .dim{color:rgba(255,255,255,.6);font-size:12px}
+#island input{flex:1;background:none;border:0;outline:0;font-size:15px;color:#fff;min-width:0;user-select:text;-webkit-user-select:text}
+#island .ctl{display:flex;gap:18px;align-items:center;font-size:22px}
+#island .ctl button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);font-size:18px;transition:transform .2s var(--spring)}
+#island .ctl button:active{transform:scale(.88)}
+#island .col{flex-direction:column;gap:12px}
+#island .bar{width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+#island .bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .5s linear}
+#island .eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+#island .eq i{width:3px;background:#ff375f;border-radius:2px;animation:eq .9s ease-in-out infinite alternate}
+#island .eq i:nth-child(2){animation-delay:-.3s}#island .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{from{height:3px}to{height:14px}}
+
+/* Escritorio y ventanas */
+#desk{position:fixed;inset:30px 0 0 0;z-index:10}
+.win{position:absolute;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--win);border:1px solid var(--stroke);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat));
+  transform-origin:center;opacity:0;transform:scale(.88) translateY(18px);transition:transform .5s var(--spring),opacity .3s var(--smooth);will-change:transform,opacity}
+body.noblur .win{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--win-solid)}
+.win.open{opacity:1;transform:none}
+.win.drag{transition:none;box-shadow:0 34px 80px rgba(0,0,0,.55)}
+.win.min{opacity:0;pointer-events:none;transition:transform .55s var(--smooth),opacity .4s var(--smooth)}
+.win.max{transition:all .45s var(--spring)}
+.win.inactive{box-shadow:0 12px 34px rgba(0,0,0,.3)}
+.tb{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:grab;touch-action:none;border-bottom:1px solid var(--stroke)}
+.tb .t{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--text-dim);margin-right:52px}
+.lights{display:flex;gap:8px}
+.lights button{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25);transition:transform .2s var(--spring)}
+.lights button:hover{transform:scale(1.2)}
+.lights .c{background:#ff5f57}.lights .m{background:#febc2e}.lights .x{background:#28c840}
+.body{flex:1;position:relative;overflow:auto;min-height:0;user-select:text;-webkit-user-select:text}
+.body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.rz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none}
+.win.drag iframe,.win.rzing iframe{pointer-events:none}
+
+/* Dock / barra de tareas flotante */
+#dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:950;display:flex;align-items:flex-end;gap:10px;padding:9px 12px;border-radius:26px;
+  box-shadow:0 18px 50px rgba(0,0,0,.4);max-width:96vw;transition:transform .6s var(--spring)}
+#dock.hide{transform:translate(-50%,140%)}
+.sep{width:1px;align-self:stretch;margin:6px 2px;background:var(--stroke)}
+.di{position:relative;width:54px;height:54px;flex:none;display:grid;place-items:center;transform-origin:bottom center;will-change:transform}
+.di .ic{width:100%;height:100%;border-radius:14px;display:grid;place-items:center;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.35);transition:filter .2s}
+.di:active .ic{filter:brightness(.8)}
+.di .run{position:absolute;bottom:-7px;width:5px;height:5px;border-radius:50%;background:var(--text);opacity:0;transform:scale(0);transition:.3s var(--spring)}
+.di.on .run{opacity:.9;transform:none}
+.di .tip{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translate(-50%,6px) scale(.9);padding:5px 11px;border-radius:9px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:.25s var(--spring)}
+.di:hover .tip{opacity:1;transform:translate(-50%,0)}
+.di.bounce .ic{animation:bounce .7s var(--smooth) 2}
+@keyframes bounce{40%{transform:translateY(-22px)}70%{transform:translateY(-6px)}}
+#tray{display:flex;align-items:center;gap:10px;padding:0 6px;font-size:12px;font-weight:600;white-space:nowrap}
+#tray .ask{height:38px;padding:0 14px;border-radius:19px;background:var(--glass-strong);border:1px solid var(--stroke);display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:13px;transition:transform .25s var(--spring)}
+#tray .ask:active{transform:scale(.94)}
+
+/* Launchpad */
+#lp{position:fixed;inset:0;z-index:940;display:grid;place-items:center;opacity:0;pointer-events:none;transform:scale(1.08);transition:opacity .35s var(--smooth),transform .5s var(--spring);background:rgba(0,0,0,.25);-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)}
+body.noblur #lp{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(10,10,16,.92)}
+#lp.on{opacity:1;pointer-events:auto;transform:none}
+#lp .grid{display:grid;grid-template-columns:repeat(auto-fill,96px);gap:26px 20px;justify-content:center;width:min(760px,92vw);max-height:70vh;overflow:auto;padding:10px}
+#lp .it{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:600;transition:transform .3s var(--spring)}
+#lp .it:active{transform:scale(.9)}
+#lp .it .ic{width:68px;height:68px;border-radius:17px;display:grid;place-items:center;font-size:34px;box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+#lp input{width:min(360px,80vw);height:38px;border-radius:19px;border:1px solid var(--stroke);background:var(--glass);padding:0 16px;outline:0;margin-bottom:26px;text-align:center;user-select:text}
+
+/* Notificaciones */
+#toasts{position:fixed;top:54px;right:14px;z-index:960;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{pointer-events:auto;width:300px;padding:12px 14px;border-radius:18px;font-size:13px;animation:tin .6s var(--spring);box-shadow:var(--shadow)}
+.toast.out{animation:tout .35s var(--smooth) forwards}
+.toast b{display:block;margin-bottom:2px}
+@keyframes tin{from{transform:translateX(120%);opacity:0}}
+@keyframes tout{to{transform:translateX(120%);opacity:0}}
+
+/* Apps */
+.pad{padding:18px}
+.btn{height:34px;padding:0 16px;border-radius:17px;background:var(--accent);color:#fff;font-weight:600;font-size:13px;transition:transform .2s var(--spring),filter .2s}
+.btn:active{transform:scale(.94)}.btn.g{background:var(--glass-strong);color:var(--text)}
+.btn[disabled]{opacity:.6}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--stroke)}
+.row .ic{width:52px;height:52px;border-radius:13px;display:grid;place-items:center;font-size:26px;flex:none}
+.row .d{flex:1;min-width:0}.row .d b{display:block;font-size:14px}.row .d span{font-size:12px;color:var(--text-dim)}
+.prog{position:relative;overflow:hidden}.prog i{position:absolute;inset:0;width:0;background:rgba(255,255,255,.35);transition:width .1s linear}
+h2{font-size:22px;margin-bottom:6px}.sub{color:var(--text-dim);font-size:13px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{padding:6px 14px;border-radius:15px;font-size:13px;font-weight:600;color:var(--text-dim)}.tabs button.on{background:var(--glass-strong);color:var(--text)}
+textarea.notes{width:100%;height:100%;border:0;outline:0;resize:none;background:transparent;padding:16px;font-size:15px;line-height:1.5}
+.term{background:#0a0a0f;color:#d6ffd6;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:12px;height:100%;overflow:auto;white-space:pre-wrap;user-select:text}
+.term input{background:none;border:0;outline:0;color:#fff;font:inherit;width:70%}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;height:calc(100% - 78px)}
+.calc button{border-radius:50%;background:var(--glass-strong);font-size:20px;font-weight:500;transition:transform .15s var(--spring)}
+.calc button:active{transform:scale(.9)}.calc .op{background:#ff9f0a;color:#fff}.calc .z{grid-column:span 2;border-radius:30px}
+.disp{height:78px;text-align:right;font-size:44px;padding:14px 18px 0;font-weight:300;overflow:hidden}
+.set label{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--stroke);font-size:14px;gap:14px}
+.set input[type=range]{accent-color:var(--accent);width:160px}
+.set input[type=text]{background:var(--glass);border:1px solid var(--stroke);border-radius:10px;padding:7px 10px;width:230px;outline:0;user-select:text}
+.sw{display:flex;gap:8px}.sw button{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px transparent;transition:.25s var(--spring)}.sw button.on{box-shadow:0 0 0 2px var(--text);transform:scale(1.1)}
+.fi{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:14px}.fi:hover{background:var(--glass)}
+canvas{display:block;width:100%;height:100%;touch-action:none;background:#fff}
+.hero{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:20px;margin:6px 0 12px;background:linear-gradient(120deg,#7a5cff,#ff4fa3 60%,#ff9f0a);color:#fff;box-shadow:0 10px 30px rgba(122,92,255,.35)}.hero div{flex:1}.hero small{display:block;font-size:10px;letter-spacing:.12em;opacity:.8}.hero b{display:block;font-size:20px;margin:2px 0}.hero span{font-size:13px;opacity:.9}.hero .btn{background:#fff;color:#111}
+@media (max-width:640px){
+  #menubar{white-space:nowrap;font-size:12px;gap:10px;padding:0 12px}
+  #menubar #appname,#menubar .m.h,#bat,#menubar .mb-b[title^="Selector"],#menubar .mb-b[title^="Spotlight"]{display:none!important}
+  #mclock{font-size:11px}
+  #tray{display:none!important}
+  #dock>.di[data-id]:nth-child(n+6){display:none}
+  #dock{bottom:max(10px,env(safe-area-inset-bottom));gap:8px}
+  .di .tip{display:none}
+#menubar .m.h{display:none}.di{width:46px;height:46px}#dock{gap:6px;padding:8px}#tray .clk{display:none}.win.max-m{inset:0}}
+.di{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.win.drag,.win.rzing{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--win-solid)}
+#desk{contain:layout style}#island,#dock,#menubar{contain:layout style}
+body.hid *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="wall"><i></i><i></i><i></i></div>
+
+<div id="menubar" class="glass">
+  <span style="font-size:15px">&#9672;</span><span id="appname">Calex OS</span>
+  <span class="m h" data-m="Archivo">Archivo</span><span class="m h" data-m="Editar">Editar</span><span class="m h" data-m="Ver">Ver</span>
+  <span class="sp"></span>
+  <span class="m" id="bat">&#128267; 100%</span><span class="m" id="mclock"></span>
+</div>
+
+<div id="island" class="s-idle">
+  <div class="in on" id="i-idle"><span class="dim" id="i-idle-t">Calex</span></div>
+  <div class="in" id="i-compact"></div>
+  <div class="in col" id="i-expand"></div>
+  <div class="in" id="i-ask"><span>&#10024;</span><input id="ask-in" placeholder="Pregúntale a Calex…" autocomplete="off"></div>
+</div>
+
+<div id="desk"></div>
+<div id="toasts"></div>
+<div id="lp"><input id="lp-q" placeholder="Buscar apps"><div class="grid" id="lp-g"></div></div>
+<div id="dock" class="glass"></div>
+
+<script>
+'use strict';
+/* ================= utilidades ================= */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const store={get(k,d){try{const v=localStorage.getItem('cx.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cx.'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const grad=(a,b)=>`linear-gradient(145deg,${a},${b})`;
+
+/* ================= ajustes ================= */
+const HOSTED=/^\/os(\/|$)/.test(location.pathname);   // Calex OS servido por el propio servidor de Calex (mismo origen)
+const defCalex=HOSTED?location.origin+'/':'http://localhost:8787/';
+const calexMode=()=>S.calexMode||(HOSTED?'embed':'window');
+// Con el mismo origen, el sistema habla con Calex directamente (sin postMessage): envia la pregunta a su funcion send()
+function askCalexIn(f,q,tries){try{const cw=f.contentWindow;if(typeof cw.send==='function'&&cw.document.readyState!=='loading'){if(typeof cw.newChat==='function'&&cw.document.querySelector('.m.u,.m.a')){}cw.send(q);return true}}catch(e){return false}
+  if(tries>0)setTimeout(()=>askCalexIn(f,q,tries-1),700);return false}
+const S=Object.assign({theme:'dark',accent:'#0a84ff',blur:28,noblur:false,wall:0,calex:'',still:false,dockAuto:false},store.get('settings',{}));
+const WALLS=[['#5b3df5','#ff4f9a','#0ac8ff'],['#ff7a18','#ff3d6e','#7b2ff7'],['#00c9a7','#0072ff','#845ec2'],['#232526','#414345','#0a84ff'],['#f9d423','#ff4e50','#8e2de2']];
+function applySettings(){
+  const r=document.documentElement;
+  r.dataset.theme=S.theme;r.style.setProperty('--accent',S.accent);r.style.setProperty('--blur',S.blur+'px');
+  const w=WALLS[S.wall%WALLS.length];r.style.setProperty('--w1',w[0]);r.style.setProperty('--w2',w[1]);r.style.setProperty('--w3',w[2]);
+  document.body.classList.toggle('noblur',!!S.noblur);document.body.classList.toggle('still',!!S.still);
+  store.set('settings',S);
+}
+const calexURL=()=>{const u=(S.calex||defCalex);return u+(u.includes('?')?'&':'?')+'app=1'};
+
+/* ================= catalogo de apps ================= */
+const APPS={}; // id -> {id,name,icon,bg,cat,desc,size,build(win,arg),core?,w,h}
+function reg(a){APPS[a.id]=a}
+let installed=new Set(store.get('installed',['calex','store','files','settings','browser']));
+let pinned=store.get('pinned',['calex','store','files','browser','settings']);
+const saveApps=()=>{store.set('installed',[...installed]);store.set('pinned',pinned)};
+
+/* ================= ventanas ================= */
+const wins=new Map(); let zTop=10, active=null;
+function openApp(id,arg){
+  const a=APPS[id]; if(!a||!installed.has(id)){return}
+  if(a.launch){closeLP();a.launch(id);return}
+  closeLP();
+  const ex=[...wins.values()].find(w=>w.app===id&&!a.multi);
+  if(ex){restore(ex);if(arg&&ex.onarg)ex.onarg(arg);return}
+  const W=Math.min(a.w||720,innerWidth-20),H=Math.min(a.h||480,innerHeight-130);
+  const n=wins.size, x=Math.max(8,(innerWidth-W)/2+n*26-40), y=Math.max(8,(innerHeight-30-H)/2-30+n*22);
+  const e=el('div','win glass');e.style.cssText=`left:${x}px;top:${y}px;width:${W}px;height:${H}px`;
+  e.innerHTML=`<div class="tb"><div class="lights"><button class="c" title="Cerrar"></button><button class="m" title="Minimizar"></button><button class="x" title="Maximizar"></button></div><div class="t">${esc(a.name)}</div></div><div class="body"></div><div class="rz"></div>`;
+  $('#desk').appendChild(e);
+  const w={app:id,el:e,body:$('.body',e),title:a.name,max:false,min:false};
+  wins.set(e,w);
+  a.build(w,arg);
+  launchAnim(e,id);
+  wire(w);focus(w);refreshDock();
+  const di=$(`.di[data-id="${id}"]`);if(di){di.classList.remove('bounce');void di.offsetWidth;di.classList.add('bounce')}
+}
+function launchAnim(e,id){
+  const di=$(`.di[data-id="${id}"]`);
+  if(di){const r=di.getBoundingClientRect(),b=e.getBoundingClientRect();
+    e.style.transition='none';e.style.opacity='0';
+    e.style.transform=`translate3d(${r.left+r.width/2-(b.left+b.width/2)}px,${r.top+r.height/2-(b.top+b.height/2)}px,0) scale(.1)`;
+    void e.offsetWidth;e.style.transition='';}
+  requestAnimationFrame(()=>{e.style.transform='';e.style.opacity='';e.classList.add('open')});
+}
+function focus(w){
+  wins.forEach(o=>o.el.classList.add('inactive'));
+  w.el.classList.remove('inactive');w.el.style.zIndex=++zTop;active=w;
+  $('#appname').textContent=APPS[w.app].name;
+}
+function restore(w){
+  if(w.min){w.min=false;w.el.classList.remove('min');w.el.style.transform=w.max?'':'';requestAnimationFrame(()=>w.el.classList.add('open'))}
+  focus(w);
+}
+function minimize(w){
+  const di=$(`.di[data-id="${w.app}"]`),r=w.el.getBoundingClientRect(),d=di?di.getBoundingClientRect():{left:innerWidth/2,top:innerHeight,width:0,height:0};
+  const dx=d.left+d.width/2-(r.left+r.width/2),dy=d.top+d.height/2-(r.top+r.height/2);
+  w.min=true;w.el.classList.add('min');w.el.style.transform=`translate(${dx}px,${dy}px) scale(.08)`;
+  const nx=[...wins.values()].filter(o=>!o.min).pop();if(nx)focus(nx);else{active=null;$('#appname').textContent='Calex OS'}
+  refreshDock();
+}
+function closeWin(w){
+  w.el.classList.remove('open');w.el.style.transform='scale(.9) translateY(14px)';
+  setTimeout(()=>{w.onclose&&w.onclose();w.el.remove();wins.delete(w.el);refreshDock()},320);
+  const nx=[...wins.values()].filter(o=>o!==w&&!o.min).pop();if(nx)focus(nx);else{active=null;$('#appname').textContent='Calex OS'}
+}
+function toggleMax(w){
+  const e=w.el;
+  if(!w.max){w.prev=e.style.cssText;e.classList.add('max');e.style.cssText+=`;left:8px;top:8px;width:${innerWidth-16}px;height:${innerHeight-30-(innerWidth<=640?56:(document.body.classList.contains('lay-bar')?74:16))}px`;w.max=true}
+  else{e.style.cssText=w.prev;w.max=false;setTimeout(()=>e.classList.remove('max'),450)}
+}
+function wire(w){
+  const e=w.el,tb=$('.tb',e);
+  $('.c',e).onclick=()=>closeWin(w);$('.m',e).onclick=()=>minimize(w);$('.x',e).onclick=()=>toggleMax(w);
+  e.addEventListener('pointerdown',()=>focus(w),true);
+  tb.ondblclick=()=>toggleMax(w);
+  tb.addEventListener('pointerdown',ev=>{
+    if(ev.target.closest('.lights')||w.max)return;
+    const sx=ev.clientX,sy=ev.clientY,ox=e.offsetLeft,oy=e.offsetTop;let dx=0,dy=0,raf=0;tb.setPointerCapture(ev.pointerId);e.classList.add('drag');
+    const paint=()=>{raf=0;e.style.transform=`translate3d(${dx}px,${dy}px,0)`};
+    const mv=m=>{dx=Math.min(innerWidth-60,Math.max(-e.offsetWidth+120,ox+m.clientX-sx))-ox;dy=Math.min(innerHeight-60,Math.max(0,oy+m.clientY-sy))-oy;if(!raf)raf=requestAnimationFrame(paint)};
+    const up=()=>{cancelAnimationFrame(raf);e.style.left=(ox+dx)+'px';e.style.top=(oy+dy)+'px';e.style.transform='';e.classList.remove('drag');tb.removeEventListener('pointermove',mv);tb.removeEventListener('pointerup',up)};
+    tb.addEventListener('pointermove',mv);tb.addEventListener('pointerup',up);
+  });
+  const rz=$('.rz',e);
+  rz.addEventListener('pointerdown',ev=>{
+    if(w.max)return;ev.stopPropagation();const sx=ev.clientX,sy=ev.clientY,ow=e.offsetWidth,oh=e.offsetHeight;rz.setPointerCapture(ev.pointerId);e.classList.add('rzing','drag');
+    const mv=m=>{e.style.width=Math.max(300,ow+m.clientX-sx)+'px';e.style.height=Math.max(220,oh+m.clientY-sy)+'px'};
+    const up=()=>{e.classList.remove('rzing','drag');rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up)};
+    rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up);
+  });
+  if(innerWidth<=640)toggleMax(w);
+}
+
+/* ================= dock con magnificacion ================= */
+const dock=$('#dock');
+function dockItem(id){
+  const a=APPS[id],d=el('button','di',`<div class="ic" style="background:${a.bg}">${a.icon}</div><span class="run"></span><span class="tip glass">${esc(a.name)}</span>`);
+  d.dataset.id=id;d.onclick=()=>{const ex=[...wins.values()].find(w=>w.app===id);ex?(ex.min||active!==ex?restore(ex):minimize(ex)):openApp(id)};return d;
+}
+function buildDock(){
+  dock.innerHTML='';
+  pinned.filter(id=>installed.has(id)&&APPS[id]).forEach(id=>dock.appendChild(dockItem(id)));
+  [...new Set([...[...wins.values()].map(w=>w.app),...(window.__ext||[])])].filter(id=>!pinned.includes(id)&&APPS[id]).forEach(id=>dock.appendChild(dockItem(id)));
+  dock.appendChild(el('div','sep'));
+  const lp=el('button','di',`<div class="ic" style="background:${grad('#3a3a44','#16161c')}">&#9638;</div><span class="tip glass">Apps</span>`);lp.onclick=toggleLP;dock.appendChild(lp);
+  const tray=el('div','',`<div id="tray"><button class="ask" id="askbtn">&#10024; Calex</button><span class="clk" id="dclock"></span></div>`);dock.appendChild(tray);
+  $('#askbtn').onclick=()=>islandAsk();
+  refreshDock();
+}
+function refreshDock(){
+  const run=new Set([...[...wins.values()].map(w=>w.app),...(window.__ext||[])]);
+  $$('.di[data-id]').forEach(d=>d.classList.toggle('on',run.has(d.dataset.id)));
+  if(![...$$('.di[data-id]')].every(d=>installed.has(d.dataset.id))||[...run].some(id=>!$(`.di[data-id="${id}"]`)))buildDockLight();
+}
+let rebuilding=false;function buildDockLight(){if(rebuilding)return;rebuilding=true;queueMicrotask(()=>{rebuilding=false;const keep=$('#askbtn');buildDock()})}
+let dmR=[],dmX=0,dmRaf=0;
+function dmMeasure(){dmR=$$('.di',dock).map(d=>{const r=d.getBoundingClientRect();return[d,r.left+r.width/2]})}
+function dmFrame(){dmRaf=0;for(const[d,c]of dmR){const k=1+Math.max(0,1-Math.abs(dmX-c)/110)*.62;d.style.transform=`translate3d(0,${(1-k)*6}px,0) scale(${k})`}}
+dock.addEventListener('pointerenter',dmMeasure);
+dock.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;dmX=e.clientX;if(!dmR.length)dmMeasure();if(!dmRaf)dmRaf=requestAnimationFrame(dmFrame)},{passive:true});
+dock.addEventListener('pointerleave',()=>{dmR.forEach(([d])=>d.style.transform='');dmR=[]});
+
+/* ================= launchpad ================= */
+const lp=$('#lp');
+function toggleLP(){lp.classList.contains('on')?closeLP():openLP()}
+function closeLP(){lp.classList.remove('on')}
+function openLP(){
+  const q=$('#lp-q');q.value='';fillLP('');lp.classList.add('on');setTimeout(()=>q.focus(),300);
+}
+function fillLP(f){
+  const g=$('#lp-g');g.innerHTML='';
+  [...installed].map(i=>APPS[i]).filter(a=>a&&a.name.toLowerCase().includes(f.toLowerCase())).forEach(a=>{
+    const b=el('button','it',`<div class="ic" style="background:${a.bg}">${a.icon}</div>${esc(a.name)}`);b.onclick=()=>openApp(a.id);g.appendChild(b)});
+}
+$('#lp-q').oninput=e=>fillLP(e.target.value);
+lp.addEventListener('pointerdown',e=>{if(e.target===lp)closeLP()});
+
+/* ================= notificaciones ================= */
+function notify(title,msg,icon='&#128276;'){
+  const t=el('div','toast glass',`<b>${icon} ${esc(title)}</b>${esc(msg)}`);$('#toasts').appendChild(t);
+  const done=()=>{t.classList.add('out');setTimeout(()=>t.remove(),360)};t.onclick=done;setTimeout(done,4500);
+  island.flash(`${icon} ${title}`);
+}
+
+/* ================= Dynamic Island ================= */
+const island=(()=>{
+  const I=$('#island'),views={idle:$('#i-idle'),compact:$('#i-compact'),expand:$('#i-expand'),ask:$('#i-ask')};
+  const act={}; // actividades persistentes: timer, music
+  let mode='idle',flashT=0,askOpen=false;
+  function set(m){
+    mode=m;I.className='s-'+(m==='idle'?'idle':m==='compact'?'compact':m==='expand'?'expand':'ask');
+    Object.entries(views).forEach(([k,v])=>v.classList.toggle('on',k===m));
+  }
+  function render(){
+    if(askOpen)return;
+    const keys=Object.keys(act);
+    if(!keys.length){set('idle');return}
+    const a=act[keys[keys.length-1]];
+    views.compact.innerHTML=a.compact();set('compact');
+  }
+  function expand(){
+    const keys=Object.keys(act);if(!keys.length)return islandAsk();
+    const a=act[keys[keys.length-1]];views.expand.innerHTML=a.expand();set('expand');a.bind&&a.bind(views.expand);
+  }
+  I.addEventListener('click',e=>{
+    if(e.target.closest('input,button'))return;
+    if(mode==='idle')islandAsk();else if(mode==='compact')expand();else if(mode==='expand')render();
+  });
+  document.addEventListener('pointerdown',e=>{if(!I.contains(e.target)&&(mode==='expand'||mode==='ask')){askOpen=false;render()}});
+  return{
+    set act(v){},
+    start(k,def){act[k]=def;render()},
+    stop(k){delete act[k];if(mode==='expand')askOpen=false;render()},
+    update(){if(mode==='compact')render();else if(mode==='expand'){const keys=Object.keys(act);if(keys.length)views.expand.innerHTML=act[keys[keys.length-1]].expand(),act[keys[keys.length-1]].bind&&act[keys[keys.length-1]].bind(views.expand)}},
+    flash(text){clearTimeout(flashT);if(askOpen||mode==='expand')return;views.compact.innerHTML=`<span class="lbl">${esc(text)}</span>`;set('compact');flashT=setTimeout(render,2600)},
+    ask(){askOpen=true;set('ask');setTimeout(()=>$('#ask-in').focus(),350)},
+    close(){askOpen=false;render()}
+  };
+})();
+function islandAsk(){island.ask()}
+$('#ask-in').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.value.trim()){const q=e.target.value.trim();e.target.value='';island.close();openApp('calex',q)}
+  if(e.key==='Escape')island.close();
+});
+
+/* ================= reloj / bateria ================= */
+function tick(){
+  const d=new Date(),h=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),f=d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+  $('#mclock').textContent=f+'  '+h;const dc=$('#dclock');if(dc)dc.textContent=h;
+  $('#i-idle-t').textContent=h;
+}
+setInterval(tick,1000);
+if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{$('#bat').innerHTML=(b.charging?'&#9889;':'&#128267;')+' '+Math.round(b.level*100)+'%'};u();b.onlevelchange=b.onchargingchange=u});
+
+/* ================= APPS ================= */
+const BG={blue:grad('#4facfe','#0a5bff'),pink:grad('#ff7eb3','#ff3d6e'),green:grad('#52e5a3','#0aa86a'),orange:grad('#ffb347','#ff6a00'),purple:grad('#b388ff','#6a3df5'),dark:grad('#4a4a55','#18181e'),red:grad('#ff6b6b','#d6264f'),teal:grad('#5ee7df','#0aa5b8'),yellow:grad('#ffe259','#ffa751')};
+
+/* --- Calex (el asistente de este repositorio, integrado) --- */
+reg({id:'calex',name:'Calex',icon:'&#10024;',bg:grad('#7a5cff','#ff4fa3'),cat:'IA',desc:'Tu asistente. Integrado en la barra de tareas y la isla.',size:'Núcleo',core:1,w:900,h:620,
+  build(w,q){
+    const url=calexURL()+(q?'&q='+encodeURIComponent(q):'');
+    const f=el('iframe');f.allow='clipboard-read; clipboard-write; microphone; camera; geolocation';f.src=url;w.body.appendChild(f);
+    const err=el('div','pad',`<h2>Calex no responde</h2><p class="sub">No se pudo cargar <code>${esc(S.calex||defCalex)}</code>. Arranca Calex con <code>npm run preview</code> (puerto 8787) o escribe tu dirección de Cloudflare en Ajustes.</p><button class="btn" id="rt">Reintentar</button>`);
+    err.style.cssText='display:none;position:absolute;inset:0;background:var(--win-solid)';w.body.appendChild(err);
+    let ok=false;f.onload=()=>{ok=true;err.style.display='none'};setTimeout(()=>{if(!ok)err.style.display='block'},6000);
+    $('#rt',err).onclick=()=>{err.style.display='none';f.src=calexURL()};
+    if(q)f.addEventListener('load',()=>askCalexIn(f,q,20),{once:true});
+    w.onarg=q=>{if(!askCalexIn(f,q,0)){f.src=calexURL()+'&q='+encodeURIComponent(q);f.addEventListener('load',()=>askCalexIn(f,q,20),{once:true})}};
+  }});
+
+/* --- Tienda --- */
+reg({id:'store',name:'Calex Store',icon:'&#128717;',bg:grad('#1ec8ff','#0a5bff'),cat:'Sistema',desc:'Repositorio de apps de Calex OS',size:'Núcleo',core:1,w:760,h:560,
+  build(w){
+    let cat='Todo',q='';
+    const root=el('div','pad');w.body.appendChild(root);
+    function draw(){
+      const cats=['Todo',...new Set(Object.values(APPS).filter(a=>!a.core).map(a=>a.cat))];
+      root.innerHTML=`<h2>Calex Store</h2><p class="sub">Apps nativas del sistema, apps web (PWA) y programas Linux vía Flatpak.</p>
+        <div class="hero" id="hero"><div><small>DESTACADA</small><b>Calex Cámara y Fotos</b><span>Haz fotos y guárdalas en tu galería privada.</span></div><button class="btn" id="herob">Ver</button></div>
+        <input id="sq" placeholder="Buscar en la tienda" style="width:100%;height:36px;border-radius:18px;border:1px solid var(--stroke);background:var(--glass);padding:0 16px;outline:0;user-select:text" value="${esc(q)}">
+        <div class="tabs">${cats.map(c=>`<button class="${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('')}</div><div id="lst"></div>
+        <div class="row" style="border:0"><div class="ic" style="background:${BG.dark}">&#127760;</div><div class="d"><b>Añadir app web</b><span>Instala cualquier sitio como app (YouTube, Spotify, WhatsApp…)</span></div><button class="btn g" id="addweb">Añadir</button></div>`;
+      const lst=$('#lst',root);
+      Object.values(APPS).filter(a=>!a.core&&(cat==='Todo'||a.cat===cat)&&(a.name+a.desc).toLowerCase().includes(q.toLowerCase())).forEach(a=>{
+        const r=el('div','row',`<div class="ic" style="background:${a.bg}">${a.icon}</div><div class="d"><b>${esc(a.name)}</b><span>${esc(a.desc)} · ${esc(a.size)}</span></div>`);
+        const b=el('button','btn prog',installed.has(a.id)?'Abrir':'Obtener');b.innerHTML=`<i></i><span style="position:relative">${installed.has(a.id)?'Abrir':'Obtener'}</span>`;
+        b.onclick=()=>{
+          if(installed.has(a.id))return openApp(a.id);
+          b.disabled=true;let p=0;const bar=$('i',b),sp=$('span',b);
+          const t=setInterval(()=>{p+=6+Math.random()*14;bar.style.width=Math.min(p,100)+'%';sp.textContent=Math.min(100,Math.round(p))+'%';
+            if(p>=100){clearInterval(t);installed.add(a.id);if(pinned.length<9)pinned.push(a.id);saveApps();buildDock();notify('Instalada',a.name+' ya está lista','&#10003;');draw()}},110);
+        };
+        r.appendChild(b);lst.appendChild(r);
+      });
+      const hb=$('#herob',root);if(hb)hb.onclick=()=>{q='cámara';draw()};
+      $$('.tabs button',root).forEach(b=>b.onclick=()=>{cat=b.dataset.c;draw()});
+      $('#sq',root).oninput=e=>{q=e.target.value;const pos=e.target.selectionStart;draw();const i=$('#sq',root);i.focus();i.setSelectionRange(pos,pos)};
+      $('#addweb',root).onclick=()=>{
+        let u=prompt('Dirección del sitio (ej. https://music.youtube.com)');if(!u)return;if(!/^https?:\/\//.test(u))u='https://'+u;
+        let host;try{host=new URL(u).hostname.replace(/^www\./,'')}catch(e){return notify('Dirección no válida','Revisa que sea una URL completa')}
+        addWebApp(u,host);notify('App web añadida',host,'&#127760;');draw();
+      };
+    }
+    draw();
+  }});
+const webApps=store.get('webapps',[]);
+function addWebApp(u,host){
+  const id='web:'+host;if(APPS[id])return;const w={id,u,host};if(!webApps.find(x=>x.id===id)){webApps.push(w);store.set('webapps',webApps)}
+  regWeb(w);installed.add(id);if(pinned.length<9)pinned.push(id);saveApps();buildDock();
+}
+function regWeb(w){reg({id:w.id,name:w.host.split('.')[0].replace(/^./,c=>c.toUpperCase()),icon:'&#127760;',bg:BG.teal,cat:'Web',desc:'App web · '+w.host,size:'PWA',w:900,h:600,
+  build(win){const f=el('iframe');f.src=w.u;win.body.appendChild(f);win.body.appendChild(el('div','',`<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;padding:5px 12px;border-radius:12px" class="glass">Si el sitio no carga, bloquea ser incrustado; ábrelo en <a style="color:var(--accent)" target="_blank" rel="noopener" href="${esc(w.u)}">pestaña nueva</a></div>`))}})}
+
+/* --- Archivos (sistema de archivos virtual persistente) --- */
+const fs=store.get('fs',{'Documentos':{'Bienvenida.txt':'Bienvenido a Calex OS.\nTus archivos se guardan en este dispositivo.'},'Descargas':{},'Imágenes':{},'Música':{}});
+const saveFs=()=>store.set('fs',fs);
+reg({id:'files',name:'Archivos',icon:'&#128193;',bg:BG.blue,cat:'Sistema',desc:'Explorador de archivos',size:'Núcleo',core:1,w:640,h:440,
+  build(w){
+    let path=[];const root=el('div','pad');w.body.appendChild(root);
+    const cur=()=>path.reduce((o,k)=>o[k],fs);
+    function draw(){
+      const c=cur();
+      root.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button class="btn g" id="up" ${path.length?'':'disabled'}>&#8592;</button><b style="flex:1">/${path.join('/')}</b><button class="btn g" id="nf">Nueva carpeta</button><button class="btn" id="nt">Nuevo archivo</button></div>`;
+      Object.keys(c).sort().forEach(k=>{const isD=typeof c[k]==='object';const r=el('div','fi',`<span style="font-size:22px">${isD?'&#128193;':'&#128196;'}</span><span style="flex:1">${esc(k)}</span><button class="x" style="opacity:.5" title="Eliminar">&#10005;</button>`);
+        r.onclick=ev=>{if(ev.target.closest('.x')){if(confirm('¿Eliminar "'+k+'"?')){delete c[k];saveFs();draw()}return}isD?(path.push(k),draw()):openApp('notes',{name:k,path:[...path]})};root.appendChild(r)});
+      if(!Object.keys(c).length)root.appendChild(el('p','sub','Carpeta vacía'));
+      $('#up',root).onclick=()=>{path.pop();draw()};
+      $('#nf',root).onclick=()=>{const n=prompt('Nombre de la carpeta');if(n&&!c[n]){c[n]={};saveFs();draw()}};
+      $('#nt',root).onclick=()=>{const n=prompt('Nombre del archivo');if(n&&!c[n]){c[n]='';saveFs();draw()}};
+    }
+    draw();w.refresh=draw;
+  }});
+
+/* --- Notas / editor de texto --- */
+reg({id:'notes',name:'Notas',icon:'&#128221;',bg:BG.yellow,cat:'Productividad',desc:'Editor de texto que guarda en Archivos',size:'0,2 MB',w:520,h:420,multi:1,
+  build(w,arg){
+    const t=el('textarea','notes');t.placeholder='Escribe aquí…';w.body.appendChild(t);
+    const key='cx.note';
+    if(arg&&arg.name){const d=arg.path.reduce((o,k)=>o[k],fs);t.value=d[arg.name]||'';w.el.querySelector('.t').textContent=arg.name;
+      t.oninput=()=>{d[arg.name]=t.value;saveFs()}}
+    else{t.value=store.get('note','');t.oninput=()=>store.set('note',t.value)}
+    setTimeout(()=>t.focus(),400);
+  }});
+
+/* --- Terminal (comandos simulados sobre el sistema de archivos virtual) --- */
+reg({id:'terminal',name:'Terminal',icon:'&gt;_',bg:BG.dark,cat:'Desarrollo',desc:'Línea de comandos con ls, cd, cat, echo, calex…',size:'0,4 MB',w:640,h:400,multi:1,
+  build(w){
+    const t=el('div','term');w.body.appendChild(t);let path=[],hist=[],hi=0;
+    const cur=()=>path.reduce((o,k)=>o[k],fs);
+    const out=s=>{t.insertBefore(document.createTextNode(s+'\n'),t.lastChild)};
+    const line=el('div','',`<span style="color:#7cf">calex@os</span>:<span id="pp">~</span>$ <input autocomplete="off" spellcheck="false">`);t.appendChild(line);
+    const inp=$('input',line),pp=$('#pp',line);
+    out('Calex OS 1.0 — escribe "help"');
+    const cmds={
+      help:()=>'help ls cd cat echo mkdir touch rm pwd clear date whoami uname neofetch calex <pregunta> open <app>',
+      ls:()=>Object.keys(cur()).map(k=>typeof cur()[k]==='object'?k+'/':k).join('  '),
+      pwd:()=>'/'+path.join('/'),whoami:()=>'calex',date:()=>new Date().toString(),
+      uname:()=>'Calex OS 1.0 (Linux 6.12, x86_64)',
+      neofetch:()=>`OS: Calex OS 1.0\nKernel: Linux 6.12\nShell: calexsh\nApps: ${installed.size}\nVentanas: ${wins.size}`,
+      cd:a=>{if(!a||a==='~'||a==='/'){path=[];return}if(a==='..'){path.pop();return}const c=cur();if(typeof c[a]==='object')path.push(a);else return'cd: no existe '+a},
+      cat:a=>{const v=cur()[a];return typeof v==='string'?v:'cat: '+a+': no es un archivo'},
+      echo:a=>a||'',mkdir:a=>{if(a)cur()[a]={},saveFs()},touch:a=>{if(a&&cur()[a]==null)cur()[a]='',saveFs()},rm:a=>{delete cur()[a];saveFs()},
+      clear:()=>{[...t.childNodes].forEach(n=>{if(n!==line)n.remove()})},
+      calex:a=>{if(!a)return'uso: calex <pregunta>';openApp('calex',a);return'Preguntando a Calex…'},
+      open:a=>{if(APPS[a]&&installed.has(a)){openApp(a);return''}return'open: app no instalada'}
+    };
+    inp.onkeydown=e=>{
+      if(e.key==='Enter'){const v=inp.value.trim();out(`calex@os:${'/'+path.join('/')}$ ${v}`);inp.value='';if(v){hist.push(v);hi=hist.length;const[c,...r]=v.split(' ');const f=cmds[c];let o;try{o=f?f(r.join(' ')):c+': comando no encontrado'}catch(x){o='error: '+x.message}if(o)out(o)}pp.textContent='/'+path.join('/')||'~';t.scrollTop=t.scrollHeight}
+      else if(e.key==='ArrowUp'){hi=Math.max(0,hi-1);inp.value=hist[hi]||'';e.preventDefault()}
+      else if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||''}
+    };
+    t.onclick=()=>inp.focus();setTimeout(()=>inp.focus(),400);
+  }});
+
+/* --- Calculadora --- */
+reg({id:'calc',name:'Calculadora',icon:'&#8721;',bg:BG.orange,cat:'Productividad',desc:'Calculadora estilo iOS',size:'0,1 MB',w:320,h:480,
+  build(w){
+    const root=el('div','','<div class="disp" id="d">0</div><div class="calc"></div>');w.body.appendChild(root);
+    const g=$('.calc',root),d=$('#d',root);let cur='0',acc=null,op=null,fresh=true;
+    const keys=['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    const calc=(a,b,o)=>o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:o==='÷'?(b?a/b:NaN):b;
+    keys.forEach(k=>{const b=el('button',/[÷×−+=]/.test(k)?'op':k==='0'?'z':'',k);
+      b.onclick=()=>{
+        if(/\d/.test(k)){cur=fresh?k:cur+k;fresh=false}
+        else if(k==='.'){if(fresh){cur='0.';fresh=false}else if(!cur.includes('.'))cur+='.'}
+        else if(k==='AC'){cur='0';acc=op=null;fresh=true}
+        else if(k==='±')cur=String(-parseFloat(cur));else if(k==='%')cur=String(parseFloat(cur)/100);
+        else{const v=parseFloat(cur);acc=op&&!fresh?calc(acc,v,op):v;cur=String(+acc.toPrecision(12));op=k==='='?null:k;fresh=true}
+        d.textContent=cur;d.style.fontSize=cur.length>9?'30px':'44px'};g.appendChild(b)});
+  }});
+
+/* --- Temporizador (Dynamic Island) --- */
+reg({id:'timer',name:'Temporizador',icon:'&#9201;',bg:BG.red,cat:'Productividad',desc:'Cuenta atrás que vive en la isla dinámica',size:'0,1 MB',w:340,h:340,
+  build(w){
+    const root=el('div','pad',`<h2>Temporizador</h2><p class="sub">Aparece en la isla dinámica mientras corre.</p>
+      <div style="display:flex;gap:8px;margin:14px 0"><input id="min" type="number" min="1" value="1" style="width:80px;height:40px;border-radius:12px;border:1px solid var(--stroke);background:var(--glass);padding:0 10px;text-align:center;font-size:18px;user-select:text"> <span style="align-self:center">minutos</span></div>
+      <button class="btn" id="go">Iniciar</button> <button class="btn g" id="st">Detener</button>`);
+    w.body.appendChild(root);
+    $('#go',root).onclick=()=>{
+      const total=Math.max(1,+$('#min',root).value||1)*60;let left=total;clearInterval(timerT);
+      const f=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+      island.start('timer',{compact:()=>`<span>&#9201;</span><span class="lbl">${f(left)}</span>`,
+        expand:()=>`<div class="lbl" style="font-size:34px">${f(left)}</div><div class="bar"><i style="width:${(total-left)/total*100}%"></i></div><div class="ctl"><button data-a="stop">&#9724;</button></div>`,
+        bind:v=>$('[data-a=stop]',v).onclick=()=>{clearInterval(timerT);island.stop('timer')}});
+      timerT=setInterval(()=>{left--;if(left<=0){clearInterval(timerT);island.stop('timer');notify('Temporizador','¡Tiempo cumplido!','&#9201;')}else island.update()},1000);
+    };
+    $('#st',root).onclick=()=>{clearInterval(timerT);island.stop('timer')};
+  }});
+let timerT=0;
+
+/* --- Música (Dynamic Island con controles) --- */
+const TRACKS=[['Amanecer','Calex Lab'],['Neón','Calex Lab'],['Marea','Calex Lab']];
+let mus={i:0,playing:false,ac:null,osc:null,t:0,T:0};
+function musicTone(){
+  try{if(!mus.ac)mus.ac=new (window.AudioContext||window.webkitAudioContext)();
+    mus.stopTone();const o=mus.ac.createOscillator(),g=mus.ac.createGain();o.type='sine';g.gain.value=.08*(S.vol==null?.5:S.vol);o.connect(g);g.connect(mus.ac.destination);
+    const notes=[[261,329,392,523],[220,277,330,440],[196,247,294,392]][mus.i];let k=0;o.frequency.value=notes[0];o.start();
+    mus.arp=setInterval(()=>{k=(k+1)%notes.length;o.frequency.setTargetAtTime(notes[k],mus.ac.currentTime,.05)},450);mus.osc=o;
+  }catch(e){}
+}
+mus.stopTone=()=>{clearInterval(mus.arp);try{mus.osc&&mus.osc.stop()}catch(e){}mus.osc=null};
+function musicIsland(){
+  island.start('music',{
+    compact:()=>`<span>&#127925;</span><span class="lbl">${TRACKS[mus.i][0]}</span><span class="eq" style="${mus.playing?'':'opacity:.3'}"><i></i><i></i><i></i></span>`,
+    expand:()=>`<div class="lbl" style="font-size:16px">${TRACKS[mus.i][0]} <span class="dim">· ${TRACKS[mus.i][1]}</span></div><div class="bar"><i style="width:${(mus.t%180)/1.8}%"></i></div><div class="ctl"><button data-a="p">&#9198;</button><button data-a="pl">${mus.playing?'&#10074;&#10074;':'&#9654;'}</button><button data-a="n">&#9197;</button></div>`,
+    bind:v=>{$('[data-a=pl]',v).onclick=()=>musicToggle();$('[data-a=n]',v).onclick=()=>musicSkip(1);$('[data-a=p]',v).onclick=()=>musicSkip(-1)}});
+}
+function musicToggle(){mus.playing=!mus.playing;mus.playing?(musicTone(),musicIsland(),clearInterval(mus.T),mus.T=setInterval(()=>{mus.t++;island.update()},1000)):(mus.stopTone(),clearInterval(mus.T));island.update()}
+function musicSkip(d){mus.i=(mus.i+d+TRACKS.length)%TRACKS.length;mus.t=0;if(mus.playing)musicTone();island.update()}
+reg({id:'music',name:'Música',icon:'&#127925;',bg:BG.pink,cat:'Multimedia',desc:'Reproductor con controles en la isla dinámica',size:'0,3 MB',w:360,h:360,
+  build(w){
+    const root=el('div','pad',`<h2>Música</h2><p class="sub">Pistas generadas en tu dispositivo. Sigue sonando al cerrar la ventana.</p><div id="tl"></div>`);w.body.appendChild(root);
+    TRACKS.forEach((t,i)=>{const r=el('div','fi',`<span style="font-size:22px">&#127911;</span><span style="flex:1"><b>${t[0]}</b><br><span class="dim" style="font-size:12px;color:var(--text-dim)">${t[1]}</span></span>`);
+      r.onclick=()=>{mus.i=i;mus.t=0;mus.playing=false;musicToggle()};$('#tl',root).appendChild(r)});
+  }});
+
+/* --- Pintura --- */
+reg({id:'paint',name:'Pintura',icon:'&#127912;',bg:BG.purple,cat:'Multimedia',desc:'Lienzo para dibujar a mano alzada',size:'0,2 MB',w:600,h:440,
+  build(w){
+    const c=el('canvas');w.body.appendChild(c);const x=c.getContext('2d');let drawing=false;
+    const fit=()=>{c.width=c.clientWidth;c.height=c.clientHeight;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.lineCap='round';x.lineWidth=4;x.strokeStyle=S.accent};
+    setTimeout(fit,50);
+    const p=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+    c.onpointerdown=e=>{drawing=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...p(e))};
+    c.onpointermove=e=>{if(drawing){x.lineTo(...p(e));x.stroke()}};c.onpointerup=()=>drawing=false;
+  }});
+
+/* --- Serpiente --- */
+reg({id:'snake',name:'Serpiente',icon:'&#128013;',bg:BG.green,cat:'Juegos',desc:'El clásico, con flechas o deslizando',size:'0,1 MB',w:420,h:460,
+  build(w){
+    const c=el('canvas');c.style.background='#0b1a12';w.body.appendChild(c);const x=c.getContext('2d');const N=20;let s,dir,food,sc,t;
+    const reset=()=>{s=[[10,10],[9,10],[8,10]];dir=[1,0];food=[15,10];sc=0};reset();
+    const key=e=>{if(!w.el.isConnected)return removeEventListener('keydown',key);const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m&&(m[0]!==-dir[0]||m[1]!==-dir[1])){dir=m;e.preventDefault()}};
+    addEventListener('keydown',key);
+    let tx,ty;c.onpointerdown=e=>{tx=e.clientX;ty=e.clientY};c.onpointerup=e=>{const dx=e.clientX-tx,dy=e.clientY-ty;const m=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];if(m[0]!==-dir[0]||m[1]!==-dir[1])dir=m};
+    t=setInterval(()=>{
+      c.width=c.clientWidth;c.height=c.clientHeight;const u=Math.min(c.width,c.height)/N;
+      const h=[s[0][0]+dir[0],s[0][1]+dir[1]];
+      if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(p=>p[0]===h[0]&&p[1]===h[1])){island.flash('&#128013; Puntos: '+sc);reset();return}
+      s.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){sc++;food=[Math.random()*N|0,Math.random()*N|0]}else s.pop();
+      x.fillStyle='#ff375f';x.beginPath();x.arc((food[0]+.5)*u,(food[1]+.5)*u,u*.38,0,7);x.fill();
+      s.forEach((p,i)=>{x.fillStyle=i?'#30d158':'#7dffa0';x.beginPath();x.roundRect(p[0]*u+1,p[1]*u+1,u-2,u-2,6);x.fill()});
+      x.fillStyle='#fff';x.font='bold 14px system-ui';x.fillText('Puntos '+sc,8,18);
+    },120);w.onclose=()=>clearInterval(t);
+  }});
+
+/* --- Navegador --- */
+reg({id:'browser',name:'Navegador',icon:'&#129517;',bg:grad('#3ec6ff','#2b6bff'),cat:'Internet',desc:'Navegador integrado',size:'Núcleo',core:1,w:900,h:600,multi:1,
+  build(w){
+    const bar=el('div','',`<div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid var(--stroke)"><input id="u" placeholder="Escribe una dirección o busca" style="flex:1;height:32px;border-radius:16px;border:1px solid var(--stroke);background:var(--glass);padding:0 14px;outline:0;user-select:text"></div>`);
+    bar.style.cssText='position:absolute;top:0;left:0;right:0';const f=el('iframe');f.style.top='49px';f.style.height='calc(100% - 49px)';f.src='https://duckduckgo.com/?ia=web';w.body.append(bar,f);
+    $('#u',bar).onkeydown=e=>{if(e.key!=='Enter')return;let v=e.target.value.trim();if(!v)return;f.src=/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v)||/^https?:\/\//.test(v)?(/^https?:/.test(v)?v:'https://'+v):'https://duckduckgo.com/?q='+encodeURIComponent(v)};
+  }});
+
+/* --- Ajustes --- */
+reg({id:'settings',name:'Ajustes',icon:'&#9881;&#65039;',bg:grad('#8e8e99','#48484f'),cat:'Sistema',desc:'Apariencia, blur y conexión con Calex',size:'Núcleo',core:1,w:560,h:520,
+  build(w){
+    const root=el('div','pad set');w.body.appendChild(root);
+    const ACC=['#0a84ff','#30d158','#ff375f','#bf5af2','#ff9f0a','#64d2ff'];
+    root.innerHTML=`<h2>Ajustes</h2>
+     <label>Apariencia <span><button class="btn ${S.theme==='dark'?'':'g'}" data-t="dark">Oscuro</button> <button class="btn ${S.theme==='light'?'':'g'}" data-t="light">Claro</button></span></label>
+     <label>Color de acento <span class="sw">${ACC.map(a=>`<button data-a="${a}" class="${a===S.accent?'on':''}" style="background:${a}"></button>`).join('')}</span></label>
+     <label>Fondo <span>${WALLS.map((_,i)=>`<button class="btn ${i===S.wall?'':'g'}" data-w="${i}">${i+1}</button>`).join(' ')}</span></label>
+     <label>Intensidad del blur <input type="range" min="8" max="60" value="${S.blur}" id="bl"></label>
+     <label>Modo rendimiento (sin blur) <input type="checkbox" id="nb" ${S.noblur?'checked':''}></label>
+     <label>Fondo estático (ahorra batería) <input type="checkbox" id="st" ${S.still?'checked':''}></label>
+     <label>Dirección de Calex <input type="text" id="cu" placeholder="${esc(defCalex)}" value="${esc(S.calex)}"></label>
+     <p class="sub" style="margin-top:12px">Si Calex está en Cloudflare, pega aquí tu URL <code>https://nixel.…workers.dev/</code>.</p>
+     <label>Restablecer Calex OS <button class="btn g" id="rs">Borrar datos</button></label>`;
+    const sv=()=>{applySettings()};
+    $$('[data-t]',root).forEach(b=>b.onclick=()=>{S.theme=b.dataset.t;sv();$$('[data-t]',root).forEach(x=>x.classList.toggle('g',x!==b))});
+    $$('[data-a]',root).forEach(b=>b.onclick=()=>{S.accent=b.dataset.a;sv();$$('[data-a]',root).forEach(x=>x.classList.toggle('on',x===b))});
+    $$('[data-w]',root).forEach(b=>b.onclick=()=>{S.wall=+b.dataset.w;sv();$$('[data-w]',root).forEach(x=>x.classList.toggle('g',x!==b))});
+    $('#bl',root).oninput=e=>{S.blur=+e.target.value;sv()};$('#nb',root).onchange=e=>{S.noblur=e.target.checked;sv()};$('#st',root).onchange=e=>{S.still=e.target.checked;sv()};
+    $('#cu',root).onchange=e=>{S.calex=e.target.value.trim();sv();notify('Calex','Dirección guardada','&#10024;')};
+    $('#rs',root).onclick=()=>{if(confirm('Se borrarán apps instaladas, archivos y ajustes.')){Object.keys(localStorage).filter(k=>k.startsWith('cx.')).forEach(k=>localStorage.removeItem(k));location.reload()}};
+  }});
+
+/* --- Apps extra de la tienda (catalogo; las nativas arriba son reales) --- */
+reg({id:'clockw',name:'Reloj mundial',icon:'&#127757;',bg:BG.teal,cat:'Productividad',desc:'Hora en varias ciudades',size:'0,1 MB',w:380,h:380,
+  build(w){const root=el('div','pad','<h2>Reloj mundial</h2><div id="c"></div>');w.body.appendChild(root);
+    const Z=[['Madrid','Europe/Madrid'],['Ciudad de México','America/Mexico_City'],['Buenos Aires','America/Argentina/Buenos_Aires'],['Nueva York','America/New_York'],['Tokio','Asia/Tokyo']];
+    const u=()=>{$('#c',root).innerHTML=Z.map(z=>`<div class="row"><div class="d"><b>${z[0]}</b></div><span style="font-size:22px;font-weight:300">${new Date().toLocaleTimeString('es',{timeZone:z[1],hour:'2-digit',minute:'2-digit'})}</span></div>`).join('')};u();const t=setInterval(u,1000);w.onclose=()=>clearInterval(t)}});
+
+/* ================= arranque ================= */
+webApps.forEach(w=>{regWeb(w);installed.add(w.id)});
+applySettings();buildDock();tick();
+setTimeout(()=>{island.flash('&#10024; Calex OS');openApp('calex')},700);
+// atajos: Alt+Espacio = Calex, Esc cierra launchpad
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeLP();island.close()}if(e.altKey&&e.code==='Space'){e.preventDefault();islandAsk()}});
+// service worker: funciona sin conexion e instalable como PWA
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="extras.js"></script>
+<script src="extras2.js"></script>
+<script src="packages.js"></script>
+<script src="installer.js"></script>
+<script src="perf.js"></script>
+<script src="layout.js"></script>
+<script src="catalog.js"></script>
+<script src="apps2.js"></script>
+<script src="widgets.js"></script>
+<script src="store2.js"></script>
+<script src="icons.js"></script>
+</body>
+</html>

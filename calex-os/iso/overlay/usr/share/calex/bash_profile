@@ -1,0 +1,6 @@
+# Calex OS live: arranca el escritorio en la primera consola; si falla, deja una terminal.
+if [ "$(tty)" = /dev/tty1 ] && [ -z "$WAYLAND_DISPLAY" ]; then
+  calex-session
+  echo
+  echo "El escritorio se cerró. Escribe 'calex-session' para volver, o 'sudo calex-install' para instalar."
+fi

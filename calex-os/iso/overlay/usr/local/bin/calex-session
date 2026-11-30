@@ -1,0 +1,43 @@
+#!/bin/sh
+# Sesión de Calex OS. Hyprland solo si hay GPU con nodo de render (/dev/dri/renderD*); sin GPU (máquinas virtuales
+# sin 3D) o si Hyprland se cierra con error (código ≠ 0, p. ej. segfault), cae a sway, que funciona por software.
+export XDG_SESSION_TYPE=wayland MOZ_ENABLE_WAYLAND=1 WLR_RENDERER_ALLOW_SOFTWARE=1
+[ -f /etc/calex-os/session.env ] && . /etc/calex-os/session.env
+[ -f "$HOME/.config/calex-os/session.env" ] && . "$HOME/.config/calex-os/session.env"   # lo que elijas con: calex-compositor sway|hyprland|niri|auto
+# GPU NVIDIA con el driver propietario (nvidia-open): variables que necesitan Hyprland y sway
+if [ -e /proc/driver/nvidia/version ]; then
+  export LIBVA_DRIVER_NAME=nvidia GBM_BACKEND=nvidia-drm __GLX_VENDOR_LIBRARY_NAME=nvidia WLR_NO_HARDWARE_CURSORS=1 NVD_BACKEND=direct
+  SWAYFLAGS=--unsupported-gpu
+fi
+want=${CALEX_COMPOSITOR:-auto}
+if [ "$want" = auto ]; then
+  if ls /dev/dri/renderD* >/dev/null 2>&1; then want=hyprland; else want=sway; fi
+  # Con el driver propietario de NVIDIA, Hyprland suele dejar la pantalla en negro: se usa sway (fiable) salvo que se pida Hyprland
+  [ -e /proc/driver/nvidia/version ] && want=sway
+fi
+if [ "$want" = niri ] && command -v niri >/dev/null 2>&1; then
+  export XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri
+  t0=$(date +%s)
+  niri --session -c /opt/calex-os/boot/niri.kdl 2>/dev/null || niri -c /opt/calex-os/boot/niri.kdl
+  rc=$?
+  [ $rc -eq 0 ] && [ $(( $(date +%s) - t0 )) -gt 20 ] && exit 0
+  echo "niri no pudo arrancar con esta GPU (código $rc): usando sway" >&2
+fi
+if [ "$want" = hyprland ] && command -v Hyprland >/dev/null 2>&1; then
+  export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland
+  t0=$(date +%s)
+  Hyprland -c /opt/calex-os/boot/hyprland.lua
+  rc=$?
+  # cierre normal = código 0 Y la sesión duró más de 20 s; si se cae al arrancar (GPU sin soporte), cae a sway
+  [ $rc -eq 0 ] && [ $(( $(date +%s) - t0 )) -gt 20 ] && exit 0
+  echo "Hyprland no pudo arrancar con esta GPU (código $rc): usando sway" >&2
+fi
+export XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway
+t0=$(date +%s)
+sway $SWAYFLAGS --config /opt/calex-os/boot/sway.conf
+rc=$?
+[ $rc -eq 0 ] && exit 0
+# sway no pudo crear el renderer con la GPU (falta driver): modo seguro, todo por CPU (pixman + llvmpipe)
+echo "sway no pudo usar la GPU (código $rc): modo seguro por software" >&2
+export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 LIBGL_ALWAYS_SOFTWARE=1 CALEX_SAFE=1
+exec sway --config /opt/calex-os/boot/sway.conf

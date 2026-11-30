@@ -1,0 +1,7 @@
+#!/bin/sh
+# Elige con qué compositor arranca Calex OS: calex-compositor sway | hyprland | niri | auto
+case "$1" in
+  sway|hyprland|niri|auto) mkdir -p "$HOME/.config/calex-os"; echo "CALEX_COMPOSITOR=$1" > "$HOME/.config/calex-os/session.env"
+    echo "Listo: la próxima vez arrancará con $1. Para probarlo ya: cierra sesión (Super+Shift+E) o reinicia." ;;
+  *) echo "Uso: calex-compositor sway|hyprland|niri|auto"; [ -f "$HOME/.config/calex-os/session.env" ] && cat "$HOME/.config/calex-os/session.env" ;;
+esac
