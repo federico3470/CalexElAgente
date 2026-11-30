@@ -2372,8 +2372,8 @@ function buildCSS(){
 #wgrid .wd .ed{display:none;position:absolute;top:6px;right:6px;gap:4px;z-index:3}
 #wgrid.edit .wd .ed{display:flex}
 #wgrid .ed button{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:13px;display:grid;place-items:center}
-#wbar{position:fixed;left:50%;bottom:90px;transform:translate(-50%,160%);z-index:965;display:flex;gap:8px;padding:10px 14px;border-radius:999px;align-items:center;transition:transform .5s var(--spring);max-width:96vw;overflow-x:auto}
-#wbar.on{transform:translate(-50%,0)}#wbar button{white-space:nowrap}
+#wbar{visibility:hidden;pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translate(-50%,160%);z-index:965;display:flex;gap:8px;padding:10px 14px;border-radius:999px;align-items:center;transition:transform .5s var(--spring);max-width:96vw;overflow-x:auto}
+#wbar.on{transform:translate(-50%,0);visibility:visible;pointer-events:auto}#wbar button{white-space:nowrap}
 .wd small{font-size:11px;opacity:.75;font-weight:600}.wd b{font-weight:700}
 .wd .big{line-height:1;letter-spacing:-.02em}
 .wd .row2{display:flex;align-items:center;gap:8px}
