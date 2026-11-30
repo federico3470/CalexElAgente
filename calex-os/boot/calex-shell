@@ -6,4 +6,6 @@ for i in $(seq 1 120); do
   (exec 3<>/dev/tcp/127.0.0.1/8800) 2>/dev/null && break
   sleep 0.5
 done
+# Con el driver propietario de NVIDIA, Chromium con GPU se queda en negro: se dibuja por CPU (CALEX_GPU=1 para forzar la GPU)
+[ -e /proc/driver/nvidia/version ] && [ "${CALEX_GPU:-0}" != 1 ] && CALEX_SAFE=1
 exec chromium ${CALEX_SAFE:+--disable-gpu} --app=$URL --ozone-platform=wayland --enable-features=VaapiVideoDecoder,CanvasOopRasterization --ignore-gpu-blocklist --enable-gpu-rasterization --lang=es --disable-features=Translate,TranslateUI,GlobalMediaControls --disable-translate --disable-sync --disable-component-update --no-first-run --noerrdialogs --autoplay-policy=no-user-gesture-required --class=calex-shell
