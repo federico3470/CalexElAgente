@@ -17,4 +17,11 @@ if [ "$want" = hyprland ] && command -v Hyprland >/dev/null 2>&1; then
   echo "Hyprland no pudo arrancar con esta GPU (código $rc): usando sway" >&2
 fi
 export XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway
+t0=$(date +%s)
+sway --config /opt/calex-os/boot/sway.conf
+rc=$?
+[ $rc -eq 0 ] && exit 0
+# sway no pudo crear el renderer con la GPU (falta driver): modo seguro, todo por CPU (pixman + llvmpipe)
+echo "sway no pudo usar la GPU (código $rc): modo seguro por software" >&2
+export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 LIBGL_ALWAYS_SOFTWARE=1 CALEX_SAFE=1
 exec sway --config /opt/calex-os/boot/sway.conf
