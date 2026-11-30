@@ -45,7 +45,7 @@ hl.window_rule({ name = "calex-shell",  match = { title = "^Calex OS$" }, float 
 hl.window_rule({ name = "calex-chat",   match = { title = "^Calex$" }, size = "460 800" })
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("chromium --app=http://127.0.0.1:8800/ --ozone-platform=wayland --enable-features=VaapiVideoDecoder,CanvasOopRasterization --ignore-gpu-blocklist --enable-gpu-rasterization --lang=es --disable-features=Translate,TranslateUI --disable-translate --disable-sync --disable-component-update --no-first-run --noerrdialogs --autoplay-policy=no-user-gesture-required")
+    hl.exec_cmd("/opt/calex-os/boot/calex-shell")
 end)
 
 local mod = "SUPER"
