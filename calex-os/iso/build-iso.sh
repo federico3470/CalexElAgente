@@ -27,6 +27,10 @@ for f in linux-firmware-amd linux-firmware-amdgpu linux-firmware-radeon linux-fi
 cat >> "$P/packages.x86_64" <<'PK'
 hyprland
 xdg-desktop-portal-hyprland
+nvidia-open
+nvidia-utils
+egl-wayland
+libva-nvidia-driver
 sway
 foot
 chromium

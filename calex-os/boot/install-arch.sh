@@ -16,6 +16,12 @@ pacman -Syu --noconfirm --needed \
   flatpak xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr \
   base-devel git nodejs glib2 pacman-contrib mesa vulkan-icd-loader noto-fonts noto-fonts-emoji inter-font
 
+if lspci 2>/dev/null | grep -qiE "VGA|3D" && lspci | grep -iE "VGA|3D" | grep -qi nvidia; then
+  echo "==> GPU NVIDIA detectada: driver nvidia-open"
+  pacman -S --noconfirm --needed nvidia-open nvidia-utils egl-wayland libva-nvidia-driver || echo "   (no se pudo instalar el driver de NVIDIA)"
+  echo "options nvidia_drm modeset=1 fbdev=1" > /etc/modprobe.d/calex-nvidia.conf
+fi
+
 echo "==> Usuario $U"
 id $U >/dev/null 2>&1 || useradd -m -s /bin/bash -G seat,video,audio,input,render $U
 usermod -aG seat,video,audio,input,render $U 2>/dev/null || true
