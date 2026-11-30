@@ -99,3 +99,13 @@ PK.init&&PK.init.then(()=>{
     if(!lk||lk.classList.contains('up')){clearInterval(t);setTimeout(()=>openApp('installer'),900)}else if(tries>600)clearInterval(t)},500);
 });
 })();
+
+
+/* Instalador nativo: en el USB/ISO real se abre el instalador de terminal (rápido, reconoce particiones) en lugar del asistente web */
+(()=>{const _b=APPS.installer.build;
+APPS.installer.build=function(w,q){
+  if(window.PKAPI&&PKAPI.PK&&PKAPI.PK.caps&&PKAPI.PK.caps.live&&!window.__webInstaller){
+    PKAPI.post('/api/installer',{}).then(()=>{try{island.flash('Instalador de Calex OS')}catch(e){}}).catch(e=>{notify('Instalador',e.message,'!')});
+    setTimeout(()=>{try{closeWin(w)}catch(e){}},0);return}
+  return _b.call(this,w,q)};
+})();

@@ -341,6 +341,13 @@ async function api(req, res, url) {
     const p = spawn(bin, ['--app=' + url, '--ozone-platform=wayland', '--user-data-dir=' + path.join(HOME, '.config/calex-web', host), '--lang=es', '--no-first-run', '--disable-features=Translate,TranslateUI'], { detached: true, stdio: 'ignore', env: { ...process.env, ...ipcEnv() } });
     p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
   }
+  if (route === 'installer' && m === 'POST') {
+    // Instalador nativo (terminal + whiptail): solo desde el USB/ISO
+    needTool(caps().live || process.env.CALEX_INSTALLER, 'El instalador solo funciona desde el USB/ISO de Calex OS');
+    needTool(which('foot') ? 'foot' : null, 'Falta la terminal foot');
+    const p = spawn('foot', ['-T', 'Instalar Calex OS', '-e', 'sudo', '-n', '/usr/local/bin/calex-install'], { detached: true, stdio: 'ignore', env: { ...process.env, ...ipcEnv() } });
+    p.on('error', () => {}); p.unref(); return json(res, 200, { ok: true });
+  }
   if (route === 'calex' && m === 'POST') {
     // Calex nativo: el paquete oficial instala /usr/bin/calex (ventana de app o asistente de voz)
     const { voz } = await readBody(req); needTool(which('calex') ? 'calex' : null, 'Calex no está instalado (paquete calex)');

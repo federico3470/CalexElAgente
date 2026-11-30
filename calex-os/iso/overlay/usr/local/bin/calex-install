@@ -1,102 +1,213 @@
 #!/usr/bin/env bash
-# Instalador de Calex OS (Arch Linux). BORRA el disco que elijas. Necesita internet (~2 GB de descarga).
-# Uso interactivo: sudo calex-install        Automático (pruebas): CALEX_AUTO=1 CALEX_DISK=/dev/vda CALEX_CONFIRM=BORRAR CALEX_PASS=... sudo -E calex-install
+# Instalador NATIVO de Calex OS (terminal + whiptail, sin navegador).
+# Copia el sistema que ya está en el USB/ISO: no descarga paquetes, así que tarda minutos y funciona sin internet.
+# Reconoce discos Y particiones: puedes borrar un disco entero o instalar en una partición existente (doble arranque).
+#
+# Uso interactivo:  sudo calex-install
+# Automático (pruebas / asistente web):
+#   CALEX_AUTO=1 CALEX_DISK=/dev/sdX CALEX_CONFIRM=BORRAR CALEX_PASS=... sudo -E calex-install            (disco entero)
+#   CALEX_AUTO=1 CALEX_MODE=parts CALEX_ROOT=/dev/sdX2 [CALEX_ESP=/dev/sdX1] CALEX_CONFIRM=BORRAR CALEX_PASS=... sudo -E calex-install
 set -uo pipefail
-LOG=/tmp/calex-install.log; exec > >(tee -a "$LOG") 2>&1
+LOG=/tmp/calex-install.log
 [ "$(id -u)" = 0 ] || exec sudo -E "$0" "$@"
-B=$'\e[1m'; R=$'\e[0m'; RED=$'\e[31m'; GRN=$'\e[32m'
-die() { echo "${RED}✗ $*${R}"; echo "Registro: $LOG"; read -rp "Pulsa Intro para cerrar" _ </dev/tty 2>/dev/null || true; exit 1; }
-step() { echo; echo "${B}==> $*${R}"; }
-ask() { local v; if [ "${CALEX_AUTO:-}" = 1 ]; then echo "$2"; return; fi; read -rp "$1 [$2]: " v </dev/tty; echo "${v:-$2}"; }
+: > "$LOG"
+AUTO=${CALEX_AUTO:-0}
+SRC=${CALEX_SRC:-/run/archiso/airootfs}
+KERNEL=${CALEX_KERNEL:-/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux}
+TITLE="Instalador de Calex OS"
+export NEWT_COLORS='root=,black window=,black border=white,black title=white,black button=black,cyan actbutton=black,white compactbutton=white,black checkbox=white,black actcheckbox=black,cyan entry=white,black label=white,black listbox=white,black actlistbox=black,cyan sellistbox=black,cyan actsellistbox=black,cyan textbox=white,black acttextbox=black,cyan emptyscale=,gray fullscale=,cyan'
 
-clear 2>/dev/null || true
-echo "${B}Instalador de Calex OS${R}"
-echo "Se instalará Calex OS (con Flatpak y AUR) en un disco COMPLETO: se borra todo."
-step "Comprobaciones"
-[ -d /run/archiso ] || die "Este instalador solo funciona desde el USB/ISO de Calex OS."
-curl -fsI --max-time 15 https://geo.mirror.pkgbuild.com/ >/dev/null || die "No hay internet. Conecta el cable o el Wi-Fi (nmtui) y reintenta."
-MEM=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo); [ "$MEM" -ge 1500 ] || die "Se necesitan al menos 2 GB de RAM (hay ${MEM} MB)."
+log() { echo "[$(date +%T)] $*" >> "$LOG"; }
+say() { echo "$*" >&2; }
+die() { log "ERROR: $*"; if [ "$AUTO" = 1 ]; then say "ERROR: $*"; else whiptail --title "$TITLE" --msgbox "No se pudo continuar:\n\n$*\n\nRegistro: $LOG" 14 70; fi; cleanup; exit 1; }
+msg() { [ "$AUTO" = 1 ] && { say "$*"; return; }; whiptail --title "$TITLE" --msgbox "$*" 16 72; }
+yesno() { [ "$AUTO" = 1 ] && return 0; whiptail --title "$TITLE" --yesno "$1" 16 72; }
+input() { [ "$AUTO" = 1 ] && { echo "$3"; return; }; whiptail --title "$TITLE" --inputbox "$1" 11 72 "$2" 3>&1 1>&2 2>&3; }
+cleanup() { sync; umount -R /mnt 2>/dev/null || true; }
+
+# ---------------- comprobaciones ----------------
+[ -d /run/archiso ] || [ -n "${CALEX_SRC:-}" ] || { echo "Este instalador solo funciona desde el USB/ISO de Calex OS."; exit 1; }
+[ -d "$SRC/usr" ] || { echo "No encuentro el sistema de origen en $SRC"; exit 1; }
+[ -f "$KERNEL" ] || { echo "No encuentro el kernel en $KERNEL"; exit 1; }
+command -v whiptail >/dev/null || { echo "Falta whiptail"; exit 1; }
+MEM=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
 [ -d /sys/firmware/efi/efivars ] && UEFI=1 || UEFI=0
-case "${CALEX_BOOTMODE:-}" in uefi) UEFI=1;; bios) UEFI=0;; esac   # solo para pruebas
-echo "Arranque: $([ $UEFI = 1 ] && echo UEFI || echo BIOS/Legacy) · RAM: ${MEM} MB · Internet: ok"
+case "${CALEX_BOOTMODE:-}" in uefi) UEFI=1;; bios) UEFI=0;; esac
+LIVEDISK=${CALEX_LIVE_DISK:-$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null)" 2>/dev/null | head -1)}
+log "UEFI=$UEFI RAM=${MEM}MB live=$LIVEDISK src=$SRC"
 
-step "Disco de destino"
-LIVE=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null)" 2>/dev/null | head -1)
-mapfile -t DISKS < <(lsblk -dpno NAME,SIZE,MODEL,TRAN -e 7,11,2 | while read -r l; do n=${l%% *}; [ "$(basename "$n")" = "$LIVE" ] || echo "$l"; done)
-[ "${CALEX_AUTO:-}" = 1 ] || [ ${#DISKS[@]} -gt 0 ] || die "No encontré discos donde instalar."
-if [ "${CALEX_AUTO:-}" = 1 ]; then DISK=${CALEX_DISK:?}; else
-  i=1; for d in "${DISKS[@]}"; do echo "  $i) $d"; i=$((i+1)); done
-  read -rp "Número del disco: " N </dev/tty; DISK=$(echo "${DISKS[$((N-1))]:-}" | awk '{print $1}')
+human() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "$1"; }
+
+# ---------------- listas de discos y particiones ----------------
+list_disks() {   # tag desc ...
+  lsblk -dpbnPo NAME,SIZE,MODEL,TRAN,TYPE | while read -r l; do
+    eval "$l"; [ "$TYPE" = disk ] || continue
+    case "$NAME" in /dev/zram*|/dev/loop*|/dev/sr*|/dev/ram*) continue;; esac
+    [ -n "$LIVEDISK" ] && [ "$(basename "$NAME")" = "$LIVEDISK" ] && continue
+    parts=$(lsblk -pnro FSTYPE "$NAME" | tail -n +2 | grep -v '^$' | sort -u | tr '\n' ' ')
+    warn=""; [ "$TRAN" = usb ] && warn=" [USB]"
+    printf '%s\n%s\n' "$NAME" "$(human "$SIZE") ${MODEL:-disco}${warn}  ${parts:+($parts)}"
+  done
+}
+list_parts() {   # tag desc ...  (particiones que NO son del USB vivo)
+  lsblk -pbnPo NAME,SIZE,FSTYPE,LABEL,TYPE,PKNAME,MOUNTPOINT | while read -r l; do
+    eval "$l"; [ "$TYPE" = part ] || continue
+    [ -n "$LIVEDISK" ] && [ "$(basename "$PKNAME")" = "$LIVEDISK" ] && continue
+    case "$PKNAME" in /dev/zram*|/dev/loop*) continue;; esac
+    printf '%s\n%s\n' "$NAME" "$(human "$SIZE")  ${FSTYPE:-sin formato}  ${LABEL:+\"$LABEL\"}"
+  done
+}
+part_of() { case "$1" in *[0-9]) echo "${1}p$2";; *) echo "${1}$2";; esac; }
+menu() {   # título, texto, items...
+  local t=$1 x=$2; shift 2
+  whiptail --title "$TITLE" --menu "$x" 20 76 10 "$@" 3>&1 1>&2 2>&3
+}
+
+# ---------------- elegir modo y destino ----------------
+MODE=${CALEX_MODE:-}
+if [ "$AUTO" != 1 ]; then
+  whiptail --title "$TITLE" --msgbox "Bienvenido a Calex OS.\n\nSistema: Arch Linux\nArranque: $([ $UEFI = 1 ] && echo UEFI || echo BIOS)   Memoria: ${MEM} MB\n\nEste instalador copia el sistema que ya tienes en el USB: no necesita internet y tarda unos minutos." 14 72
+  MODE=$(menu "Tipo de instalación" "¿Cómo quieres instalar?" \
+    disk  "Borrar un disco COMPLETO y usarlo todo (lo más simple)" \
+    parts "Usar una PARTICIÓN existente (doble arranque / avanzado)") || exit 0
 fi
-[ -b "$DISK" ] || die "Disco no válido: $DISK"
-echo; lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$DISK"
-echo "${RED}${B}¡ATENCIÓN! Se BORRARÁ TODO el contenido de $DISK.${R}"
-if [ "${CALEX_AUTO:-}" = 1 ]; then [ "${CALEX_CONFIRM:-}" = BORRAR ] || die "Falta CALEX_CONFIRM=BORRAR"; else
-  read -rp "Escribe BORRAR para continuar: " C </dev/tty; [ "$C" = BORRAR ] || die "Cancelado. No se tocó el disco."; fi
+MODE=${MODE:-disk}
+REMOVABLE=0; DISK=""; ROOT=""; ESP=""
 
-step "Datos del sistema"
-HOSTN=$(ask "Nombre del equipo" "${CALEX_HOSTNAME:-calexos}")
-TZ=$(ask "Zona horaria (ej. Europe/Madrid, America/Mexico_City, America/Argentina/Buenos_Aires)" "${CALEX_TZ:-Europe/Madrid}")
-[ -e "/usr/share/zoneinfo/$TZ" ] || die "Zona horaria no válida: $TZ"
-KEYMAP=$(ask "Teclado de consola (es, us, la-latin1…)" "${CALEX_KEYMAP:-es}")
-if [ "${CALEX_AUTO:-}" = 1 ]; then PASS=${CALEX_PASS:?}; else
-  while :; do read -rsp "Contraseña para el usuario 'calex': " PASS </dev/tty; echo; read -rsp "Repítela: " P2 </dev/tty; echo; [ -n "$PASS" ] && [ "$PASS" = "$P2" ] && break; echo "No coinciden o está vacía."; done; fi
-
-p() { case "$DISK" in *[0-9]) echo "${DISK}p$1";; *) echo "${DISK}$1";; esac; }
-step "Particionando $DISK"
-pkill -f 'gpg-agent --homedir /mnt' 2>/dev/null; pkill -f 'dirmngr' 2>/dev/null; sleep 1
-umount -R /mnt 2>/dev/null || true
-wipefs -af "$DISK" >/dev/null; sgdisk --zap-all "$DISK" >/dev/null 2>&1 || true
-if [ $UEFI = 1 ]; then
-  sgdisk -n1:0:+512M -t1:EF00 -c1:ESP -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >/dev/null || die "sgdisk falló"
+if [ "$MODE" = disk ]; then
+  if [ "$AUTO" = 1 ]; then DISK=${CALEX_DISK:?}; else
+    mapfile -t items < <(list_disks); [ ${#items[@]} -gt 0 ] || die "No encontré discos donde instalar."
+    DISK=$(menu "Disco de destino" "Elige el disco. SE BORRARÁ TODO su contenido.\n(Los discos USB aparecen marcados [USB])" "${items[@]}") || exit 0
+  fi
+  [ -b "$DISK" ] || die "Disco no válido: $DISK"
+  [ "$(lsblk -dno TRAN "$DISK" 2>/dev/null)" = usb ] && REMOVABLE=1
+  if [ "$AUTO" = 1 ]; then [ "${CALEX_CONFIRM:-}" = BORRAR ] || die "Falta CALEX_CONFIRM=BORRAR"; else
+    INFO=$(lsblk -o NAME,SIZE,FSTYPE,LABEL "$DISK" | head -12)
+    C=$(whiptail --title "$TITLE" --inputbox "¡ATENCIÓN! Se BORRARÁ TODO en $DISK:\n\n$INFO\n\nEscribe BORRAR para continuar:" 22 72 3>&1 1>&2 2>&3) || exit 0
+    [ "$C" = BORRAR ] || die "Cancelado. No se tocó el disco."
+  fi
 else
-  sgdisk -n1:0:+2M -t1:EF02 -c1:bios -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >/dev/null || die "sgdisk falló"
+  if [ "$AUTO" = 1 ]; then ROOT=${CALEX_ROOT:?}; ESP=${CALEX_ESP:-}; else
+    mapfile -t items < <(list_parts); [ ${#items[@]} -gt 0 ] || die "No encontré particiones. Crea una con GParted/cfdisk o usa 'Borrar un disco completo'."
+    ROOT=$(menu "Partición del sistema" "Elige la partición donde se instalará Calex OS.\nSe FORMATEARÁ (ext4) y se perderá su contenido.\nNo elijas las de Windows ni las que tengan tus datos." "${items[@]}") || exit 0
+  fi
+  [ -b "$ROOT" ] || die "Partición no válida: $ROOT"
+  RSZ=$(lsblk -bndo SIZE "$ROOT"); [ "$RSZ" -ge 8000000000 ] || die "La partición es muy pequeña (mínimo 8 GB)."
+  DISK=/dev/$(lsblk -no PKNAME "$ROOT" | head -1)
+  [ "$(lsblk -dno TRAN "$DISK" 2>/dev/null)" = usb ] && REMOVABLE=1
+  if [ $UEFI = 1 ]; then
+    if [ -z "$ESP" ]; then
+      mapfile -t items < <(list_parts | awk 'NR%2==1{n=$0;next}{if ($0 ~ /vfat|fat32|FAT/) {print n; print $0}}')
+      [ ${#items[@]} -gt 0 ] || die "No encontré una partición EFI (FAT32). Usa 'Borrar un disco completo' o crea una de 512 MB tipo EFI."
+      ESP=$(menu "Partición EFI" "Elige la partición EFI (FAT32). NO se formatea: Calex OS solo añade su cargador (Windows sigue intacto)." "${items[@]}") || exit 0
+    fi
+    [ -b "$ESP" ] || die "Partición EFI no válida: $ESP"
+  fi
+  if [ "$AUTO" = 1 ]; then [ "${CALEX_CONFIRM:-}" = BORRAR ] || die "Falta CALEX_CONFIRM=BORRAR"; else
+    C=$(whiptail --title "$TITLE" --inputbox "Se FORMATEARÁ $ROOT (todo su contenido se perderá).\n$(lsblk -no NAME,SIZE,FSTYPE,LABEL "$ROOT" | head -3)\n\nEscribe BORRAR para continuar:" 14 72 3>&1 1>&2 2>&3) || exit 0
+    [ "$C" = BORRAR ] || die "Cancelado. No se tocó nada."
+  fi
 fi
-partprobe "$DISK"; udevadm settle; sleep 1
-ROOT=$(p 2); ESP=$(p 1)
-mkfs.ext4 -F -L CalexOS "$ROOT" >/dev/null || die "mkfs.ext4 falló"
-mount "$ROOT" /mnt || die "No se pudo montar"
-if [ $UEFI = 1 ]; then mkfs.fat -F32 -n ESP "$ESP" >/dev/null || die "mkfs.fat falló"; mkdir -p /mnt/boot/efi; mount "$ESP" /mnt/boot/efi; fi
 
-step "Instalando el sistema base (descarga; tarda unos minutos)"
-ok=0
-for t in 1 2 3; do
-  pacstrap -K /mnt base linux mkinitcpio linux-firmware-amd linux-firmware-amdgpu linux-firmware-radeon linux-firmware-intel linux-firmware-nvidia linux-firmware-realtek linux-firmware-atheros linux-firmware-broadcom linux-firmware-mediatek linux-firmware-cirrus linux-firmware-ti linux-firmware-other linux-firmware-whence intel-ucode amd-ucode grub efibootmgr networkmanager sudo nano git base-devel && { ok=1; break; }
-  echo "${RED}Falló la descarga (intento $t de 3). Reintentando…${R}"; sleep 5
-done
-[ $ok = 1 ] || die "pacstrap falló: revisa la conexión a internet y reintenta"
-genfstab -U /mnt >> /mnt/etc/fstab
+# ---------------- datos del sistema ----------------
+HOSTN=$(input "Nombre del equipo:" "calexos" "${CALEX_HOSTNAME:-calexos}") || exit 0
+TZ=$(input "Zona horaria (ej. America/Argentina/Buenos_Aires, America/Mexico_City, Europe/Madrid):" "America/Argentina/Buenos_Aires" "${CALEX_TZ:-America/Argentina/Buenos_Aires}") || exit 0
+[ -e "/usr/share/zoneinfo/$TZ" ] || die "Zona horaria no válida: $TZ"
+if [ "$AUTO" = 1 ]; then KEYMAP=${CALEX_KEYMAP:-es}; else
+  KEYMAP=$(menu "Teclado" "Distribución del teclado:" es "Español (España)" la-latin1 "Latinoamérica" us "Inglés (EE. UU.)") || exit 0
+fi
+if [ "$AUTO" = 1 ]; then PASS=${CALEX_PASS:?}; else
+  while :; do
+    PASS=$(whiptail --title "$TITLE" --passwordbox "Contraseña para el usuario 'calex':" 10 60 3>&1 1>&2 2>&3) || exit 0
+    P2=$(whiptail --title "$TITLE" --passwordbox "Repite la contraseña:" 10 60 3>&1 1>&2 2>&3) || exit 0
+    [ -n "$PASS" ] && [ "$PASS" = "$P2" ] && break
+    msg "Las contraseñas no coinciden o están vacías."
+  done
+fi
+RESUME="Destino: ${ROOT:-$DISK}$([ "$MODE" = parts ] && [ -n "$ESP" ] && echo " (EFI: $ESP)")\nModo: $([ "$MODE" = disk ] && echo 'disco completo' || echo 'partición')\nEquipo: $HOSTN   Zona: $TZ   Teclado: $KEYMAP\nUsuario: calex$([ $REMOVABLE = 1 ] && echo '\nDisco USB: el sistema será portátil (arranca en cualquier PC)')"
+yesno "Todo listo para instalar:\n\n$RESUME\n\n¿Empezar la instalación?" || exit 0
 
-step "Configurando"
-arch-chroot /mnt /bin/bash -e <<CHROOT || die "La configuración falló"
-ln -sf /usr/share/zoneinfo/$TZ /etc/localtime; hwclock --systohc || true
+# ---------------- particionado y formato ----------------
+say "==> Preparando el disco"
+log "particionando"
+umount -R /mnt 2>/dev/null || true
+if [ "$MODE" = disk ]; then
+  wipefs -af "$DISK" >/dev/null 2>&1; sgdisk --zap-all "$DISK" >/dev/null 2>&1 || true
+  if [ $UEFI = 1 ]; then
+    sgdisk -n1:0:+512M -t1:EF00 -c1:ESP -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >>"$LOG" 2>&1 || die "sgdisk falló"
+  else
+    sgdisk -n1:0:+2M -t1:EF02 -c1:bios -n2:0:0 -t2:8300 -c2:CalexOS "$DISK" >>"$LOG" 2>&1 || die "sgdisk falló"
+  fi
+  partprobe "$DISK" >>"$LOG" 2>&1; udevadm settle; sleep 1
+  ROOT=$(part_of "$DISK" 2); [ $UEFI = 1 ] && ESP=$(part_of "$DISK" 1)
+  [ $UEFI = 1 ] && { mkfs.fat -F32 -n ESP "$ESP" >>"$LOG" 2>&1 || die "mkfs.fat falló"; }
+fi
+mkfs.ext4 -F -L CalexOS "$ROOT" >>"$LOG" 2>&1 || die "mkfs.ext4 falló en $ROOT"
+mount "$ROOT" /mnt >>"$LOG" 2>&1 || die "No se pudo montar $ROOT"
+if [ $UEFI = 1 ]; then mkdir -p /mnt/boot/efi; mount "$ESP" /mnt/boot/efi >>"$LOG" 2>&1 || die "No se pudo montar la partición EFI $ESP"; fi
+
+# ---------------- copia del sistema ----------------
+say "==> Copiando Calex OS (sin descargas)"
+log "rsync"
+EXC=(--exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* --exclude=/tmp/* --exclude=/mnt/* --exclude=/var/cache/pacman/pkg/* --exclude=/etc/sudoers.d/10-calex-live --exclude=/etc/motd --exclude=/boot/efi/*)
+if [ "$AUTO" = 1 ]; then
+  rsync -aHAXx "${EXC[@]}" "$SRC"/ /mnt/ >>"$LOG" 2>&1 || die "La copia falló"
+else
+  { rsync -aHAXx --info=progress2 --no-inc-recursive "${EXC[@]}" "$SRC"/ /mnt/ 2>>"$LOG" || echo FAIL >"$LOG.fail"; } \
+    | stdbuf -oL tr '\r' '\n' | stdbuf -oL grep -oE '[0-9]+%' | stdbuf -oL tr -d '%' \
+    | whiptail --title "$TITLE" --gauge "Copiando Calex OS a $ROOT…\n(No apagues ni desconectes el equipo)" 8 72 0
+  [ -e "$LOG.fail" ] && { rm -f "$LOG.fail"; die "La copia falló (¿disco lleno o dañado?)"; }
+fi
+mkdir -p /mnt/proc /mnt/sys /mnt/dev /mnt/run /mnt/tmp /mnt/mnt /mnt/boot; chmod 1777 /mnt/tmp
+cp -f "$KERNEL" /mnt/boot/vmlinuz-linux || die "No se pudo copiar el kernel"
+
+# ---------------- configuración ----------------
+say "==> Configurando el sistema"
+log "config"
+genfstab -U /mnt > /mnt/etc/fstab 2>>"$LOG"
+echo "$HOSTN" > /mnt/etc/hostname
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$HOSTN" > /mnt/etc/hosts
+echo "KEYMAP=$KEYMAP" > /mnt/etc/vconsole.conf
+echo "LANG=es_ES.UTF-8" > /mnt/etc/locale.conf
+ln -sf "/usr/share/zoneinfo/$TZ" /mnt/etc/localtime
+rm -f /mnt/etc/mkinitcpio.conf.d/archiso.conf /mnt/etc/systemd/system/getty@tty1.service.d/live.conf
+cat > /mnt/etc/mkinitcpio.d/linux.preset <<'P'
+ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default')
+default_image="/boot/initramfs-linux.img"
+P
+if [ $REMOVABLE = 1 ]; then HOOKS='base udev microcode modconf kms keyboard keymap consolefont block filesystems fsck'
+else HOOKS='base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck'; fi
+sed -i "s/^HOOKS=.*/HOOKS=($HOOKS)/" /mnt/etc/mkinitcpio.conf
+printf '%s\n' "Calex OS" "Escribe 'calex' para abrir Calex." > /mnt/etc/motd
+arch-chroot /mnt /bin/bash -e >>"$LOG" 2>&1 <<CHROOT || die "La configuración falló (mira $LOG)"
 sed -i 's/^#\(es_ES.UTF-8\|en_US.UTF-8\)/\1/' /etc/locale.gen && locale-gen
-echo LANG=es_ES.UTF-8 > /etc/locale.conf
-echo KEYMAP=$KEYMAP > /etc/vconsole.conf
-echo $HOSTN > /etc/hostname
-useradd -m -G wheel,video,audio,input,render -s /bin/bash calex
+id calex >/dev/null 2>&1 || useradd -m -G wheel,video,audio,input,render,seat -s /bin/bash calex
+usermod -aG wheel,video,audio,input,render calex || true
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/00-wheel && chmod 440 /etc/sudoers.d/00-wheel
 passwd -l root
+systemctl enable seatd NetworkManager calex-pkgd || true
 CHROOT
-printf 'calex:%s\n' "$PASS" | arch-chroot /mnt chpasswd || die "No se pudo fijar la contraseña"
+printf 'calex:%s\n' "$PASS" | arch-chroot /mnt chpasswd >>"$LOG" 2>&1 || die "No se pudo fijar la contraseña"
+[ -d /mnt/home/calex ] && arch-chroot /mnt chown -R calex:calex /home/calex /opt/calex-os 2>>"$LOG"
 
-step "Instalando el escritorio Calex, Flatpak y AUR (descarga y compilación)"
-mkdir -p /mnt/opt/calex-os && cp -a /opt/calex-os/. /mnt/opt/calex-os/
-# Redes con proxy que re-firma TLS: CALEX_CA_BUNDLE=/ruta/ca.crt sudo -E calex-install
-if [ -n "${CALEX_CA_BUNDLE:-}" ] && [ -f "$CALEX_CA_BUNDLE" ]; then
-  mkdir -p /mnt/etc/ca-certificates/trust-source/anchors; cp "$CALEX_CA_BUNDLE" /mnt/etc/ca-certificates/trust-source/anchors/calex-extra.crt
-  arch-chroot /mnt update-ca-trust || true
-fi
-arch-chroot /mnt /bin/bash /opt/calex-os/boot/install-arch.sh || die "install-arch.sh falló"
+say "==> Creando el arranque (initramfs)"
+arch-chroot /mnt mkinitcpio -P >>"$LOG" 2>&1 || die "mkinitcpio falló (mira $LOG)"
 
-step "Instalando el cargador de arranque"
+# ---------------- cargador de arranque ----------------
+say "==> Instalando el cargador de arranque"
+log "grub"
 if [ $UEFI = 1 ]; then
-  arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CalexOS --removable || die "grub-install (UEFI) falló"
+  RM=""; { [ $REMOVABLE = 1 ] || [ "$MODE" = disk ]; } && RM="--removable"
+  arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CalexOS $RM >>"$LOG" 2>&1 || die "grub-install (UEFI) falló"
 else
-  arch-chroot /mnt grub-install --target=i386-pc "$DISK" || die "grub-install (BIOS) falló"
+  arch-chroot /mnt grub-install --target=i386-pc "$DISK" >>"$LOG" 2>&1 || die "grub-install (BIOS) falló en $DISK"
 fi
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Calex OS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/' /mnt/etc/default/grub
-arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg || die "grub-mkconfig falló"
-sync; umount -R /mnt
-echo; echo "${GRN}${B}✓ Calex OS instalado.${R} Quita el USB y reinicia. Usuario: calex (con la contraseña que elegiste)."
-[ "${CALEX_AUTO:-}" = 1 ] || { read -rp "Pulsa Intro para reiniciar" _ </dev/tty; reboot; }
+arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOG" 2>&1 || die "grub-mkconfig falló"
+cleanup
+log "OK"
+if [ "$AUTO" = 1 ]; then say "OK: Calex OS instalado en ${ROOT}"; exit 0; fi
+whiptail --title "$TITLE" --msgbox "¡Calex OS instalado!\n\nQuita el USB del instalador y reinicia.\nUsuario: calex (con la contraseña que elegiste).$([ $REMOVABLE = 1 ] && echo '\n\nComo está en un USB, arranca desde él con F12 (menú de arranque).')" 14 72
+whiptail --title "$TITLE" --yesno "¿Reiniciar ahora?" 8 40 && reboot
