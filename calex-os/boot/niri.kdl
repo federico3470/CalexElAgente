@@ -55,7 +55,7 @@ window-rule {
 
 binds {
     Mod+Return { spawn "foot"; }
-    Mod+Q { close-window; }
+    Mod+Shift+Q { close-window; }   // con Shift para no cerrar el escritorio Calex sin querer
     Mod+Space { focus-window-previous; }
     Mod+Shift+E { quit skip-confirmation=true; }
 }
