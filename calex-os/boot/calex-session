@@ -11,6 +11,8 @@ fi
 want=${CALEX_COMPOSITOR:-auto}
 if [ "$want" = auto ]; then
   if ls /dev/dri/renderD* >/dev/null 2>&1; then want=hyprland; else want=sway; fi
+  # Con el driver propietario de NVIDIA, Hyprland suele dejar la pantalla en negro: se usa sway (fiable) salvo que se pida Hyprland
+  [ -e /proc/driver/nvidia/version ] && want=sway
 fi
 if [ "$want" = hyprland ] && command -v Hyprland >/dev/null 2>&1; then
   export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland
