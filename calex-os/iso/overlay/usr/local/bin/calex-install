@@ -148,7 +148,15 @@ if [ "$MODE" = disk ]; then
 fi
 mkfs.ext4 -F -L CalexOS "$ROOT" >>"$LOG" 2>&1 || die "mkfs.ext4 falló en $ROOT"
 mount "$ROOT" /mnt >>"$LOG" 2>&1 || die "No se pudo montar $ROOT"
-if [ $UEFI = 1 ]; then mkdir -p /mnt/boot/efi; mount "$ESP" /mnt/boot/efi >>"$LOG" 2>&1 || die "No se pudo montar la partición EFI $ESP"; fi
+ESPFB=0
+if [ $UEFI = 1 ]; then
+  mkdir -p /mnt/boot/efi
+  if ! mount "$ESP" /mnt/boot/efi >>"$LOG" 2>&1; then
+    # Kernel sin soporte vfat (entornos de construcción): se prepara la carpeta EFI y se escribe en la partición con mtools
+    command -v mcopy >/dev/null || die "No se pudo montar la partición EFI $ESP"
+    ESPFB=1; log "ESP sin montar: se usa mtools"
+  fi
+fi
 
 # ---------------- copia del sistema ----------------
 say "==> Copiando Calex OS (sin descargas)"
@@ -220,11 +228,21 @@ log "grub"
 if [ "${CALEX_HYBRID:-0}" = 1 ]; then
   arch-chroot /mnt grub-install --target=i386-pc "$DISK" >>"$LOG" 2>&1 || die "grub-install (BIOS) falló"
 fi
-if [ $UEFI = 1 ]; then
+if [ $UEFI = 1 ] && [ $ESPFB = 1 ]; then
+  # Sin poder montar la partición EFI: se crea el cargador UEFI portátil (EFI/BOOT/BOOTX64.EFI) que busca el sistema por UUID
+  RUUID=$(blkid -s UUID -o value "$ROOT")
+  printf 'search --no-floppy --fs-uuid --set=root %s\nset prefix=($root)/boot/grub\nconfigfile $prefix/grub.cfg\n' "$RUUID" > /mnt/tmp/embedded.cfg
+  mkdir -p /mnt/boot/efi/EFI/BOOT
+  arch-chroot /mnt grub-mkimage -O x86_64-efi -o /boot/efi/EFI/BOOT/BOOTX64.EFI -c /tmp/embedded.cfg -p /boot/grub part_gpt part_msdos fat ext2 normal configfile search search_fs_uuid linux echo all_video gfxterm efi_gop efi_uga >>"$LOG" 2>&1 || die "grub-mkimage (UEFI) falló"
+elif [ $UEFI = 1 ]; then
   RM=""; { [ $REMOVABLE = 1 ] || [ "$MODE" = disk ]; } && RM="--removable"
   arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CalexOS $RM >>"$LOG" 2>&1 || die "grub-install (UEFI) falló"
 else
   arch-chroot /mnt grub-install --target=i386-pc "$DISK" >>"$LOG" 2>&1 || die "grub-install (BIOS) falló en $DISK"
+fi
+if [ $ESPFB = 1 ]; then
+  ESPU=$(blkid -s UUID -o value "$ESP"); echo "UUID=$ESPU /boot/efi vfat rw,relatime,umask=0077 0 2" >> /mnt/etc/fstab
+  ( cd /mnt/boot/efi && mcopy -spmQ -i "$ESP" ./* :: ) >>"$LOG" 2>&1 || die "No se pudo escribir la partición EFI con mtools"
 fi
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Calex OS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet"/' /mnt/etc/default/grub
 arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOG" 2>&1 || die "grub-mkconfig falló"
