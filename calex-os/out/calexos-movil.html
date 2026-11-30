@@ -1583,7 +1583,7 @@ apply();
    espacios de trabajo, pantalla de inicio/iconos de escritorio y barra de navegación en el móvil. Opciones de energía. */
 (()=>{
 const isMob=()=>innerWidth<=640;
-if(S.layout==null||!store.get('v5',false)){S.layout=innerWidth<=640?'dock':'panel';store.set('v5',true);store.set('settings',S)}   // v5: panel estilo Linux por defecto
+if(S.layout==null||!store.get('v5',false)){S.layout=Math.max(innerWidth,screen.width||0)<=640?'dock':'panel';store.set('v5',true);store.set('settings',S)}   // v5: panel estilo Linux por defecto
 if(S.deskIcons==null)S.deskIcons=false;
 if(!S.user)S.user='Usuario';
 const NWS=4;let curWS=0;
