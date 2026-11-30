@@ -177,8 +177,8 @@ ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default')
 default_image="/boot/initramfs-linux.img"
 P
-if [ $REMOVABLE = 1 ]; then HOOKS='base udev microcode modconf kms keyboard keymap consolefont block filesystems fsck'
-else HOOKS='base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck'; fi
+# Sin 'autodetect': el initramfs lleva TODOS los drivers de disco (SATA, NVMe, USB, virtio), así arranca aunque cambies de PC o de puerto.
+HOOKS='base udev microcode modconf kms keyboard keymap consolefont block filesystems fsck'
 sed -i "s/^HOOKS=.*/HOOKS=($HOOKS)/" /mnt/etc/mkinitcpio.conf
 printf '%s\n' "Calex OS" "Escribe 'calex' para abrir Calex." > /mnt/etc/motd
 arch-chroot /mnt /bin/bash -e >>"$LOG" 2>&1 <<CHROOT || die "La configuración falló (mira $LOG)"
