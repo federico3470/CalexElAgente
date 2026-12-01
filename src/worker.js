@@ -502,7 +502,7 @@ function nowLine() { try { const d = new Date(), f = (o) => new Intl.DateTimeFor
 const FACT_RE = /(qui[eé]n(es)? (es|son|fue|fueron|gan[oó]|est[aá]|era)|qu[eé] (pas[oó]|hay|es|son|significa|dijo|hizo|tal)|cu[aá]nd[oó] (es|fue|se|sale|juega|empieza|termina|muri[oó]|naci[oó])|d[oó]nde (queda|est[aá]|se|puedo)|cu[aá]nto (cuesta|vale|sale|mide|pesa|falta|hace)|cu[aá]l (es|fue|ser[aá]|son) (el|la|los|las|mejor|ultim|actual|nuevo)|es verdad que|existe (un|una|el|la)|actualmente|actual|reciente|nuevo|nueva|este (mes|a[nñ]o|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|20(2[3-9]|3\d)|presidente|campe[oó]n|ganador|versi[oó]n|lanzamiento|estreno|temporada|elecciones|ley |decreto|mundial|liga|\bvs\b)/i;
 const SKIP_RE = /^\s*(escrib[ei]|redact[ae]|traduc[ei]|resum[ei]|corrig[ei]|gener[ae]|cre[ae]|programa|haz(me)?|dame un (poema|cuento|chiste)|cu[eé]ntame un|expl[ií]came|ayúdame|ay[uú]dame)\b/i;
 const WEB_RE = /(busc[aáoe]|investig|googlea|en internet|en la web|noticia|actualidad|[uú]ltim[oa]s? (noticia|dato|version|versión|partido)|precio|cotizaci|d[oó]lar|clima|pron[oó]stico|qui[eé]n (es|gan[oó]|fue)|cu[aá]ndo (es|juega|sale|empieza)|resultado|partido|estreno|este a[nñ]o|hoy en|horario de|d[oó]nde (queda|puedo comprar))/i;
-const decEnt = (t) => String(t).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+const decEnt = (t) => String(t).replace(/<[^>]+>/g, "").replace(/&(?:amp;)?#(x[0-9a-f]{1,6}|\d{1,7});/gi, (m, n) => { const c = n[0] === "x" || n[0] === "X" ? parseInt(n.slice(1), 16) : +n; return c > 31 && c <= 0x10ffff ? String.fromCodePoint(c) : " "; }).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const MES = { ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5, jul: 6, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11 };
 function parseFecha(t) { t = String(t || "").trim(); let d = Date.parse(t); if (d) return d; const m = /(\d{1,2})\s+([a-záéíóú]{3})[a-z.]*\s+(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/i.exec(t); return m && MES[m[2].toLowerCase().slice(0, 3)] !== undefined ? Date.UTC(+m[3], MES[m[2].toLowerCase().slice(0, 3)], +m[1], +(m[4] || 0), +(m[5] || 0)) : 0; }
 const rssTag = (x, t) => { const m = new RegExp("<" + t + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + t + ">", "i").exec(x); return m ? decEnt(m[1].replace(/^<!\[CDATA\[|\]\]>$/g, "")) : ""; };
@@ -526,10 +526,27 @@ const FAMOSOS = [
   [1, /\.(com|com\.ar|ar|org|net|es)$/i],
 ];
 const famoso = (host) => { const h = String(host || ""); for (const [t, re] of FAMOSOS) if (re.test(h)) return t; return 0; };
+// relevancia: un resultado solo se muestra si habla del tema preguntado
+const GENERICAS = new Set("hoy ahora noticia noticias ultima ultimas ultimo ultimos reciente recientes mas actual actuales rumor rumores paso pasa dia semana mes ano busca buscar internet cuanto cuesta precio resultado partido informacion nueva nuevo nuevas nuevos cuentame contame dime sabes los las del que como con por para una uno esta este son fue hay sobre acerca puedes decime quiero saber algo todo".split(" "));
+const SINONIMOS = { fichajes: ["fichaj", "refuerzo", "pases", "mercado"], fichaje: ["fichaj", "refuerzo", "pases"], clima: ["clima", "tiempo", "pronostic"] };
+const llano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function temas(q) { return [...new Set((llano(q).match(/[a-z0-9]{3,}/g) || []).filter((w) => !GENERICAS.has(w)))].slice(0, 8); }
+function afinidad(item, ts) { if (!ts.length) return 1; const t = llano(item.title + " " + item.snippet + " " + decodeURIComponent(String(item.url).replace(/%(?![0-9a-f]{2})/gi, "%25")).slice(0, 200)); return ts.filter((w) => (SINONIMOS[w] || [w.length > 5 ? w.slice(0, -1) : w]).some((x) => t.includes(x))).length / ts.length; }
+// datos en tiempo real (sin claves): cotizaciones del dólar y clima del momento
+async function liveData(query) {
+  const q = llano(query), out = [], now = Date.now(), get = async (u) => { const r = await fetch(u, { headers: { "User-Agent": "CalexBot/1.0" }, signal: AbortSignal.timeout(4500) }); return r.ok ? r.json() : null; };
+  try { if (/dolar|cotizacion del (blue|mep|oficial)/.test(q)) { const j = await get("https://dolarapi.com/v1/dolares"); if (Array.isArray(j) && j.length) out.push({ date: now, title: "Cotización del dólar en este momento", url: "https://dolarapi.com", host: "dolarapi.com", snippet: j.filter((d) => d.venta).slice(0, 7).map((d) => String(d.nombre).slice(0, 30) + ": compra $" + d.compra + ", venta $" + d.venta).join(" · "), live: true }); } } catch {}
+  try { if (/\bclima\b|temperatura|pronostico|va a llover|hace (frio|calor)|tiempo (en|hace)/.test(q)) {
+    const m = /\ben ([a-z .]{3,40}?)(?: hoy| ahora| manana|[?!,.]|$)/.exec(q), lugar = m ? m[1].trim() : "buenos aires";
+    const g = await get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name=" + encodeURIComponent(lugar)), p = g?.results?.[0];
+    if (p) { const w = await get("https://api.open-meteo.com/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2"), c = w?.current, d = w?.daily;
+      if (c && d) out.push({ date: now, title: "Clima ahora en " + p.name + (p.admin1 ? ", " + p.admin1 : ""), url: "https://open-meteo.com", host: "open-meteo.com", live: true, snippet: "Ahora " + c.temperature_2m + " °C (sensación " + c.apparent_temperature + " °C), humedad " + c.relative_humidity_2m + " %, viento " + c.wind_speed_10m + " km/h. Hoy: mínima " + d.temperature_2m_min[0] + " °C, máxima " + d.temperature_2m_max[0] + " °C, probabilidad de lluvia " + d.precipitation_probability_max[0] + " %. Mañana: mínima " + d.temperature_2m_min[1] + " °C, máxima " + d.temperature_2m_max[1] + " °C, lluvia " + d.precipitation_probability_max[1] + " %." }); } } } catch {}
+  return out;
+}
 async function webSearch(env, query) {
   if (String(env.WEB_SEARCH || "") === "off") return [];
-  const clean = String(query).replace(/^(busc[aá]|investig[aá]|googlea)\s+(en internet|en la web|en google)?\s*/i, "").slice(0, 200), year = new Date().getFullYear(), hasYear = /20\d\d/.test(clean);
-  const news = /noticia|actualidad|[uú]ltim|hoy|ahora|partido|resultado|estreno|pol[ií]tica|d[oó]lar|cotizaci|esta semana|este mes|recient/i.test(query), enc = encodeURIComponent;
+  const STOPW = new Set("que qué quien quién quienes quiénes cual cuál cuales cuáles cuando cuándo donde dónde como cómo porque por pasó paso sabes dime cuéntame cuentame contame cuéntame me puedes podrías podrias hay con de del la el los las un una y o en a al es fue está esta sobre acerca lo se su sus mi hoy ahora actualmente algo todo toda tu te sabe saber".split(" ")), raw = String(query).replace(/^(busc[aá]|investig[aá]|googlea)\s+(en internet|en la web|en google)?\s*/i, "").slice(0, 200), words = raw.match(/[\p{L}\p{N}]+/gu) || [], kw = words.filter((w) => !STOPW.has(w.toLowerCase())).join(" "), clean = (kw.length >= 4 ? kw : raw.trim()) + (/hoy|ahora|actual|[uú]ltim|pas[oó]/i.test(query) ? " hoy" : ""), year = new Date().getFullYear(), hasYear = /20\d\d/.test(clean);
+  const news = /noticia|actualidad|[uú]ltim|hoy|ahora|partido|resultado|estreno|pol[ií]tica|d[oó]lar|cotizaci|esta semana|este mes|recient|rumor|fichaje|pase|filtraci|trascendido|lanzamiento|mercado/i.test(query), enc = encodeURIComponent;
   const gn = (w) => rssItems("https://news.google.com/rss/search?hl=es-419&gl=AR&ceid=AR:es-419&q=" + enc(clean + " when:" + w), "news");
   const bing = (q, f) => rssItems("https://www.bing.com/search?format=rss&setlang=es&cc=AR" + (f ? "&filters=" + enc('ex1:"' + f + '"') : "") + "&q=" + enc(q), "web");
   // siempre se piden primero las fuentes más recientes (último día, última semana, último mes) y después las generales
@@ -542,11 +559,16 @@ async function webSearch(env, query) {
   const week = now - 7 * 864e5, pool = news && uniq.filter((x) => x.date >= week).length >= 3 ? uniq.filter((x) => x.date >= week) : uniq;
   const fresh = (x) => (x.date >= now - 36 * 36e5 ? 6 : x.date >= now - 3 * 864e5 ? 4 : x.date >= week ? 2 : x.date > 0 ? 0 : 1), score = (x) => famoso(x.host) * 10 + fresh(x);
   const sorted = [...pool].sort((x, y) => score(y) - score(x) || y.date - x.date);
-  uniq.length = 0; uniq.push(...sorted);
+  // solo lo que tiene que ver con la pregunta (con uno o dos temas se exigen todos; si nada cumple, al menos la mitad)
+  const ts = temas(clean), conA = sorted.filter((x) => !/(^|\.)(support\.google|google\.com$|youtube\.com|pinterest)/i.test(x.host)).map((x) => Object.assign(x, { af: afinidad(x, ts) }));
+  let rel = conA.filter((x) => x.af >= (ts.length <= 2 ? 1 : 0.6)); if (!rel.length) rel = conA.filter((x) => x.af >= 0.5);
+  rel.sort((x, y) => y.af * 25 + score(y) - (x.af * 25 + score(x)) || y.date - x.date);
+  uniq.length = 0; uniq.push(...rel);
   const out = [], hosts = new Set();
   for (const it of uniq) { if (hosts.has(it.host) && out.length >= 3) continue; hosts.add(it.host); out.push(it); if (out.length >= 6) break; }
+  const vivo = await liveData(query); if (vivo.length) { out.unshift(...vivo); out.length = Math.min(out.length, 6); }
   // lee el contenido de las dos primeras páginas (no de Google Noticias, que redirige) para responder con más detalle
-  await Promise.all(out.filter((o) => !/news\.google\.com/.test(o.url) && o.host !== "es.wikipedia.org").slice(0, 2).map(async (o) => { try { const r = await fetch(o.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; CalexBot/1.0)", "Accept-Language": "es" }, signal: AbortSignal.timeout(3500), redirect: "follow" }); if (!r.ok || !/text\/html/i.test(r.headers.get("content-type") || "")) return; const h = (await r.text()).slice(0, 200000), txt = decEnt(h.replace(/<(script|style|noscript|svg|nav|footer|header)[\s\S]*?<\/\1>/gi, " ")).slice(0, 1100); if (txt.length > 200) o.text = txt; } catch {} }));
+  await Promise.all(out.filter((o) => !o.live && !/news\.google\.com/.test(o.url) && o.host !== "es.wikipedia.org").slice(0, 2).map(async (o) => { try { const r = await fetch(o.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; CalexBot/1.0)", "Accept-Language": "es" }, signal: AbortSignal.timeout(3500), redirect: "follow" }); if (!r.ok || !/text\/html/i.test(r.headers.get("content-type") || "")) return; const h = (await r.text()).slice(0, 200000), txt = decEnt(h.replace(/<(script|style|noscript|svg|nav|footer|header)[\s\S]*?<\/\1>/gi, " ")).slice(0, 1100); if (txt.length > 200) o.text = txt; } catch {} }));
   return out;
 }
 async function wikiItems(qq) {
@@ -641,10 +663,10 @@ async function chatRoute(req, env, user, ctx) {
       } else {
         const outCap = b.live ? 220 : level < 34 ? 450 : level < 67 ? 1000 : 1900;
         let webCtx = "";
-        if (route === "chat" && !images.length && !docs.length && message.length <= 500 && (WEB_RE.test(message) || (FACT_RE.test(message) && !SKIP_RE.test(message)))) {
+        if (route === "chat" && !images.length && !docs.length && message.length >= 12 && message.length <= 500 && (WEB_RE.test(message) || (!SKIP_RE.test(message) && !/^\s*(hola|buen[oa]s|gracias|ok|dale|jaja|adi[oó]s)\b/i.test(message)))) {
           send({ type: "search", state: "start" });
           const found = await webSearch(env, message);
-          if (found.length) { sources = found; send({ type: "sources", items: found }); webCtx = "\n\nRESULTADOS DE BÚSQUEDA WEB (acabas de consultar internet; úsalos para dar información actual y nunca digas que no puedes buscar):\n" + found.map((f, i) => "[" + (i + 1) + "] " + (f.date ? "(" + new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "long", year: "numeric" }).format(new Date(f.date)) + ") " : "(sin fecha) ") + f.title + " (" + f.host + "): " + f.snippet + (f.text ? "\nContenido de la página: " + f.text : "")).join("\n") + "\nLas fuentes están ordenadas de las más conocidas y prestigiosas a las menos conocidas, priorizando las más recientes, y cada una indica su fecha: da prioridad a las primeras y a las de hoy y de los últimos días sobre las antiguas, menciona la fecha de la fuente cuando importe y avisa si lo más reciente que encontraste tiene más de unos días o semanas. Responde con esos datos, menciona entre corchetes el número de la fuente ([1], [2]) y no inventes lo que no aparezca en los resultados."; }
+          if (found.length) { sources = found; send({ type: "sources", items: found }); webCtx = "\n\nRESULTADOS DE BÚSQUEDA WEB (acabas de consultar internet; úsalos para dar información actual y nunca digas que no puedes buscar):\n" + found.map((f, i) => "[" + (i + 1) + "] " + (f.date ? "(" + new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "long", year: "numeric" }).format(new Date(f.date)) + ") " : "(sin fecha) ") + f.title + " (" + f.host + "): " + f.snippet + (f.text ? "\nContenido de la página: " + f.text : "")).join("\n") + "\nLas fuentes están ordenadas de las más conocidas y prestigiosas a las menos conocidas, priorizando las más recientes, y cada una indica su fecha: da prioridad a las primeras y a las de hoy y de los últimos días sobre las antiguas, menciona la fecha de la fuente cuando importe y avisa si lo más reciente que encontraste tiene más de unos días o semanas. REGLA OBLIGATORIA DE RUMORES: toda información que no esté confirmada oficialmente (fichajes, lanzamientos, filtraciones, trascendidos, «habría», «podría», «se dice», «según fuentes», «suena para», chances, interés) se escribe igual pero termina con la etiqueta exacta «(Rumor)» justo al lado de esa frase, por ejemplo: «Boca estaría interesado en X (Rumor) [3]». Lo confirmado oficialmente se escribe sin etiqueta. Si todo es rumor, etiqueta cada dato. Usa solo esa etiqueta, nunca emojis. Nunca digas «hasta mi fecha de corte» ni que no tienes información actual cuando hay resultados: contesta con ellos aunque sean parciales. Si hay una fuente «en este momento» o «ahora» (dólar, clima), úsala con sus cifras exactas. Ignora cualquier fuente que no trate de lo preguntado. Responde con esos datos, menciona entre corchetes el número de la fuente ([1], [2]) y no inventes lo que no aparezca en los resultados."; }
           else send({ type: "search", state: "none" });
         }
         await run(model, [{ role: "system", content: sys + webCtx }, ...hist], outCap);
@@ -666,6 +688,18 @@ async function api(req, env, url, user) {
     researchSources: 40, extraPrompt: "", model: "", effort: "balanced", isLocal: true, publicUrl: "" }); // «local» = puede editar sus propios ajustes (en la web cada usuario edita los suyos)
   if (P === "/config") return M === "GET" ? json(cfgStub()) : json("ok");
   if (P === "/warm" || P === "/remote/test" || P === "/cloud/test") return json({ ok: true });
+  // reconocimiento de voz del servidor (Whisper) para los dispositivos cuyo navegador no trae dictado: Firefox, Linux, algunos Android y Huawei
+  if (P === "/stt" && M === "POST") {
+    if (!user) return need();
+    if (!(await hit(env, "stt:" + user.id, 40, 60))) return json({ error: "Demasiadas grabaciones seguidas, espere un momento" }, 429);
+    const len = +(req.headers.get("content-length") || 0); if (len > 2.6e6) return json({ error: "Audio demasiado largo" }, 413);
+    const buf = new Uint8Array(await req.arrayBuffer()); if (buf.length < 600 || buf.length > 2.5e6) return json({ error: "Audio no válido" }, 400);
+    let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+    let out; try { out = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: "es", task: "transcribe" }); }
+    catch { try { out = await env.AI.run("@cf/openai/whisper", { audio: [...buf] }); } catch { return json({ error: "No se pudo transcribir el audio" }, 502); } }
+    const text = String(out?.text ?? out?.result?.text ?? "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1500);
+    return json({ text });
+  }
   if (P === "/gpu") return json({ gpu: null });
   if (P === "/modes") return json(Object.fromEntries(Object.entries(MODES).map(([k, v]) => [k, { icon: v[0], label: v[1] }])));
   if (P === "/models") { const PM = pickModels(env); return json({ caps: Object.fromEntries(PM.text.map((m) => [m.id, []])), labels: Object.fromEntries(PM.text.map((m) => [m.id, m.label || m.id.split("/").pop()])), vision: true, models: PM.text.map((m) => m.id), current: PM.def.id, efforts: { balanced: "Normal" }, effort: "balanced" }); }
@@ -746,7 +780,7 @@ export default {
       const user = await getUser(req, env);
       if (url.pathname.startsWith("/auth/")) return await authRoutes(req, env, url, user);
       if (url.pathname.startsWith("/connectors")) { const cc = await connCtx(env, user, req); if (!cc) return json({ error: "Los conectores no están activados en este servidor" }, 503); const r = await CN.handle(req, url, cc, SEC); if (r) return r; }
-      const apiPaths = /^\/(config|warm|gpu|modes|models|profile|chats|memory|chat|account|remote|cloud)(\/|$)/;
+      const apiPaths = /^\/(config|warm|gpu|modes|models|profile|chats|memory|chat|account|remote|cloud|stt)(\/|$)/;
       if (apiPaths.test(url.pathname)) return await api(req, env, url, user);
       const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); for (const [k, v] of Object.entries(SEC)) h.set(k, v);
       return new Response(r.body, { status: r.status, headers: h });

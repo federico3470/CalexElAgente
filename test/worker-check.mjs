@@ -462,6 +462,12 @@ try {
     t("passkey: un desafío de registro no sirve en el login (y no se consume ahí)", await (async () => { await regOpts(U1); const row = db.prepare("SELECT k FROM pk_challenges WHERE kind='reg' LIMIT 1").get(); await post("/auth/passkey/login/verify", { cid: row.k, id: "abc", type: "public-key", response: {} }); return !!db.prepare("SELECT 1 x FROM pk_challenges WHERE k=?").get(row.k); })());
     t("passkey: borrar la cuenta borra sus llaves y desafíos", await (async () => { const U4 = await mk(); await register(U4, await mkAuth(-7)); await regOpts(U4); const before = db.prepare("SELECT COUNT(*) n FROM passkeys WHERE user_id=?").get(U4.id).n; await post("/account/delete", { confirm: "BORRAR" }, U4.ck); return before === 1 && db.prepare("SELECT COUNT(*) n FROM passkeys WHERE user_id=?").get(U4.id).n === 0 && db.prepare("SELECT COUNT(*) n FROM pk_challenges WHERE user_id=?").get(U4.id).n === 0; })());
   }
+  { db.exec("DELETE FROM hits"); const sck = await guest(); const rawAI = AI.run; AI.run = async (m, i) => (/whisper/.test(m) ? { text: "  hola   mundo " } : rawAI(m, i));
+    const mk = (n) => call("/stt", { method: "POST", body: new Uint8Array(n), headers: { "Content-Type": "audio/webm" } }, sck);
+    const ok = await mk(4000), tiny = await mk(100), noauth = await call("/stt", { method: "POST", body: new Uint8Array(4000) });
+    AI.run = rawAI;
+    t("stt: transcribe con Whisper y limpia el texto", ok.status === 200 && (await ok.json()).text === "hola mundo");
+    t("stt: rechaza audio vacío o diminuto y exige sesión", tiny.status === 400 && noauth.status === 401); }
 } catch (e) { t("excepción", false, e.stack); }
 console.log(`\n${pass} correctas, ${bad} fallidas.`); process.exit(bad ? 1 : 0);
 
