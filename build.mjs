@@ -41,14 +41,29 @@ rep("recorte para web", "</body>", `<script>
 </script></body>`);
 
 // --- marca pública: la interfaz del PC se llama Dot; las versiones públicas se llaman Nixel ---
-{ const mem = JSON.parse(fs.readFileSync(path.resolve(LOCAL, "..", "members-nixel.json"), "utf8")); const re = /\/\*MEMBERS\*\/[\s\S]*?\/\*\/MEMBERS\*\//; if (!re.test(h)) throw new Error("No encuentro la lista de integrantes"); h = h.replace(re, () => "/*MEMBERS*/const MEMBERS=" + JSON.stringify(mem) + ";/*/MEMBERS*/"); } // integrantes de la familia (solo en Nixel)
+{ const mem = []; /* sin lista de personas: la web pregunta el nombre o permite seguir anónimo */ const re = /\/\*MEMBERS\*\/[\s\S]*?\/\*\/MEMBERS\*\//; if (!re.test(h)) throw new Error("No encuentro la lista de integrantes"); h = h.replace(re, () => "/*MEMBERS*/const MEMBERS=" + JSON.stringify(mem) + ";/*/MEMBERS*/"); } // integrantes de la familia (solo en Nixel)
 h = h.replace(/\bDot\b/g, "Calex").replace(/\bDOT\b/g, "CALEX").replace(/__BUILD__/g, BUILD);
 fs.mkdirSync(path.join(HERE, "public"), { recursive: true });
 fs.writeFileSync(path.join(HERE, "public", "index.html"), h);
 fs.copyFileSync(path.resolve(LOCAL, "..", "connectors.js"), path.join(HERE, "src", "connectors.js")); // conectores: el mismo código que usa Dot
-for (const f of ["sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "fx.js", "funciones.js", "estilos.js", "estilos-data.js", "atelier.js", "ios.js", "material.js", "tvskins.js", "app.js", "archivos.js", "asistente-pc.js"]) if (fs.existsSync(path.join(LOCAL, f))) fs.copyFileSync(path.join(LOCAL, f), path.join(HERE, "public", f));
+for (const f of ["sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "fx.js", "funciones.js", "estilos.js", "estilos-data.js", "atelier.js", "ios.js", "material.js", "tvskins.js", "app.js", "archivos.js", "asistente-pc.js", "purezas.js", "completa.js"]) if (fs.existsSync(path.join(LOCAL, f))) fs.copyFileSync(path.join(LOCAL, f), path.join(HERE, "public", f));
 fs.writeFileSync(path.join(HERE, "public", "manifest.json"), fs.readFileSync(path.join(LOCAL, "manifest.json"), "utf8").replace(/\bDot\b/g, "Calex")); // la app instalada se llama Calex
 const L = (n) => fs.readFileSync(path.join(HERE, "legal", n + ".html"), "utf8");
 fs.writeFileSync(path.join(HERE, "src", "legal.js"), "// Generado por build.mjs desde legal/*.html. No editar a mano.\nexport const LEGAL = " + JSON.stringify({ terminos: L("terminos"), privacidad: L("privacidad") }) + ";\n");
 console.log("OK · public/index.html", (h.length / 1024).toFixed(0), "KB · src/legal.js");
 
+
+// --- actualizaciones desde el propio sitio (sin GitHub): public/descargas + version.json ---
+{
+  const crypto = await import("node:crypto");
+  const V = "3.2", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
+  const files = { app: ["Calex.apk", `Calex-${V}.apk`], auto: ["Calex-Auto.apk", `Calex-Auto-${V}.apk`], tv: [`Calex-${V}v-GTV.apk`, `Calex-${V}v-GTV.apk`], exe: ["Calex.exe", `Calex-${V}.exe`], deb: [`calex_${V}_all.deb`, `calex_${V}_all.deb`], arch: [`calex-${V}-1-any.pkg.tar.zst`, `calex-${V}-1-any.pkg.tar.zst`], tar: [`Calex-${V}-linux.tar.gz`, `Calex-${V}-linux.tar.gz`] };
+  if (Object.values(files).every(([a]) => fs.existsSync(path.join(DIST, a)))) {
+    fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+    const info = { version: V };
+    for (const [k, [a, b]] of Object.entries(files)) { fs.copyFileSync(path.join(DIST, a), path.join(OUT, b)); info[k] = b; }
+    info.exeSha256 = crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT, info.exe))).digest("hex");
+    fs.writeFileSync(path.join(OUT, "version.json"), JSON.stringify(info));
+    console.log("descargas", V);
+  } else if (!fs.existsSync(path.join(OUT, "version.json"))) console.warn("AVISO: faltan aplicaciones en apps/dist; no se publican descargas");
+}

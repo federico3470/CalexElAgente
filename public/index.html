@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mx3xsq40">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mx9gmocf">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -286,8 +286,8 @@ select option{background:var(--panel);color:var(--txt)}
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(46% 40% at 50% 54%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 72%),radial-gradient(30% 26% at 62% 30%,color-mix(in srgb,var(--fa) 16%,transparent),transparent 72%)}
 .empty .gav{box-shadow:0 18px 50px color-mix(in srgb,var(--acc) 45%,transparent),var(--spec)}
 /* guía con foco */
-#gd{position:fixed;inset:0;z-index:80}#gdk{position:absolute;inset:0}
-#gdh{position:absolute;border-radius:16px;box-shadow:0 0 0 100vmax rgba(5,8,16,.68),0 0 0 3px var(--acc),0 0 30px 4px color-mix(in srgb,var(--acc) 55%,transparent);transition:left .16s,top .16s,width .16s,height .16s;pointer-events:none}
+#gd{position:fixed;inset:0;z-index:10001;pointer-events:none}.gdf{position:absolute;pointer-events:auto;background:rgba(4,7,14,.55);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}body.tv .gdf{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,7,14,.8)}#gdb{pointer-events:auto}@keyframes gdpulse{50%{box-shadow:0 0 0 5px var(--acc),0 0 46px 14px color-mix(in srgb,var(--acc) 70%,transparent),inset 0 0 22px rgba(255,255,255,.22)}}@media (prefers-reduced-motion:reduce){#gdh{animation:none!important}}#gdk{position:absolute;inset:0}
+#gdh{position:absolute;border-radius:16px;box-shadow:0 0 0 3px var(--acc),0 0 30px 6px color-mix(in srgb,var(--acc) 60%,transparent),inset 0 0 14px rgba(255,255,255,.14);animation:gdpulse 1.5s ease-in-out infinite;transition:left .16s,top .16s,width .16s,height .16s;pointer-events:none}
 #gdb{position:absolute;width:min(340px,92vw);padding:16px 18px;border-radius:22px;background:var(--panel);border:1px solid var(--glb);box-shadow:var(--sh);color:var(--txt);transition:left .16s,top .16s}
 #gdb b{display:block;font-size:16px;margin-bottom:4px}#gdb p{margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--mut)}
 .stepcard{max-width:min(560px,100%)}.stepcard b{display:block;font-size:16px;margin-bottom:4px}.stepcard .why{margin:0 0 8px;color:var(--mut);font-size:13.5px}.stepcard ol{margin:6px 0 10px;padding-left:22px}.stepcard li{margin:4px 0;line-height:1.45}
@@ -848,10 +848,11 @@ const fmt=ms=>(ms/1000).toFixed(1)+' s';
 
 /* ---------- asistente de bienvenida / editar perfil ---------- */
 const ob={step:0,d:null,mood:'normal',tones:{},host:{},legalVersion:'',note:'',detected:''};
-/*MEMBERS*/const MEMBERS=[{"id":"lorenzo","name":"Lorenzo","title":"Hermano mayor"},{"id":"benja","name":"Benja","title":"Hermano del medio"},{"id":"fede","name":"Fede","title":"Creador y programador"},{"id":"jose","name":"José","title":"Padre"},{"id":"nora","name":"Nora","title":"Madre"},{"id":"perro","name":"El perro","title":"Guardián del hogar","icon":"🐕"},{"id":"invitado","name":"Invitado","title":"Visita de la casa","icon":"👋"}];/*/MEMBERS*/
+/*MEMBERS*/const MEMBERS=[];/*/MEMBERS*/
 const ONE=MEMBERS.length===1; // un solo integrante (Calex en el PC): no se pregunta el nombre
+const LIBRE=!MEMBERS.length; // sin lista de personas: cada uno escribe su nombre o sigue anónimo
 const seq=()=>['welcome','legal',...(ONE?[]:['name']),'tone','avatar','theme','done'];
-function paintMembers(){const el=$('mbl');if(!el)return;el.innerHTML='<div class="mbs">'+MEMBERS.map(m=>`<div class="mb ${P&&P.name===m.name?'on':''}"><span class="mba">${esc(m.icon||m.name[0])}</span><b>${esc(m.name)}</b><small>${esc(m.title)}</small></div>`).join('')+'</div>'}
+function paintMembers(){const el=$('mbl');if(!el)return;if(LIBRE){const h=el.previousElementSibling;if(h&&h.tagName==='H4')h.remove();el.remove();return}el.innerHTML='<div class="mbs">'+MEMBERS.map(m=>`<div class="mb ${P&&P.name===m.name?'on':''}"><span class="mba">${esc(m.icon||m.name[0])}</span><b>${esc(m.name)}</b><small>${esc(m.title)}</small></div>`).join('')+'</div>'}
 const themeHTML=()=>'<div class="thg">'+THEMES.map(t=>`<button type="button" class="th ${curTheme===t.id?'on':''}" data-th="${t.id}" title="${t.n}" aria-label="${t.n}" style="background:${t.bgimg||t.bg}"><b style="background:${t.panel};box-shadow:0 0 0 1px ${t.line}"></b><i style="background:${t.acc}"></i></button>`).join('')+'</div>';
 const bindThemes=root=>root.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th,true);root.querySelectorAll('.th').forEach(x=>x.classList.toggle('on',x===b))});
 const TONEDESC={friendly:'Cercano y cálido',formal:'Profesional y respetuoso',funny:'Con humor y bromas ligeras',direct:'Solo lo esencial, sin rodeos',custom:'Lo describes tú'};
@@ -883,8 +884,8 @@ function drawOb(){const d=ob.d,A=d.avatar,S=seq(),s=ob.step,st=S[s],c=$('obc'),i
     <p><a href="/legal/terminos" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/legal/privacidad" target="_blank" rel="noopener">Política de privacidad</a></p></div>
     <label class="ck"><input type="checkbox" id="obterms" ${legalOK()?'checked':''}> He leído y acepto los Términos y la Política de privacidad.</label>
     <label class="ck"><input type="checkbox" id="obage13" ${d.consent&&d.consent.over13?'checked':''}> Confirmo que tengo 13 años o más, o que cuento con la autorización de mi padre, madre o tutor.</label><div class="lge" id="oberr" role="alert"></div>`;
-  if(st==='name'&&!ONE)h+=`<h2>¿Quién eres?</h2><p>Elige tu nombre entre los integrantes.</p><div class="mbs">${MEMBERS.map(m=>`<button type="button" class="mb ${d.member===m.id?'on':''}" data-mb="${m.id}"><span class="mba">${esc(m.icon||m.name[0])}</span><b>${esc(m.name)}</b><small>${esc(m.title)}</small></button>`).join('')}</div><div class="lge" id="oberr" role="alert"></div>`;
-  if(st==='name'&&ONE)h+=`<h2>¿Cómo te llamas?</h2><p>Así te saludará Calex cada vez que empieces una charla.</p><input type="text" id="obn1" maxlength="30" placeholder="Tu nombre" value="${esc(d.name)}" ${d.anonymous?'disabled':''}><div class="cards" style="grid-template-columns:1fr;margin-top:14px"><div class="card ${d.anonymous?'on':''}" id="obanon" role="button" tabindex="0"><b>Prefiero ser anónimo</b><small>Calex no te pedirá tu nombre y se adaptará según cómo le hables.</small></div></div>`;
+  if(st==='name'&&!ONE&&!LIBRE)h+=`<h2>¿Quién eres?</h2><p>Elige tu nombre entre los integrantes.</p><div class="mbs">${MEMBERS.map(m=>`<button type="button" class="mb ${d.member===m.id?'on':''}" data-mb="${m.id}"><span class="mba">${esc(m.icon||m.name[0])}</span><b>${esc(m.name)}</b><small>${esc(m.title)}</small></button>`).join('')}</div><div class="lge" id="oberr" role="alert"></div>`;
+  if(st==='name'&&(ONE||LIBRE))h+=`<h2>¿Cómo te llamas?</h2><p>Así te saludará Calex cada vez que empieces una charla.</p><input type="text" id="obn1" maxlength="30" placeholder="Tu nombre" value="${esc(d.name)}" aria-label="Tu nombre"><div class="cards" style="grid-template-columns:1fr;margin-top:14px"><div class="card ${d.anonymous?'on':''}" id="obanon" role="button" tabindex="0"><b>Prefiero ser anónimo</b><small>Calex no te pedirá tu nombre y se adaptará según cómo le hables.</small></div></div>`;
   if(st==='device'){const g=guessOS(d.device.brand||'');h+=`<h2>¿Qué dispositivo usas?</h2><p>Calex adapta los comandos y los pasos a tu sistema operativo.</p>
     <div class="chips">${OSL.map(o=>`<button type="button" class="ch ${d.device.os===o?'on':''}" data-os="${o}">${o}</button>`).join('')}</div>
     ${ob.detected?`<p><small>Detectado automáticamente en este equipo: <b>${ob.detected}</b></small></p>`:''}
@@ -912,7 +913,7 @@ function drawOb(){const d=ob.d,A=d.avatar,S=seq(),s=ob.step,st=S[s],c=$('obc'),i
   c.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>{d.device.os=b.dataset.os;drawOb()});
   const r=$('obr');if(r)r.onclick=()=>{const p=a=>a[Math.random()*a.length|0];const kd=p(AVK);Object.assign(A,{kind:kd,gender:PEOPLE[kd].g,color:p(COLORS),acc:Math.random()*5|0,skin:Math.random()<.5?p(SKINS):null});if(!A.skin)delete A.skin;drawOb()};
   c.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>{const m=MEMBERS.find(x=>x.id===b.dataset.mb);if(!m)return;d.member=m.id;d.name=m.name;d.title=m.title;d.anonymous=false;drawOb()});
-  const n1=$('obn1');if(n1){n1.oninput=()=>d.name=n1.value;n1.onkeydown=e=>{if(e.key==='Enter')$('obx').click()};n1.focus()}
+  const n1=$('obn1');if(n1){n1.oninput=()=>{d.name=n1.value;if(n1.value&&d.anonymous){d.anonymous=false;const x=$('obanon');if(x)x.classList.remove('on')}};n1.onkeydown=e=>{if(e.key==='Enter')$('obx').click()};n1.focus()}
   const ct=$('obct');if(ct)ct.oninput=()=>d.customTone=ct.value;
   const an=$('obanon');if(an){const tg=()=>{d.anonymous=!d.anonymous;if(d.anonymous){d.name=''}drawOb()};an.onclick=tg;an.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}}
   const bd=$('obbrand');if(bd)bd.oninput=()=>{d.device.brand=bd.value;const g=guessOS(bd.value);if(g)d.device.os=g.os;$('obsug').innerHTML=g?`${esc(bd.value)} → <b>${g.os}</b>${g.note?`<br><small>${g.note}</small>`:''}`:'';
@@ -923,17 +924,17 @@ function drawOb(){const d=ob.d,A=d.avatar,S=seq(),s=ob.step,st=S[s],c=$('obc'),i
     if(st==='legal'){if(!$('obterms').checked){$('oberr').textContent='Marca la casilla para aceptar y continuar.';return}
       if(!$('obage13').checked){$('oberr').textContent='Confirma que tienes 13 años o más, o la autorización de un tutor.';return}
       d.consent={terms:ob.legalVersion,over13:true}}
-    if(st==='name'&&!ONE&&!d.member){$('oberr').textContent='Elige quién eres para continuar.';return}if(st==='name'&&ONE&&!d.anonymous&&!d.name.trim()){bad('obn1');return}
+    if(st==='name'&&!ONE&&!LIBRE&&!d.member){$('oberr').textContent='Elige quién eres para continuar.';return}if(st==='name'&&(ONE||LIBRE)&&!d.anonymous&&!d.name.trim()){bad('obn1','Escribe tu nombre o elige ser anónimo.');return}if(st==='name'&&LIBRE){d.member='';d.title=''}
     if(st==='device'&&!d.device.os){$('oberr').textContent='Elige tu sistema operativo o escribe tu marca o modelo.';return}
     if(st==='safety'){try{await fetch('/config',{method:'POST',body:JSON.stringify({safety:d.safe})});SAFEDONE=true}catch{}}
     if(st==='tone'&&d.tone==='custom'&&!d.customTone.trim()){bad('obct');return}
-    if(s<S.length-1){go(1);return}
+    if(s<S.length-1&&!(ob.soloNombre&&st==='name')){go(1);return}ob.soloNombre=false;
     const body={...d};delete body.safe;const rs=await fetch('/profile',{method:'POST',body:JSON.stringify(body)});const j=await rs.json();
     if(!rs.ok){alert(j.error||'No se pudo guardar el perfil (solo se puede desde el PC).');return}
     P=j.profile;$('ob').classList.remove('on');if(log.querySelector('.empty'))empty();else paintAv();setMood('funny',2500)}}
 $('hav').onclick=()=>openOb(ONE?'avatar':'name');
 let SAFEDONE=true;
-function nextMissing(){if(!P)return 'welcome';if(!P.anonymous&&!P.name)return 'name';if(!P.consent||P.consent.terms!==ob.legalVersion)return 'legal';return null}
+function nextMissing(){if(!P)return 'welcome';if(LIBRE&&P.member){ob.soloNombre=true;return 'name'}if(!P.anonymous&&!P.name)return 'name';if(!P.consent||P.consent.terms!==ob.legalVersion)return 'legal';return null}
 async function init(){try{if(!sessionStorage.getItem('dot-s')){localStorage.removeItem('dot-guest');sessionStorage.setItem('dot-s','1')}}catch{} // "invitado" dura una visita: el inicio de sesión sale al abrir Calex
   try{await loadAuth()}catch{}
   const err=new URLSearchParams(location.search).get('auth_error');if(err)history.replaceState(null,'','/');
@@ -1197,14 +1198,25 @@ addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='k')
 
 /* ---------- guía paso a paso con foco: oscurece todo menos lo que explica, con flecha y texto (y voz si se quiere) ---------- */
 const openCfg=async()=>{if(!$('ov').classList.contains('on')){await openSet()}};
+const gdSide=async()=>{if(window.tvShow&&document.body.classList.contains('tvhome'))window.tvShow('chat');const s=$('side');if(s&&s.classList.contains('hide'))s.classList.remove('hide')};
+const gdChat=async()=>{if(window.tvShow&&document.body.classList.contains('tvhome'))window.tvShow('chat');if(window.closeFunciones)closeFunciones();const s=$('side');if(s&&innerWidth<760)s.classList.add('hide')};
 const TOURS={
-  start:{t:'Primeros pasos',s:[
-    {sel:'#q',title:'Escriba aquí',text:'Escriba su pregunta o petición y pulse Enter. Con Shift+Enter baja de línea.'},
-    {sel:'#att',title:'Adjuntar archivos',text:'Con este botón adjunta imágenes, PDF o archivos de texto para que Calex los lea.'},
-    {sel:'#mic',title:'Dictado por voz',text:'Dicte en lugar de escribir. El navegador le pedirá permiso para usar el micrófono.'},
-    {sel:'#liv',title:'Modo Live',text:'Conversación por voz con cámara. Calex responde hablando y se calla si usted lo interrumpe.'},
-    {sel:'#sd',title:'Modos',text:'Cambie el papel de Calex: Traductor, Profe, Programador, Agente, Técnico y más.'},
-    {sel:'#bs',title:'Configuración',text:'Aquí cambia el aspecto, su perfil, sus datos y la cuenta.'}]},
+  start:{t:'Recorrido completo',s:[
+    {sel:'#q',before:gdChat,title:'Escriba aquí',text:'Toque el cuadro iluminado y escriba su pregunta o pedido.'},
+    {sel:'#att',title:'Adjuntar archivos',text:'Con este botón adjunta imágenes, PDF o documentos para que Calex los lea.'},
+    {sel:'#mic',title:'Hablar en vez de escribir',text:'Toque el micrófono y dicte. Si el equipo pide permiso, acéptelo.'},
+    {sel:'#liv',title:'Conversación por voz',text:'Aquí conversa hablando y Calex le responde en voz alta.'},
+    {sel:'#bfn',before:gdSide,title:'Funciones',text:'Tareas listas para usar, guías y actualizaciones.'},
+    {sel:'#bcn',before:gdSide,title:'Conectores',text:'Aquí une Calex con sus otros servicios.'},
+    {sel:'#bs',before:gdSide,title:'Configuración',text:'Aspecto, perfil, datos y cuenta.'}]},
+  voz:{t:'Hablar con Calex',s:[
+    {sel:'#mic',before:gdChat,title:'Micrófono',text:'Toque el micrófono iluminado y hable con normalidad. Vuelva a tocarlo para terminar.'},
+    {sel:'#liv',title:'Conversación',text:'Para charlar sin tocar nada, use este botón.'}]},
+  conectar:{t:'Conectar un servicio',s:[
+    {sel:'#bcn',before:gdSide,title:'Abra Conectores',text:'Toque el botón iluminado y elija el servicio que quiere unir.'}]},
+  actualizar:{t:'Actualizar la aplicación',s:[
+    {sel:'#bfn',before:async()=>{if(window.closeFunciones)closeFunciones();await gdSide()},title:'Abra Funciones',text:'Toque el botón iluminado.'},
+    {sel:'.cxf-up',before:async()=>{openFunciones();await gdSleep(250)},title:'Actualizar',text:'Toque esta tarjeta. Si hay una versión nueva, se descarga y su equipo le pide confirmar.'}]},
   docs:{t:'Leer un PDF o una imagen',s:[
     {sel:'#att',title:'1. Adjunte el archivo',text:'Pulse el clip y elija un PDF, una imagen o un archivo de texto. También puede arrastrarlo a la ventana.'},
     {sel:'#q',title:'2. Haga su pregunta',text:'Escriba qué necesita: resumen, un dato concreto o resolver ejercicios. Si no escribe nada, Calex hará un resumen.'}]},
@@ -1222,13 +1234,14 @@ const TOURS={
     {sel:'#dld',title:'Borrar',text:'Elimina su perfil, conversaciones y cuenta. No se puede deshacer.'}]},
 };
 let GD=null;const gdSleep=ms=>new Promise(r=>setTimeout(r,ms)),gdVisible=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
-function closeTour(){if(!GD)return;const g=GD;GD=null;try{speechSynthesis.cancel()}catch{}$('gd')&&$('gd').remove();removeEventListener('keydown',gdKey,true);removeEventListener('resize',gdPlace);if(g.openedSettings)$('ov').classList.remove('on')}
+function closeTour(){if(!GD)return;const g=GD;GD=null;clearInterval(g.track);removeEventListener('click',gdClick,true);try{speechSynthesis.cancel()}catch{}$('gd')&&$('gd').remove();removeEventListener('keydown',gdKey,true);removeEventListener('resize',gdPlace);if(g.openedSettings)$('ov').classList.remove('on')}
 function gdKey(e){if(!GD)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeTour()}else if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();e.stopPropagation();gdGo(1)}else if(e.key==='ArrowLeft'){e.preventDefault();e.stopPropagation();gdGo(-1)}}
-async function startTour(id){const T=TOURS[id];if(!T)return;closeTour();$('gdm').classList.remove('on');
+function gdClick(e){const g=GD;if(!g||!g.el||!g.el.contains(e.target))return;const i=g.i;setTimeout(()=>{if(GD===g&&g.i===i)gdGo(1)},g.el.id==='q'?2500:550)}
+async function startTour(id){const T=TOURS[id];if(!T)return;closeTour();const gm=$('gdm');if(gm)gm.classList.remove('on');
   const wasOpen=$('ov').classList.contains('on');GD={id,i:-1,steps:T.s,voice:false,openedSettings:!wasOpen&&T.s.some(s=>s.before)};
-  const r=document.createElement('div');r.id='gd';r.innerHTML='<div id="gdk"></div><div id="gdh"></div><div id="gdb" role="dialog" aria-live="polite" aria-label="Guía paso a paso"><i id="gda" class="up"></i><b id="gdt"></b><p id="gdx"></p><div class="gdn"><small id="gdc"></small><label class="gdv"><input type="checkbox" id="gdvv"> Voz</label><button type="button" id="gdp">Atrás</button><button type="button" class="pri" id="gdnx">Siguiente</button><button type="button" id="gdq">Salir</button></div></div>';
+  const r=document.createElement('div');r.id='gd';r.innerHTML='<div class="gdf"></div><div class="gdf"></div><div class="gdf"></div><div class="gdf"></div><div id="gdh"></div><div id="gdb" role="dialog" aria-live="polite" aria-label="Guía paso a paso"><i id="gda" class="up"></i><b id="gdt"></b><p id="gdx"></p><div class="gdn"><small id="gdc"></small><label class="gdv"><input type="checkbox" id="gdvv"> Voz</label><button type="button" id="gdp">Atrás</button><button type="button" class="pri" id="gdnx">Siguiente</button><button type="button" id="gdq">Salir</button></div></div>';
   document.body.append(r);$('gdq').onclick=closeTour;$('gdnx').onclick=()=>gdGo(1);$('gdp').onclick=()=>gdGo(-1);$('gdvv').onchange=e=>{GD&&(GD.voice=e.target.checked);if(!e.target.checked)speechSynthesis.cancel();else gdSpeak()};
-  addEventListener('keydown',gdKey,true);addEventListener('resize',gdPlace);const ok=await gdGo(1);if(!ok&&GD){closeTour();note('t','Esta guía no está disponible en esta versión o pantalla.')}}
+  addEventListener('keydown',gdKey,true);addEventListener('resize',gdPlace);addEventListener('click',gdClick,true);GD.track=setInterval(()=>{if(!GD||!GD.el)return;const r=GD.el.getBoundingClientRect(),k=[r.left,r.top,r.width,r.height,innerWidth,innerHeight].map(Math.round).join();if(k!==GD.key){GD.key=k;gdPlace()}},120);const ok=await gdGo(1);if(!ok&&GD){closeTour();note('t','Esta guía no está disponible en esta versión o pantalla.')}}
 async function gdGo(dir){if(!GD)return false;let i=GD.i;const g=GD;
   for(;;){i+=dir;if(i<0)return GD===g&&GD.i>=0;if(i>=g.steps.length){if(g.i>=0){closeTour();return true}return false}
     const st=g.steps[i];if(st.before){await st.before();await gdSleep(380)}if(GD!==g)return false;const el=document.querySelector(st.sel);if(gdVisible(el)){g.i=i;g.el=el;el.scrollIntoView({block:'center',inline:'center'});gdShow();return true}}}
@@ -1237,6 +1250,8 @@ function gdShow(){const g=GD;if(!g)return;const st=g.steps[g.i],n=g.steps.length
 function gdSpeak(){if(!GD||!GD.voice)return;try{speechSynthesis.cancel();const st=GD.steps[GD.i],u=new SpeechSynthesisUtterance(st.title+'. '+st.text);u.lang='es-ES';u.rate=1.05;speechSynthesis.speak(u)}catch{}}
 function gdPlace(){const g=GD;if(!g||!g.el)return;const r=g.el.getBoundingClientRect(),p=7,h=$('gdh'),b=$('gdb'),a=$('gda');
   Object.assign(h.style,{left:(r.left-p)+'px',top:(r.top-p)+'px',width:(r.width+p*2)+'px',height:(r.height+p*2)+'px'});
+  const W=innerWidth,H=innerHeight,x1=Math.max(0,r.left-p),y1=Math.max(0,r.top-p),x2=Math.min(W,r.right+p),y2=Math.min(H,r.bottom+p),f=$('gd').getElementsByClassName('gdf');
+  [[0,0,W,y1],[0,y2,W,H-y2],[0,y1,x1,y2-y1],[x2,y1,W-x2,y2-y1]].forEach((q,i)=>Object.assign(f[i].style,{left:q[0]+'px',top:q[1]+'px',width:Math.max(0,q[2])+'px',height:Math.max(0,q[3])+'px'}));
   const bw=b.offsetWidth,bh=b.offsetHeight;let top=r.bottom+p+16,up=true;if(top+bh>innerHeight-10){top=r.top-p-16-bh;up=false}if(top<10){top=Math.max(10,Math.min(innerHeight-bh-10,r.top+r.height/2-bh/2));}
   const left=Math.max(10,Math.min(innerWidth-bw-10,r.left+r.width/2-bw/2));b.style.left=left+'px';b.style.top=top+'px';
   a.className=up?'up':'dn';a.style.left=Math.max(14,Math.min(bw-28,r.left+r.width/2-left-7))+'px'}
@@ -1467,7 +1482,7 @@ function tip(t){const e=document.createElement('div');e.className='tip';e.textCo
 function trot(m){const d=document.createElement('div');d.className='dog';d.textContent='Guau';document.body.append(d);setTimeout(()=>d.remove(),5200);if(m)tip(m)}
 (()=>{let n=0,t0=0;const nm=document.querySelector('header .name');if(nm)nm.addEventListener('click',()=>{const now=Date.now();if(now-t0>4000)n=0;t0=now;if(++n>=7){n=0;trot('Guau. El guardián del hogar hizo su ronda.')}});
  const K=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];let ki=0;addEventListener('keydown',e=>{ki=(e.key===K[ki]||e.key.toLowerCase()===K[ki])?ki+1:(e.key===K[0]?1:0);if(ki===K.length){ki=0;const on=document.body.classList.toggle('maquina');tip(on?'Modo máquina de escribir':'Vuelves a la letra de siempre')}});
- let c=0,ct=0;const cr=$('credit');if(cr)cr.addEventListener('click',()=>{const now=Date.now();if(now-ct>3000)c=0;ct=now;if(++c>=3){c=0;tip('Programado por Fede. Probado por la familia. Vigilado por el perro.')}});
+ let c=0,ct=0;const cr=$('credit');if(cr)cr.addEventListener('click',()=>{const now=Date.now();if(now-ct>3000)c=0;ct=now;if(++c>=3){c=0;tip('Programado por Fede. Hecho en casa.')}});
  try{console.log('%cCALEX','font:600 22px Georgia;letter-spacing:.2em','hecho en casa por Fede')}catch{}})();
 
 /* ---------- modo secreto: Configuración → «Código» → 8800 (también se puede teclear 8800 con el teclado con Configuración abierta) ---------- */
@@ -1498,8 +1513,8 @@ function rain(list,n=26){const box=document.createElement('div');box.className='
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function eggReply(t){const s=plain(t);
   if(/^(guau|woof|\/perro)$/.test(s))return{say:'Guau. El guardián del hogar está de ronda.',fx:()=>trot()};
-  if(s==='/familia'||s==='/integrantes')return{say:MEMBERS.map(m=>m.name+' — '+m.title).join('\n')};
-  if(/^(quien te (hizo|creo|programo)|\/fede)\??$/.test(s))return{say:'Lo programó Fede. Lo probó la familia. Lo vigila el perro.'};
+  if(MEMBERS.length&&(s==='/familia'||s==='/integrantes'))return{say:MEMBERS.map(m=>m.name+' — '+m.title).join('\n')};
+  if(/^(quien te (hizo|creo|programo)|\/fede)\??$/.test(s))return{say:'Lo programó Fede, en casa.'};
   if(s==='/asado')return{say:'Asado en marcha: chorizo, morcilla y vacío. Sal gruesa y paciencia: el fuego se cuida, no se apura.',fx:()=>rain(['●','◆','▲','✦'])};
   if(s==='/mate'||s==='mate')return{say:'Cebando… el primero siempre sale amargo. Se comparte y no se revuelve la bombilla.',fx:()=>rain(['●','◆'],18)};
   if(s==='/gol'||s==='gol')return{say:'¡Goooool de Argentina! Dale campeón, dale campeón.',fx:()=>rain(['●','◆','★'])};
@@ -1508,9 +1523,9 @@ function eggReply(t){const s=plain(t);
   if(s==='/dado')return{say:'Salió el '+(1+Math.floor(Math.random()*6))+'.'};
   if(s==='/moneda')return{say:Math.random()<.5?'Cara.':'Ceca.'};
   if(s==='/truco')return{say:'Truco. … Quiero retruco. … Quiero vale cuatro. Cuidado: acá juega el perro.',fx:()=>trot()};
-  if(/^(cual es el sentido de la vida|sentido de la vida)\??$/.test(s))return{say:'Para las computadoras, 42. Para esta casa: amar a Dios y cuidar a la familia.'};
+  if(/^(cual es el sentido de la vida|sentido de la vida)\??$/.test(s))return{say:'Para las computadoras, 42. Para las personas: amar a Dios y al prójimo.'};
   if(s==='/konami')return{say:'Arriba, arriba, abajo, abajo, izquierda, derecha, izquierda, derecha, B, A. Probalo con un teclado.'};
-  if(s==='/calex')return{say:'Calex: el que ayuda a la familia. Hecho en casa, con paciencia y mate.'};
+  if(s==='/calex')return{say:'Calex: hecho en casa, con paciencia y mate.'};
   const m=!ONE&&MEMBERS.find(x=>plain(x.name)===s);
   if(m)return{say:m.name+': '+m.title+'.'+(m.id==='fede'?' Quien lo programó. Se le agradece, y se le pide que duerma.':m.id==='perro'?' Guau.':''),fx:m.id==='perro'?()=>trot():null};
   return null}
@@ -1732,7 +1747,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.remove('on'
 
 init();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-</script><!--/SINEMOJI--><script src="/material.js" defer></script><script src="/ios.js" defer></script><script src="/tvskins.js" defer></script><script src="/app.js" defer></script><script src="/atelier.js" defer></script><script src="/estilos-data.js" defer></script><script src="/estilos.js" defer></script><script>addEventListener("load",()=>{const sel=document.getElementById("stsel");if(!sel||!window.CalexStyles)return;const L=CalexStyles.list(),fams=[...new Set(L.map(x=>x.family))];fams.forEach(f=>{const g=document.createElement("optgroup");g.label=f;L.filter(x=>x.family===f).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;g.append(o)});sel.append(g)});let cur="";try{cur=localStorage.getItem("calex-style")||""}catch(e){}sel.value=cur;sel.onchange=()=>CalexStyles.apply(sel.value,true)})</script><script src="/archivos.js" defer></script><script src="/asistente-pc.js" defer></script><script src="/fx.js" defer></script><script src="/funciones.js" defer></script><script>
+</script><!--/SINEMOJI--><script src="/material.js" defer></script><script src="/ios.js" defer></script><script src="/tvskins.js" defer></script><script src="/app.js" defer></script><script src="/atelier.js" defer></script><script src="/estilos-data.js" defer></script><script src="/estilos.js" defer></script><script>addEventListener("load",()=>{const sel=document.getElementById("stsel");if(!sel||!window.CalexStyles)return;const L=CalexStyles.list(),fams=[...new Set(L.map(x=>x.family))];fams.forEach(f=>{const g=document.createElement("optgroup");g.label=f;L.filter(x=>x.family===f).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;g.append(o)});sel.append(g)});let cur="";try{cur=localStorage.getItem("calex-style")||""}catch(e){}sel.value=cur;sel.onchange=()=>CalexStyles.apply(sel.value,true)})</script><script src="/archivos.js" defer></script><script src="/asistente-pc.js" defer></script><script src="/fx.js" defer></script><script src="/purezas.js" defer></script><script src="/completa.js" defer></script><script src="/funciones.js" defer></script><script>
 /* Edición web (Cloudflare): oculta lo que solo tiene sentido en el PC */
 (()=>{const stop=n=>!n||n.tagName==='H4'||(n.querySelector&&n.querySelector('#ss'));
  const hide=t=>document.querySelectorAll('#set h4').forEach(h=>{if(h.textContent.trim().startsWith(t)){let n=h;do{n.style.display='none';n=n.nextElementSibling}while(!stop(n))}});

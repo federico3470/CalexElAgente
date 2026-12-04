@@ -240,6 +240,7 @@
     productividad: '<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/>',
     analisis: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.500 11.500l2 2 3.500-4"/>'
   };
+  function tile(cat) { return '<span class="cxf-ico">' + icon(cat) + '</span>'; }
   function icon(cat) {
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (ICONS[cat] || '') + '</svg>';
   }
@@ -275,7 +276,9 @@
     '.cxf-list{grid-auto-rows:max-content}.cxf-card{border-radius:18px!important;align-self:start!important;overflow:visible!important;height:auto!important;min-height:64px;content-visibility:visible!important;contain:none!important;contain-intrinsic-size:auto!important;animation:cxfin .6s var(--spr,cubic-bezier(.32,.72,0,1)) both;animation-delay:calc(var(--i,0) * 32ms);transition:transform .5s var(--spr,cubic-bezier(.34,1.56,.64,1)),border-color .3s,background .3s}',
     '.cxf-chip{transition:transform .45s var(--spr,cubic-bezier(.34,1.56,.64,1)),background .3s,color .3s,border-color .3s}.cxf-chip:active{transform:scale(.94)}',
     '@keyframes cxfin{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}',
-    '.cxf-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--acc,#4f8bff);border:1px solid var(--line,#333)}',
+    '.cxf-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 10px rgba(0,0,0,.22)}',
+    '.cxf-chip{display:inline-flex;align-items:center;gap:6px}.cxf-chip svg{width:15px;height:15px}',
+    '.cxf-up{border-color:var(--acc,#4f8bff)}',
     '.cxf-ct{display:block;font-weight:600;font-size:15px}',
     '.cxf-cd{display:block;margin-top:2px;font-size:13px;color:var(--mut,#999)}',
     '.cxf-cc{display:block;margin-top:4px;font-size:11.5px;letter-spacing:.3px;color:var(--mut,#999);opacity:.85}',
@@ -316,7 +319,7 @@
 
     var h = '<button type="button" class="cxf-chip" data-c="" aria-pressed="true">Todas</button>';
     Object.keys(CATS).forEach(function (k) {
-      h += '<button type="button" class="cxf-chip" data-c="' + k + '" aria-pressed="false">' + CATS[k] + '</button>';
+      h += '<button type="button" class="cxf-chip" data-c="' + k + '" aria-pressed="false">' + icon(k) + CATS[k] + '</button>';
     });
     chipsEl.innerHTML = h;
 
@@ -335,7 +338,10 @@
     });
     listEl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.cxf-card') : null;
-      if (b) elegir(b.getAttribute('data-id'));
+      if (!b) return;
+      var g = b.getAttribute('data-guia');
+      if (g) { cerrar(); window.startTour(g); }
+      else if (b.classList.contains('cxf-up')) actualizar(); else elegir(b.getAttribute('data-id'));
     });
     ov.querySelector('.cxf-x').addEventListener('click', cerrar);
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) cerrar(); });
@@ -356,10 +362,11 @@
     }
     for (i = 0; i < out.length; i++) {
       f = out[i];
-      html += '<button type="button" class="cxf-card" style="--i:' + Math.min(i, 14) + '" data-id="' + f.id + '"><span class="cxf-ico">' + icon(f.cat) +
-        '</span><span><span class="cxf-ct">' + f.title + '</span><span class="cxf-cd">' + f.desc +
+      html += '<button type="button" class="cxf-card" style="--i:' + Math.min(i, 14) + '" data-id="' + f.id + '">' + tile(f.cat) +
+        '<span><span class="cxf-ct">' + f.title + '</span><span class="cxf-cd">' + f.desc +
         '</span><span class="cxf-cc">' + CATS[f.cat] + '</span></span></button>';
     }
+    if (!activeCat && !q.length) html = tarjetaActualizar() + tarjetasGuia() + html;
     listEl.innerHTML = html || '<div class="cxf-empty">No se encontraron funciones. Pruebe con otras palabras o elija otra categoría.</div>';
     countEl.textContent = out.length === 1 ? '1 función' : out.length + ' funciones';
   }
@@ -419,6 +426,7 @@
     void ov.offsetWidth;
     ov.classList.add('cxf-on');
     document.addEventListener('keydown', onDocKey, true);
+    consultar().then(function () { var d = listEl.querySelector('.cxf-up .cxf-cd'); if (d) d.textContent = estado(); });
     setTimeout(function () {
       if (!ov.classList.contains('cxf-on')) return;
       try { input.focus({ preventScroll: true }); } catch (x) { input.focus(); }
@@ -462,6 +470,94 @@
       if (g) g.click();
     }
   }
+
+  /* --------------------------- Actualizaciones --------------------------- */
+  var ua = navigator.userAgent, nueva = null;
+  var LOGO_UP = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+  function equipo() {
+    var app = /CalexApp\/([0-9.]+)/.exec(ua), win = null;
+    try { var p = new URLSearchParams(location.search).get('v'); if (p && /^[0-9.]+$/.test(p)) localStorage.setItem('calex-win', p); win = localStorage.getItem('calex-win'); } catch (e) {}
+    if (app) return { tipo: /CalexTV/.test(ua) ? 'tv' : /CalexAuto/.test(ua) ? 'auto' : 'app', ver: app[1] };
+    if (/iPhone|iPad|iPod/.test(ua)) return { tipo: 'web' };
+    if (/Android/.test(ua)) return { tipo: /TV|BRAVIA|AFT/.test(ua) ? 'tv' : 'app' };
+    if (/Windows/.test(ua)) return { tipo: 'exe', ver: win };
+    if (/Linux/.test(ua)) return { tipo: /Ubuntu|Debian/.test(ua) ? 'deb' : 'tar', ver: null };
+    return { tipo: 'web' };
+  }
+  function menor(a, b) { var x = String(a).split('.'), y = String(b).split('.'), i, d; for (i = 0; i < Math.max(x.length, y.length); i++) { d = (+x[i] || 0) - (+y[i] || 0); if (d) return d < 0; } return false; }
+  function consultar() { return fetch('/descargas/version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { nueva = j; return j; }).catch(function () { return null; }); }
+  function estado() {
+    var e = equipo();
+    if (!nueva) return 'Buscar la versión más reciente.';
+    if (e.tipo === 'web') return 'La versión web se actualiza sola. Toque para recargar.';
+    if (!e.ver) return 'Descargar Calex ' + nueva.version + ' para este equipo.';
+    return menor(e.ver, nueva.version) ? 'Nueva versión ' + nueva.version + ' disponible. Tiene la ' + e.ver + '.' : 'Tiene la última versión (' + e.ver + ').';
+  }
+  function tarjetaActualizar() {
+    return '<button type="button" class="cxf-card cxf-up" style="--i:0"><span class="cxf-ico">' + LOGO_UP + '</span><span><span class="cxf-ct">Actualizar Calex</span><span class="cxf-cd">' + estado() + '</span><span class="cxf-cc">Desde el sitio de Calex</span></span></button>';
+  }
+  var GUIAS = [['start', 'Guíame en tiempo real', 'Se desenfoca el resto y se ilumina lo que hay que tocar.'], ['voz', 'Guíame: hablar con Calex', 'Dónde está el micrófono y cómo conversar.'], ['conectar', 'Guíame: conectar un servicio', 'Paso a paso hasta Conectores.']];
+  function tarjetasGuia() {
+    if (typeof window.startTour !== 'function') return '';
+    var mira = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+    return GUIAS.map(function (g) { return '<button type="button" class="cxf-card" data-guia="' + g[0] + '" data-id=""><span class="cxf-ico">' + mira + '</span><span><span class="cxf-ct">' + g[1] + '</span><span class="cxf-cd">' + g[2] + '</span><span class="cxf-cc">Guía en vivo</span></span></button>'; }).join('');
+  }
+  // escribir «guíame» en la charla inicia el recorrido
+  document.addEventListener('submit', function (e) {
+    var q = document.getElementById('q');
+    if (!q || !e.target || e.target.id !== 'row' || !/^\s*gu[ií]ame(\s+en tiempo real)?[.!]*\s*$/i.test(q.value) || typeof window.startTour !== 'function') return;
+    e.preventDefault(); e.stopImmediatePropagation(); q.value = ''; window.startTour('start');
+  }, true);
+  function decir(t) { var d = listEl && listEl.querySelector('.cxf-up .cxf-cd'); if (d) d.textContent = t; }
+  function recargar() { var p = window.caches ? caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }) : Promise.resolve(); p.then(function () { location.reload(); }, function () { location.reload(); }); }
+  function actualizar() {
+    consultar().then(function (j) {
+      if (!j) { decir('No se pudo consultar. Revise la conexión.'); return; }
+      var e = equipo();
+      if (e.tipo === 'web' || (e.ver && !menor(e.ver, j.version))) { decir('Recargando la última versión…'); recargar(); return; }
+      var url = location.origin + '/descargas/' + j[e.tipo], N = window.CalexNative;
+      if (e.ver && N && N.update) { N.update(url); decir('Descargando. Confirme la instalación cuando aparezca.'); return; }
+      if (e.ver && e.tipo === 'exe') { decir('Haga clic derecho en el ícono de Calex junto al reloj y elija Buscar actualizaciones.'); if (!menor(e.ver, '3.1')) return; }
+      if (N && N.openExternal) { N.openExternal(url); decir('Se abrió la descarga en el navegador.'); return; }
+      var a = document.createElement('a'); a.href = url; a.download = j[e.tipo]; document.body.appendChild(a); a.click(); a.remove();
+      decir('Descargando ' + j[e.tipo] + '. Ábralo para instalar.');
+    });
+  }
+  // aviso al abrir: solo en una aplicación instalada que quedó atrás
+  function avisar() {
+    var e = equipo(); if (!e.ver || /[?&]assist=/.test(location.search)) return;
+    consultar().then(function (j) {
+      if (!j || !menor(e.ver, j.version) || document.getElementById('cx-aviso')) return;
+      var d = document.createElement('div'); d.id = 'cx-aviso';
+      d.style.cssText = 'position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9998;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 10px 10px 18px;border-radius:999px;background:#14161c;color:#fff;border:1px solid #333a48;box-shadow:0 10px 34px rgba(0,0,0,.45);font-size:14px';
+      d.innerHTML = '<span>Calex ' + String(j.version).replace(/[^0-9.]/g, '') + ' disponible</span><button type="button" style="border:0;border-radius:999px;padding:10px 16px;background:#2563eb;color:#fff;font:600 14px inherit;cursor:pointer">Actualizar</button><button type="button" aria-label="Cerrar aviso" style="border:0;background:transparent;color:#aab;padding:10px;font:inherit;cursor:pointer">Después</button>';
+      document.body.appendChild(d);
+      var b = d.getElementsByTagName('button');
+      b[0].onclick = function () { d.remove(); abrir(); actualizar(); };
+      b[1].onclick = function () { d.remove(); };
+    });
+  }
+  setTimeout(avisar, 3500);
+
+  /* Calex en la PC pide permiso para usar la cuenta al mirar la pantalla */
+  (function () {
+    var code; try { code = new URLSearchParams(location.search).get('pc'); } catch (e) {}
+    if (!/^[a-f0-9]{64}$/.test(code || '')) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:10050;display:grid;place-items:center;background:rgba(3,5,12,.78);padding:18px';
+    d.innerHTML = '<div role="dialog" aria-modal="true" style="max-width:420px;background:#14161c;color:#fff;border:1px solid #333a48;border-radius:26px;padding:24px;font-size:15px;line-height:1.5"><b style="font-size:19px">Autorizar esta computadora</b><p style="margin:10px 0 18px;color:#b8c0d4">Calex en la PC enviará capturas de la ventana que usted elija para analizarlas en la nube con su cuenta. Autorice solo si acaba de pedirlo desde su propia computadora.</p><p role="status" style="margin:0 0 14px"></p><button type="button" style="border:0;border-radius:999px;padding:12px 20px;background:#2563eb;color:#fff;font:600 14px inherit;cursor:pointer;margin-right:8px">Autorizar</button><button type="button" style="border:1px solid #333a48;border-radius:999px;padding:11px 20px;background:transparent;color:#fff;font:inherit;cursor:pointer">Cancelar</button></div>';
+    document.body.appendChild(d);
+    var b = d.getElementsByTagName('button'), m = d.querySelector('[role=status]');
+    b[1].onclick = function () { d.remove(); };
+    b[0].onclick = function () {
+      b[0].disabled = true; m.textContent = 'Autorizando…';
+      fetch('/pc/vincular', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) }).then(function (r) {
+        if (r.ok) { m.textContent = 'Listo. Vuelva a la ventana de Calex en su PC.'; b[0].style.display = 'none'; b[1].textContent = 'Cerrar'; }
+        else { b[0].disabled = false; m.textContent = r.status === 401 ? 'Primero inicie sesión en Calex y vuelva a pedir la autorización.' : 'No se pudo autorizar.'; }
+      }).catch(function () { b[0].disabled = false; m.textContent = 'Sin conexión.'; });
+    };
+  })();
 
   window.openFunciones = abrir;
   window.closeFunciones = cerrar;

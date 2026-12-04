@@ -471,3 +471,8 @@ try {
 } catch (e) { t("excepción", false, e.stack); }
 console.log(`\n${pass} correctas, ${bad} fallidas.`); process.exit(bad ? 1 : 0);
 
+
+// Calex en la PC: la acción propuesta por la IA se valida
+{ const { pcAction } = await import("../src/worker.js"); const ids = new Set([1, 2]);
+  const ok = pcAction({ accion: "pulsar", id: 2 }, ids).accion === "pulsar" && pcAction({ accion: "pulsar", id: 9 }, ids).accion === "no_puedo" && pcAction({ accion: "ejecutar", id: 1 }, ids).accion === "no_puedo" && pcAction(null, ids).accion === "no_puedo";
+  console.log((ok ? "PASS" : "FAIL") + " pc: solo acciones y controles permitidos"); if (!ok) process.exitCode = 1; }

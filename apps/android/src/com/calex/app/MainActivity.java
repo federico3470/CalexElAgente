@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
-    s.setUserAgentString(s.getUserAgentString() + " CalexApp/3.0");
+    s.setUserAgentString(s.getUserAgentString() + " CalexApp/3.2" + (getPackageName().endsWith(".auto") ? " CalexAuto" : ""));
     web.addJavascriptInterface(new Bridge(), "CalexNative");
     web.setWebViewClient(new WebViewClient() {
       @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
@@ -154,6 +154,8 @@ public class MainActivity extends Activity {
 
   /** Puente del dictado por voz hacia la página (ver el código de CalexNative en la interfaz). */
   class Bridge {
+    /** Actualiza la aplicación desde el sitio de Calex. */
+    @JavascriptInterface public void update(final String url) { runOnUiThread(new Runnable() { public void run() { Updater.start(MainActivity.this, url); } }); }
     @JavascriptInterface public void start(final String lang) {
       runOnUiThread(new Runnable() { public void run() {
         pendingLang = lang;

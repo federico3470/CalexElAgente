@@ -109,16 +109,18 @@
   var cv = $('pcorb'), g = cv.getContext('2d'), nivel = .15, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
   var TXT = { idle: 'En espera', listen: 'Escuchando', think: 'Pensando', speak: 'Hablando', off: 'Micrófono apagado' };
   var COL = { idle: [[92, 118, 255], [160, 92, 255], [60, 190, 230]], listen: [[46, 230, 197], [76, 128, 255], [120, 245, 230]], think: [[197, 139, 255], [110, 92, 255], [255, 130, 205]], speak: [[111, 168, 255], [190, 120, 255], [90, 235, 255]], off: [[120, 80, 110], [90, 70, 120], [150, 90, 100]] };
-  var actual = '';
+  var actual = '', acc = '', accRgb = null, ultimoCuadro = 0;
+  function tonos() { if (!document.documentElement.getAttribute('data-ui')) return null; var v = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); if (v !== acc) { acc = v; var m = /^#([0-9a-f]{6})$/i.exec(v); accRgb = m ? [0, 2, 4].map(function (n) { return parseInt(m[1].substr(n, 2), 16); }) : null; } if (!accRgb) return null; var claro = accRgb.map(function (x) { return Math.round(x + (255 - x) * .35); }), hondo = accRgb.map(function (x) { return Math.round(x * .72); }); return [accRgb, claro, hondo]; }
   function dibujar(ts) {
     requestAnimationFrame(dibujar);
     if (document.hidden || !lv.classList.contains('on')) return;
+    if (window.CALEX_REPOSO) { if (ts - ultimoCuadro < 1000) return; } ultimoCuadro = ts; // en reposo: 1 cuadro por segundo
     var L = typeof LV !== 'undefined' ? LV : null, e = !L ? 'idle' : L.speaking ? 'speak' : L.think ? 'think' : L.mic ? 'listen' : 'off';
     if (e !== actual && !B.classList.contains('nologin')) { actual = e; B.setAttribute('data-pc', e); $('pcstate').lastChild.textContent = TXT[e]; mic.classList.toggle('off', e === 'off'); }
     $('lvin').classList.toggle('has', !!$('lvq').value.trim());
     var obj = parseFloat(document.documentElement.style.getPropertyValue('--lvl')) || .15; nivel += (obj - nivel) * .12;
     var d = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * d); if (!w) return; if (cv.width !== w) { cv.width = cv.height = w; }
-    var t = quieto ? 0 : ts / 1000, c = w / 2, R = w * .27, cols = COL[e];
+    var t = quieto ? 0 : ts / 1000, c = w / 2, R = w * .27, cols = tonos() || COL[e];
     g.clearRect(0, 0, w, w); g.globalCompositeOperation = 'source-over';
     var halo = g.createRadialGradient(c, c, R * .4, c, c, w * .5); halo.addColorStop(0, 'rgba(' + cols[0] + ',' + (.30 + nivel * .3) + ')'); halo.addColorStop(1, 'rgba(' + cols[0] + ',0)'); g.fillStyle = halo; g.fillRect(0, 0, w, w);
     g.globalCompositeOperation = 'lighter';

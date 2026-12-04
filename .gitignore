@@ -8,6 +8,7 @@ node_modules/
 scratch-*
 test/out/
 apps/dist/
+public/descargas/
 apps/android/build/
 *.jks
 release/v*/*.apk
@@ -15,3 +16,4 @@ release/v*/*.exe
 release/v*/*.apk
 
 test/out-probe/
+apps/androidtv/build/

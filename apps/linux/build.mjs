@@ -1,7 +1,7 @@
 // Empaqueta Calex para Linux sin herramientas externas: un .deb (Debian, Ubuntu, Mint) y un .tar.gz (cualquier distribucion).
 //   node apps/linux/build.mjs [version]
 import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib";
-const HERE = import.meta.dirname, OUT = path.join(HERE, "..", "dist"), VER = process.argv[2] || "3.0";
+const HERE = import.meta.dirname, OUT = path.join(HERE, "..", "dist"), VER = process.argv[2] || "3.2";
 const text = (f) => Buffer.from(fs.readFileSync(path.join(HERE, f), "utf8").replace(/\r\n/g, "\n")); // saltos de linea de Linux
 const icon = fs.readFileSync(path.join(HERE, "..", "icon-256.png"));
 const mtime = Math.floor(Date.now() / 1000);

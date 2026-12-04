@@ -1,0 +1,206 @@
+/* Calex · Lo que toda aplicación tiene: Configuración ordenada por secciones y sin botón «Guardar», memoria a la vista, ayuda,
+   menú de cada charla (renombrar, fijar, compartir, exportar, eliminar con deshacer), charlas agrupadas por fecha,
+   editar y compartir mensajes, bajar al final, borrador que no se pierde y diálogos propios. Solo en la versión web y las apps. */
+(function () {
+  'use strict';
+  if (window.CalexCompleta) return; window.CalexCompleta = 1;
+  var $id = function (i) { return document.getElementById(i); };
+  function el(t, a, h) { var e = document.createElement(t), k; for (k in a || {}) e.setAttribute(k, a[k]); if (h !== undefined) e.innerHTML = h; return e; }
+  function ico(d) { return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var I = {
+    general: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+    apariencia: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7M12 12h9M12 16h7"/>',
+    cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+    familia: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M15 20c0-3 1-4.500 3-4.500s3 1.500 3 4.500"/>',
+    privacidad: '<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.500 2.300c-.700.3-1 .9-1 1.700M12 17h.01"/>',
+    puntos: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    abajo: '<path d="M12 5v14M6 13l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'
+  };
+  var CSS = [
+    /* diálogo y aviso */
+    '.cxm{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.6)}',
+    '.cxm>div{width:min(400px,100%);box-sizing:border-box;padding:22px;border-radius:22px;background:var(--panel);color:var(--txt);border:1px solid var(--line)}.cxm h3{margin:0 0 8px;font-size:19px}.cxm p{margin:0 0 14px;color:var(--mut);line-height:1.5}.cxm input{width:100%;box-sizing:border-box;margin-bottom:14px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}',
+    '.cxm footer{display:flex;justify-content:flex-end;gap:8px}html:root body:not(#_):not(#__):not(#___) .cxm footer button{padding:10px 18px!important;border-radius:99px!important;border:1px solid var(--line)!important;background:transparent!important;color:var(--txt)!important;cursor:pointer!important}html:root body:not(#_):not(#__):not(#___) .cxm footer button.p{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--onacc,#fff)!important}html:root body:not(#_):not(#__):not(#___) .cxm footer button.m{background:var(--bad,#e5534b)!important;border-color:var(--bad,#e5534b)!important;color:#fff!important}',
+    '#cxt{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10070;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:11px 12px 11px 20px;border-radius:99px;background:var(--txt);color:var(--bg);font-size:14px;white-space:nowrap}html:root body:not(#_):not(#__):not(#___) #cxt button{border:0!important;border-radius:99px!important;padding:7px 14px!important;background:var(--bg)!important;color:var(--txt)!important;cursor:pointer!important}',
+    /* configuración */
+    'html:root body:not(#_):not(#__):not(#___):not(.tv) #set.cx{width:min(860px,96vw)!important;max-width:none!important;height:min(660px,92vh)!important;max-height:92vh!important;padding:0!important;display:flex!important;flex-direction:column;overflow:hidden!important}',
+    '@media(max-width:520px){#cxh small{display:none}}#cxn{scrollbar-width:none}',
+    '#cxh{flex:none;display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}#cxh b{font-size:20px;flex:1}#cxh small{color:var(--mut);font-size:12.5px}',
+    'html:root body:not(#_):not(#__):not(#___) #cxh button{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;padding:0!important;border-radius:50%!important;border:1px solid var(--line)!important;background:transparent!important;color:var(--txt)!important;cursor:pointer!important}',
+    '#cxw{flex:1;min-height:0;display:flex}#cxn{flex:none;width:200px;overflow-y:auto;padding:12px 10px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px}',
+    'html:root body:not(#_):not(#__):not(#___) #cxn button{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;padding:10px 12px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--mut)!important;font:inherit!important;font-size:14.5px!important;font-variant-caps:normal!important;letter-spacing:0!important;text-align:left!important;white-space:nowrap!important;cursor:pointer!important}',
+    'html:root body:not(#_):not(#__):not(#___) #cxn button[aria-selected="true"]{background:color-mix(in srgb,var(--acc) 15%,transparent)!important;color:var(--txt)!important}',
+    '#cxb{flex:1;min-width:0;overflow-y:auto;padding:4px 24px 28px}.cxp{display:none}.cxp.on{display:block}',
+    'html:root body:not(#_):not(#__):not(#___) #set .cxp h4{margin:20px 0 6px}html:root body:not(#_):not(#__):not(#___) #set .cxp .r{padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}',
+    '.cxli{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}.cxk{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:8px 0}.cxk kbd{font:600 12px system-ui;border:1px solid var(--line);border-radius:7px;padding:3px 9px;white-space:nowrap}.cxk span{color:var(--mut)}',
+    '@media(max-width:700px){html:root body:not(#_):not(#__):not(#___):not(.tv) #set.cx{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}#cxw{flex-direction:column}#cxn{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}html:root body:not(#_):not(#__):not(#___) #cxn button{width:auto!important}#cxn svg{display:none}#cxb{padding:2px 16px 24px}}',
+    /* charlas */
+    '#hist .h>i{display:none!important}.cxg{padding:14px 12px 5px;font-size:12px;font-weight:600;color:var(--mut)}',
+    'html:root body:not(#_):not(#__):not(#___) #hist .h .cxd{flex:none;margin-left:auto;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--mut);cursor:pointer;opacity:.55}html:root body:not(#_):not(#__):not(#___) #hist .h .cxd:hover,html:root body:not(#_):not(#__):not(#___) #hist .h .cxd:focus-visible{opacity:1;background:color-mix(in srgb,var(--txt) 9%,transparent)}#hist .h{display:flex;align-items:center;gap:6px}',
+    '#cxmn{position:fixed;z-index:10040;min-width:190px;padding:6px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.4)}html:root body:not(#_):not(#__):not(#___) #cxmn button{display:block!important;width:100%!important;padding:10px 14px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--txt)!important;font:inherit!important;font-size:14px!important;font-variant-caps:normal!important;letter-spacing:0!important;text-align:left!important;cursor:pointer!important}html:root body:not(#_):not(#__):not(#___) #cxmn button:hover,html:root body:not(#_):not(#__):not(#___) #cxmn button:focus-visible{background:color-mix(in srgb,var(--txt) 9%,transparent)!important}html:root body:not(#_):not(#__):not(#___) #cxmn button.m{color:var(--bad,#e5534b)!important}',
+    '#cxdown{position:fixed;z-index:40;display:none;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--txt);cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}#cxdown.on{display:grid}body.tv #cxdown,body.assist #cxdown{display:none!important}',
+    'html:root body:not(#_):not(#__):not(#___) .cxed{display:block;margin:6px 0 0 auto;padding:3px 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:12px;cursor:pointer;opacity:0}.m.u:hover .cxed,.cxed:focus-visible{opacity:1}@media(hover:none){html:root body:not(#_):not(#__):not(#___) .cxed{opacity:.7}}'
+  ].join('\n');
+
+  /* ---------- diálogo y aviso propios ---------- */
+  function dialogo(o) {
+    return new Promise(function (ok) {
+      var antes = document.activeElement, d = el('div', { 'class': 'cxm' }, '<div role="dialog" aria-modal="true"><h3></h3><p></p><input type="text"><footer><button type="button">Cancelar</button><button type="button"></button></footer></div>');
+      var h = d.querySelector('h3'), p = d.querySelector('p'), i = d.querySelector('input'), b = d.querySelectorAll('button');
+      h.textContent = o.titulo; p.textContent = o.texto || ''; if (!o.texto) p.remove(); if (o.valor === undefined) i.remove(); else { i.value = o.valor; i.setAttribute('aria-label', o.titulo); }
+      b[1].textContent = o.aceptar || 'Aceptar'; b[1].className = o.peligro ? 'm' : 'p';
+      function fin(v) { d.remove(); removeEventListener('keydown', tecla, true); if (antes && antes.focus) antes.focus(); ok(v); }
+      function tecla(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(null); } else if (e.key === 'Enter' && e.target === i) { e.preventDefault(); fin(i.value); } }
+      b[0].onclick = function () { fin(null); }; b[1].onclick = function () { fin(o.valor === undefined ? true : i.value); }; d.onclick = function (e) { if (e.target === d) fin(null); };
+      addEventListener('keydown', tecla, true); document.body.appendChild(d); (o.valor === undefined ? b[0] : i).focus(); if (o.valor !== undefined) i.select();
+    });
+  }
+  var tt;
+  function aviso(texto, deshacer) {
+    var t = $id('cxt'); if (t) t.remove(); clearTimeout(tt);
+    t = el('div', { id: 'cxt', role: 'status' }, '<span></span>'); t.firstChild.textContent = texto;
+    if (deshacer) { var b = el('button', { type: 'button' }, 'Deshacer'); b.onclick = function () { t.remove(); deshacer(); }; t.appendChild(b); }
+    document.body.appendChild(t); tt = setTimeout(function () { t.remove(); }, deshacer ? 5500 : 2500);
+  }
+
+  /* ---------- configuración por secciones ---------- */
+  var SECC = [['general', 'General'], ['apariencia', 'Apariencia'], ['cuenta', 'Cuenta'], ['privacidad', 'Privacidad'], ['ayuda', 'Ayuda']];
+  function destino(t) { return /presentaci|apariencia/i.test(t) ? 'apariencia' : /cuenta$|^cuenta|perfil/i.test(t) && !/avanzado/i.test(t) ? 'cuenta' : /integrantes/i.test(t) ? null : /privacidad/i.test(t) ? 'privacidad' : /actualizaciones|configuraci/i.test(t) ? 'general' : null; }
+  function ordenar() {
+    var set = $id('set'); if (!set) return;
+    if (!set.classList.contains('cx')) {
+      var hijos = Array.prototype.slice.call(set.children), cab = el('div', { id: 'cxh' }, '<b>Configuración</b><small>Los cambios se guardan solos</small><button type="button" aria-label="Cerrar">' + ico(I.x) + '</button>');
+      var w = el('div', { id: 'cxw' }), nav = el('div', { id: 'cxn', role: 'tablist' }), cuerpo = el('div', { id: 'cxb' }), oculto = el('div', { hidden: '' }), paneles = {};
+      SECC.forEach(function (s) { var b = el('button', { type: 'button', role: 'tab', 'data-s': s[0] }, ico(I[s[0]]) + '<span>' + s[1] + '</span>'); nav.appendChild(b); paneles[s[0]] = el('div', { 'class': 'cxp', 'data-s': s[0], role: 'tabpanel' }); cuerpo.appendChild(paneles[s[0]]); });
+      var donde = 'general';
+      hijos.forEach(function (n) {
+        if (/^H[34]$/.test(n.tagName)) { if (n.tagName === 'H3' && !n.id) { oculto.appendChild(n); donde = 'general'; return; } donde = getComputedStyle(n).display === 'none' ? null : destino(n.textContent); }
+        var d = n.id === 'matrow' || n.id === 'strow' || n.id === 'asrow' ? 'apariencia' : donde;
+        if (n.querySelector && (n.querySelector('#ss') || n.id === 'ro')) d = null;
+        (d ? paneles[d] : oculto).appendChild(n);
+      });
+      set.appendChild(cab); set.appendChild(w); w.appendChild(nav); w.appendChild(cuerpo); set.appendChild(oculto); set.classList.add('cx');
+      nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ir(b.dataset.s); });
+      cab.querySelector('button').onclick = function () { $id('ov').classList.remove('on'); };
+      memoria(paneles.privacidad); ayuda(paneles.ayuda); ir('general');
+      var del = $id('dld'); if (del) del.onclick = borrarCuenta;
+    }
+    var mr = $id('matrow'), ap = set.querySelector('.cxp[data-s="apariencia"]'); if (mr && ap && mr.parentNode !== ap) ap.appendChild(mr);
+    var acl = $id('acl'); if (acl && /datos locales/.test(acl.textContent)) acl.textContent = 'Sin iniciar sesión';
+    cargarMemoria();
+  }
+  function ir(s) { var set = $id('set'); set.querySelectorAll('#cxn button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.s === s); }); set.querySelectorAll('.cxp').forEach(function (p) { p.classList.toggle('on', p.dataset.s === s); }); $id('cxb').scrollTop = 0; }
+  function memoria(p) { var d = el('div', {}, '<h4>Memoria</h4><div id="cxmem"></div>'); p.insertBefore(d, p.firstChild); }
+  function cargarMemoria() {
+    var c = $id('cxmem'); if (!c) return;
+    fetch('/memory').then(function (r) { return r.json(); }).then(function (j) {
+      var f = (j && j.facts) || []; c.textContent = '';
+      if (!f.length) { c.appendChild(el('div', { 'class': 'cxli' }, '<span style="color:var(--mut)">Calex todavía no recuerda nada sobre usted.</span>')); return; }
+      f.forEach(function (x, i) { var r = el('div', { 'class': 'cxli' }, '<span></span><button type="button">Olvidar</button>'); r.firstChild.textContent = x; r.lastChild.onclick = function () { fetch('/memory?i=' + i, { method: 'DELETE' }).then(function () { cargarMemoria(); aviso('Dato olvidado'); }); }; c.appendChild(r); });
+    }).catch(function () { c.textContent = 'No se pudo cargar la memoria.'; });
+  }
+  function ayuda(p) {
+    p.innerHTML = '<h4>Ayuda</h4><div class="cxli"><span>Recorrido por la aplicación</span><button type="button" data-a="guia">Empezar</button></div><div class="cxli"><span>Funciones y tareas listas</span><button type="button" data-a="fun">Abrir</button></div><div class="cxli"><span>Novedades de esta versión</span><button type="button" data-a="nov">Ver</button></div><div class="cxli"><span>Aplicaciones para otros equipos</span><button type="button" data-a="desc">Descargas</button></div>' +
+      '<h4>Atajos de teclado</h4><div class="cxk"><kbd>Enter</kbd><span>Enviar</span><kbd>Mayús + Enter</kbd><span>Nueva línea</span><kbd>Ctrl + K</kbd><span>Nueva charla</span><kbd>Ctrl + /</kbd><span>Ir a escribir</span><kbd>Ctrl + ,</kbd><span>Configuración</span><kbd>Ctrl + Alt + C</kbd><span>Asistente de voz</span><kbd>Esc</kbd><span>Cerrar</span></div>' +
+      '<h4>Acerca de Calex</h4><p style="color:var(--mut);line-height:1.6">Su asistente personal. Puede equivocarse: confirme los datos importantes.<br>Compilación <span id="cxver"></span></p>';
+    p.querySelector('#cxver').textContent = (document.querySelector('meta[name=build]') || {}).content || '—';
+    p.addEventListener('click', function (e) {
+      var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+      if (a === 'desc') { window.open('https://calex.pages.dev', '_blank', 'noopener'); return; }
+      $id('ov').classList.remove('on');
+      if (a === 'guia' && window.startTour) window.startTour('start'); else if (a === 'fun' && window.openFunciones) window.openFunciones(); else if (a === 'nov' && $id('wbn')) $id('wbn').click();
+    });
+  }
+  function borrarCuenta() {
+    dialogo({ titulo: 'Borrar mis datos y cuenta', texto: 'Se borran el perfil, las charlas, la memoria y la cuenta. No se puede deshacer. Escriba BORRAR para confirmar.', valor: '', aceptar: 'Borrar todo', peligro: true }).then(function (t) {
+      if (t === null) return; if (t !== 'BORRAR') { aviso('No se borró nada: había que escribir BORRAR'); return; }
+      fetch('/account/delete', { method: 'POST', body: JSON.stringify({ confirm: 'BORRAR' }) }).then(function (r) {
+        if (!r.ok) { aviso('No se pudo borrar'); return; }
+        try { if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('clear'); localStorage.removeItem('calex-offq'); localStorage.removeItem('dot-guest'); localStorage.removeItem('calex-borrador'); } catch (e) {}
+        location.reload();
+      });
+    });
+  }
+
+  /* ---------- charlas ---------- */
+  var borrando = {};
+  function grupo(c) { if (c.pinned) return 'Fijadas'; var h = new Date(); h.setHours(0, 0, 0, 0); var d = (h - c.updated) / 864e5; return d <= 0 ? 'Hoy' : d <= 1 ? 'Ayer' : d <= 7 ? 'Últimos 7 días' : d <= 30 ? 'Últimos 30 días' : 'Anteriores'; }
+  var obsHist;
+  function decorar() {
+    var h = $id('hist'); if (!h || typeof HIST === 'undefined') return;
+    obsHist.disconnect();
+    h.querySelectorAll('.cxg,.cxvacio').forEach(function (x) { x.remove(); });
+    var q = (($id('hs') || {}).value || '').toLowerCase(), lista = HIST.filter(function (c) { return !q || c.title.toLowerCase().indexOf(q) >= 0; }), filas = h.querySelectorAll('.h'), prev = '';
+    Array.prototype.forEach.call(filas, function (f, i) {
+      var c = lista[i]; if (!c) return;
+      if (borrando[c.id]) { f.style.display = 'none'; return; }
+      if (c.updated) { var g = grupo(c); if (g !== prev) { var t = el('div', { 'class': 'cxg' }); t.textContent = g; h.insertBefore(t, f); prev = g; } }
+      if (!f.querySelector('.cxd')) { var b = el('button', { type: 'button', 'class': 'cxd', 'aria-label': 'Opciones de la charla', 'aria-haspopup': 'menu' }, ico(I.puntos)); b.onclick = function (e) { e.stopPropagation(); menu(b, c); }; f.appendChild(b); }
+    });
+    if (!filas.length) { var v = el('div', { 'class': 'cxg cxvacio' }); v.textContent = q ? 'No hay charlas con esa búsqueda.' : 'Sus charlas van a aparecer acá.'; h.appendChild(v); }
+    obsHist.observe(h, { childList: true });
+  }
+  function cerrarMenu() { var m = $id('cxmn'); if (m) m.remove(); }
+  function menu(b, c) {
+    cerrarMenu();
+    var m = el('div', { id: 'cxmn', role: 'menu' });
+    [['Renombrar', renombrar], [c.pinned ? 'Dejar de fijar' : 'Fijar arriba', fijar], ['Compartir', compartirCharla], ['Exportar', function (x) { location.href = '/chats/' + x.id + '/export'; }], ['Eliminar', eliminar, 'm']].forEach(function (o) { var i = el('button', { type: 'button', role: 'menuitem', 'class': o[2] || '' }); i.textContent = o[0]; i.onclick = function (e) { e.stopPropagation(); cerrarMenu(); o[1](c); }; m.appendChild(i); });
+    document.body.appendChild(m); var r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4)) + 'px'; m.firstChild.focus();
+  }
+  function parchar(c, cuerpo) { return fetch('/chats/' + c.id, { method: 'PATCH', body: JSON.stringify(cuerpo) }).then(function (r) { if (!r.ok) throw 0; loadHist(); }).catch(function () { aviso('No se pudo guardar el cambio'); }); }
+  function renombrar(c) { dialogo({ titulo: 'Renombrar la charla', valor: c.title, aceptar: 'Guardar' }).then(function (t) { if (t && t.trim() && t.trim() !== c.title) parchar(c, { title: t.trim() }); }); }
+  function fijar(c) { parchar(c, { pinned: !c.pinned }); }
+  function compartir(texto, titulo) {
+    if (navigator.share) { navigator.share({ title: titulo || 'Calex', text: texto }).catch(function () {}); return; }
+    navigator.clipboard.writeText(texto).then(function () { aviso('Copiado para compartir'); }, function () { aviso('No se pudo copiar'); });
+  }
+  function compartirCharla(c) { fetch('/chats/' + c.id + '/export').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { compartir(t, c.title); }).catch(function () { aviso('No se pudo compartir'); }); }
+  function eliminar(c) {
+    borrando[c.id] = 1; decorar();
+    var t = setTimeout(hacer, 5600), hecho = false;
+    function hacer() { if (hecho) return; hecho = true; removeEventListener('pagehide', hacer); fetch('/chats/' + c.id, { method: 'DELETE', keepalive: true }).then(function () { delete borrando[c.id]; try { if (typeof chatId !== 'undefined' && chatId === c.id) newChat(); } catch (e) {} loadHist(); }); }
+    addEventListener('pagehide', hacer);
+    aviso('Charla eliminada', function () { hecho = true; clearTimeout(t); removeEventListener('pagehide', hacer); delete borrando[c.id]; loadHist(); });
+  }
+
+  /* ---------- mensajes, bajar al final y borrador ---------- */
+  function mensajes() {
+    var log = $id('log'); if (!log) return;
+    log.querySelectorAll('.m.u:not([data-cx])').forEach(function (m) {
+      m.dataset.cx = '1'; var texto = m.dataset.raw || m.innerText, b = el('button', { type: 'button', 'class': 'cxed' }, 'Editar');
+      b.onclick = function (e) { e.stopPropagation(); var q = $id('q'); q.value = texto; q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); };
+      m.appendChild(b);
+    });
+    log.querySelectorAll('.m.a .acts:not([data-cx])').forEach(function (a) {
+      a.dataset.cx = '1'; var b = el('button', { type: 'button', title: 'Compartir', 'aria-label': 'Compartir' }); b.textContent = 'Compartir';
+      b.onclick = function () { var m = a.parentNode, c = m.cloneNode(true); c.querySelectorAll('.acts').forEach(function (x) { x.remove(); }); compartir(m.dataset.raw || c.innerText); }; a.appendChild(b);
+    });
+  }
+  function bajar() {
+    var log = $id('log'), comp = $id('comp'); if (!log || !comp) return;
+    var b = el('button', { type: 'button', id: 'cxdown', 'aria-label': 'Ir al final de la charla' }, ico(I.abajo)); document.body.appendChild(b);
+    function ver() { var lejos = log.scrollHeight - log.scrollTop - log.clientHeight > 240 && !!log.querySelector('.m'); if (lejos) { var r = comp.getBoundingClientRect(); b.style.left = (r.left + r.width / 2 - 20) + 'px'; b.style.top = (r.top - 50) + 'px'; } b.classList.toggle('on', lejos); }
+    b.onclick = function () { log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }); };
+    log.addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver);
+  }
+  function borrador() {
+    var q = $id('q'), f = $id('row'); if (!q) return;
+    try { var g = localStorage.getItem('calex-borrador'); if (g && !q.value) { q.value = g; q.dispatchEvent(new Event('input', { bubbles: true })); } } catch (e) {}
+    function guardar() { try { if (q.value) localStorage.setItem('calex-borrador', q.value.slice(0, 8000)); else localStorage.removeItem('calex-borrador'); } catch (e) {} }
+    q.addEventListener('input', guardar); if (f) f.addEventListener('submit', function () { setTimeout(guardar, 60); });
+  }
+
+  function iniciar() {
+    var local = false; try { local = typeof IS_LOCAL !== 'undefined' && IS_LOCAL; } catch (e) {}
+    if (local || /[?&]assist=/.test(location.search)) return;
+    var st = el('style', { id: 'calex-completa' }); st.textContent = CSS; document.head.appendChild(st);
+    var ov = $id('ov'); if (ov) new MutationObserver(function () { if (ov.classList.contains('on')) setTimeout(ordenar, 150); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    var h = $id('hist'); if (h) { obsHist = new MutationObserver(decorar); obsHist.observe(h, { childList: true }); decorar(); }
+    var log = $id('log'); if (log) { new MutationObserver(mensajes).observe(log, { childList: true, subtree: true }); mensajes(); }
+    addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#cxmn')) cerrarMenu(); });
+    addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if ($id('cxmn')) cerrarMenu(); else if (ov && ov.classList.contains('on') && !document.querySelector('.cxm')) ov.classList.remove('on'); });
+    bajar(); borrador();
+  }
+  if (document.readyState === 'complete') iniciar(); else addEventListener('load', iniciar);
+})();
