@@ -6,7 +6,7 @@ HOME_URL="${CALEX_URL:-https://calex.federicoreta773.workers.dev}"
 URL="$HOME_URL"; SIZE="1180,820"; VOZ=0
 case "$1" in
   --voz) VOZ=1; URL="$HOME_URL/?assist=1&style=pc"; SIZE="480,800" ;;
-  --version) echo "Calex 3.2 para Linux"; exit 0 ;;
+  --version) echo "Calex 3.3 para Linux"; exit 0 ;;
   -h|--help) echo "Uso: calex [--voz | --version]"; exit 0 ;;
 esac
 

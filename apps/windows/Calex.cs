@@ -16,8 +16,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("Calex")]
 [assembly: AssemblyProduct("Calex")]
-[assembly: AssemblyVersion("3.2.0.0")]
-[assembly: AssemblyFileVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyFileVersion("3.3.0.0")]
 
 class Bandeja : Form
 {
@@ -39,6 +39,8 @@ class Bandeja : Form
     voz.Font = new Font(voz.Font, FontStyle.Bold);
     m.Items.Add("Abrir Calex", null, delegate { Calex.Abrir(false); });
     m.Items.Add(new ToolStripSeparator());
+    m.Items.Add("Tareas en segundo plano…", null, delegate { try { Process.Start(Application.ExecutablePath, "--tareas"); } catch { } });
+    m.Items.Add("Guíame en cualquier programa…", null, delegate { try { Process.Start(Application.ExecutablePath, "--pc"); } catch { } });
     m.Items.Add("Calex ve y usa una ventana…", null, delegate { try { Process.Start(Application.ExecutablePath, "--pc"); } catch { } });
     m.Items.Add("Ver notificaciones\tCtrl+Espacio", null, delegate { Calex.Avisos(true); Calex.Orden("Local\\Calex.Avisos.Abrir"); });
     ToolStripMenuItem avisos = new ToolStripMenuItem("Notificaciones de Calex"); avisos.Checked = Calex.QuiereAvisos();
@@ -73,7 +75,7 @@ static class Calex
   const string Home = "https://calex.federicoreta773.workers.dev";
   const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-  public const string Version = "3.2";
+  public const string Version = "3.3";
   public static Mutex Unico;
 
   // Descarga la versión nueva del sitio de Calex, comprueba su huella y reemplaza este programa. Siempre pregunta antes.
@@ -168,6 +170,7 @@ static class Calex
   [STAThread]
   static void Main(string[] args)
   {
+    if (Array.IndexOf(args, "--tareas") >= 0) { Tareas.Main(); return; }
     if (Array.IndexOf(args, "--pc") >= 0) { ControlPC.Main(); return; }
     if (Array.IndexOf(args, "--avisos") >= 0) { Programa.Main(args); return; }
     bool voz = Array.IndexOf(args, "--voz") >= 0, soloBandeja = Array.IndexOf(args, "--bandeja") >= 0, primero;

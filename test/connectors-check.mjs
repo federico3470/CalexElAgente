@@ -84,4 +84,7 @@ try {
   t("quien no vinculó nada no ve conectores en su prompt", !/CONECTORES/.test(lastAI.input.messages[0].content));
   await post("/connectors/disconnect", { id: "gmail" }, a); t("desvincular borra la conexión", !(await (await call("/connectors", {}, a)).json()).list.find((x) => x.id === "gmail").connected);
 } catch (e) { bad++; console.log("FALLÓ:", e.stack || e); }
+{ db.exec("DELETE FROM hits"); const ck = await guest(); const j = await (await post("/connectors/connect", { id: "google" }, ck)).json(); if (!j.url) console.log("respuesta:", JSON.stringify(j), String(ck).slice(0, 12)); const u = new URL(j.url), sc = u.searchParams.get("scope");
+  const r = await call("/connectors/callback?code=G-OK&state=" + u.searchParams.get("state"), {}, ck); const l = (await (await call("/connectors", {}, ck)).json()).list.filter((x) => x.connected).map((x) => x.id).sort().join();
+  t("todo Google: un solo permiso vincula Gmail, Calendar y Drive", /gmail\.send/.test(sc) && /calendar\.events/.test(sc) && /drive\.readonly/.test(sc) && r.status === 302 && l === "calendar,drive,gmail", sc + " | " + r.status + " | " + l); }
 console.log(`\n${pass} correctas, ${bad} fallidas.`); process.exit(bad ? 1 : 0);

@@ -17,7 +17,7 @@
   var MAX_SHEET_COLS = 200;
   var MAX_SLIDES = 200;
 
-  var TYPES = ['pdf', 'docx', 'xlsx', 'pptx', 'txt', 'csv', 'html', 'json', 'md', 'svg', 'ics', 'xml', 'zip'];
+  var TYPES = ['pdf', 'docx', 'xlsx', 'pptx', 'txt', 'csv', 'html', 'json', 'md', 'svg', 'ics', 'xml', 'zip', 'py', 'js', 'ts', 'css', 'java', 'kt', 'c', 'cpp', 'cs', 'php', 'sql', 'sh', 'srt', 'vcf', 'yaml'];
   var MIME = {
     pdf: 'application/pdf',
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -31,15 +31,17 @@
     svg: 'image/svg+xml;charset=utf-8',
     ics: 'text/calendar;charset=utf-8',
     xml: 'application/xml;charset=utf-8',
-    zip: 'application/zip'
+    zip: 'application/zip',
+    py: 'text/x-python;charset=utf-8', js: 'text/javascript;charset=utf-8', ts: 'text/plain;charset=utf-8', css: 'text/css;charset=utf-8', java: 'text/plain;charset=utf-8', kt: 'text/plain;charset=utf-8', c: 'text/plain;charset=utf-8', cpp: 'text/plain;charset=utf-8', cs: 'text/plain;charset=utf-8', php: 'text/plain;charset=utf-8', sql: 'text/plain;charset=utf-8', sh: 'text/x-shellscript;charset=utf-8', srt: 'application/x-subrip;charset=utf-8', vcf: 'text/vcard;charset=utf-8', yaml: 'text/yaml;charset=utf-8'
   };
   var LABELS = {
     pdf: 'PDF', docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint', txt: 'Texto', csv: 'CSV',
-    html: 'HTML', json: 'JSON', md: 'Markdown', svg: 'SVG', ics: 'Calendario', xml: 'XML', zip: 'ZIP'
+    html: 'HTML', json: 'JSON', md: 'Markdown', svg: 'SVG', ics: 'Calendario', xml: 'XML', zip: 'ZIP',
+    py: 'Python', js: 'JavaScript', ts: 'TypeScript', css: 'CSS', java: 'Java', kt: 'Kotlin', c: 'C', cpp: 'C++', cs: 'C#', php: 'PHP', sql: 'SQL', sh: 'script de Linux', srt: 'subtítulos', vcf: 'contacto', yaml: 'YAML'
   };
   var ALIAS = {
     word: 'docx', doc: 'docx', excel: 'xlsx', xls: 'xlsx', powerpoint: 'pptx', ppt: 'pptx',
-    markdown: 'md', htm: 'html', text: 'txt', texto: 'txt', calendario: 'ics', ical: 'ics'
+    markdown: 'md', htm: 'html', python: 'py', javascript: 'js', typescript: 'ts', yml: 'yaml', text: 'txt', texto: 'txt', calendario: 'ics', ical: 'ics'
   };
 
   function normType(t) {

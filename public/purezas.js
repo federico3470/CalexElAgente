@@ -70,6 +70,18 @@
     'html body:not(.tv) #side,html body #ov,html body #set,html body #ep,html body #cnp,html body header.open nav,html body .pmb,html body #wbc{transition-duration:.1s!important;transition-delay:0s!important;animation-duration:.1s!important;animation-delay:0s!important}',
     /* ---- en reposo no se dibuja: las pantallas con frecuencia variable bajan solas ---- */
     'html.cx-reposo *,html.cx-reposo *::before,html.cx-reposo *::after{animation-play-state:paused!important}'
+    ,
+    /* ---- fluidez estilo iOS: respuesta inmediata al toque y resorte suave, solo moviendo transform y opacidad ---- */
+    ':root{--iosx:cubic-bezier(.32,.72,0,1);--iosm:.28s}',
+    'html body:not(.tv) button,html body:not(.tv) a,html body:not(.tv) .tile,html body:not(.tv) [role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+    'html body:not(.tv):not(#_) button:not(:disabled):active{transform:scale(.96)!important;transition:transform .06s linear!important}',
+    'html body:not(.tv) #log,html body:not(.tv) #hist,html body:not(.tv) .cxf-list,html body:not(.tv) #cxb{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}',
+    'html body:not(.tv) #log>.m:not(:nth-last-child(-n+6)){content-visibility:auto;contain-intrinsic-size:auto 120px}',
+    'html body:not(.tv):not(#_) .cxf-sheet{transition:transform var(--iosm) var(--iosx),opacity .16s linear!important}',
+    'html body:not(.tv):not(#_) #side{transition:transform var(--iosm) var(--iosx),opacity .16s linear!important}',
+    '@keyframes iosin{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}',
+    'html body:not(.tv):not(#_) #ov.on #set,html body:not(.tv):not(#_) .cxm>div,html body:not(.tv):not(#_) #cxmn{animation:iosin var(--iosm) var(--iosx) both!important}',
+    '@media(prefers-reduced-motion:reduce){html body:not(#_) *{animation-duration:.01ms!important;transition-duration:.01ms!important}}'
   ].join('\n');
 
   /* Reposo adaptativo: sin tocar nada durante unos segundos (y sin respuestas, voz ni guía en curso) se detienen las animaciones.

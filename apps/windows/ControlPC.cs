@@ -55,6 +55,9 @@ static class Ventanas
     EnumWindows(delegate(IntPtr h, IntPtr x) { R r; if (IsWindowVisible(h) && !IsIconic(h) && GetWindowRect(h, out r) && r.Ri - r.L > 200 && r.B - r.T > 150 && Permitida(h) && Titulo(h) != "Program Manager") l.Add(new Destino { H = h, Titulo = Titulo(h) }); return true; }, IntPtr.Zero);
     return l;
   }
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static void AlFrente(IntPtr h) { SetForegroundWindow(h); }
+  public static bool EstaAlFrente(IntPtr h) { return GetForegroundWindow() == h; }
   // foto de esa ventana solamente, aunque esté tapada
   public static byte[] Foto(IntPtr h)
   {
@@ -141,6 +144,7 @@ class ControlPC : Window
   readonly TextBlock preguntaTexto = UI.T("", 14, Brushes.White, FontWeights.SemiBold);
   readonly Image vista = new Image { MaxHeight = 150, Margin = new Thickness(0, 8, 0, 0) };
   readonly Button empezar, detener, autorizar; readonly ScrollViewer rollo;
+  readonly Foco foco = new Foco(); bool guiando; Button guiame;
   TaskCompletionSource<bool> respuesta; volatile bool parar; bool corriendo;
 
   ControlPC()
@@ -150,13 +154,15 @@ class ControlPC : Window
     DockPanel d = new DockPanel { Margin = new Thickness(18) }; Content = d;
     StackPanel arriba = new StackPanel(); DockPanel.SetDock(arriba, Dock.Top); d.Children.Add(arriba);
     arriba.Children.Add(UI.T("Calex en su PC", 22, Brushes.White, FontWeights.Bold));
+    PreviewKeyDown += delegate { };
     TextBlock av = UI.T("Calex ve solo la ventana elegida y envía su captura a la nube. Le pregunta antes de cada paso.", 12.5, UI.B(180, 255, 255, 255), FontWeights.Normal); av.TextWrapping = TextWrapping.Wrap; av.Margin = new Thickness(0, 4, 0, 14); arriba.Children.Add(av);
     autorizar = Boton("Autorizar esta computadora", false); autorizar.Click += delegate { Autorizar(); }; autorizar.Margin = new Thickness(0, 0, 0, 12); arriba.Children.Add(autorizar);
     arriba.Children.Add(UI.T("Ventana", 12, UI.B(170, 255, 255, 255), FontWeights.SemiBold)); arriba.Children.Add(ventanas);
     ventanas.DropDownOpened += delegate { Cargar(); };
     arriba.Children.Add(UI.T("¿Qué necesita?", 12, UI.B(170, 255, 255, 255), FontWeights.SemiBold)); pedido.Margin = new Thickness(0, 6, 0, 10); arriba.Children.Add(pedido);
-    StackPanel bs = new StackPanel { Orientation = Orientation.Horizontal }; empezar = Boton("Empezar", true); detener = Boton("Detener (Esc)", false); detener.IsEnabled = false; detener.Margin = new Thickness(10, 0, 0, 0); bs.Children.Add(empezar); bs.Children.Add(detener); arriba.Children.Add(bs);
-    empezar.Click += delegate { Correr(); }; detener.Click += delegate { Parar(); };
+    StackPanel bs = new StackPanel { Orientation = Orientation.Horizontal }; empezar = Boton("Empezar", true); detener = Boton("Detener (Esc)", false); detener.IsEnabled = false; detener.Margin = new Thickness(10, 0, 0, 0); guiame = Boton("Guíame", false); guiame.Margin = new Thickness(0, 0, 10, 0); guiame.ToolTip = "Ilumina lo que hay que tocar y usted lo toca. Calex no pulsa nada."; bs.Children.Add(guiame); bs.Children.Add(empezar); bs.Children.Add(detener); arriba.Children.Add(bs);
+    guiame.Click += delegate { guiando = true; Correr(); };
+    empezar.Click += delegate { guiando = false; Correr(); }; detener.Click += delegate { Parar(); };
     preguntaTexto.TextWrapping = TextWrapping.Wrap; preguntaTexto.Margin = new Thickness(0, 14, 0, 8); pregunta.Children.Add(preguntaTexto);
     WrapPanel sn = new WrapPanel(); Button si = Boton("Solo esta acción", true), siempre = Boton("Autorizar todo en este chat", false), no = Boton("No", false); si.Margin = siempre.Margin = no.Margin = new Thickness(0, 0, 8, 8); siempre.ToolTip = "Hace los demás pasos sin preguntar hasta que cierre esta ventana, salvo los delicados (enviar, borrar, pagar…)"; sn.Children.Add(si); sn.Children.Add(siempre); sn.Children.Add(no); pregunta.Children.Add(sn); arriba.Children.Add(pregunta);
     si.Click += delegate { Responder(true); }; siempre.Click += delegate { todo = true; Responder(true); }; no.Click += delegate { Responder(false); };
@@ -178,7 +184,7 @@ class ControlPC : Window
   void Anotar(string t) { TextBlock x = UI.T(t, 13, UI.B(215, 255, 255, 255), FontWeights.Normal); x.TextWrapping = TextWrapping.Wrap; x.Margin = new Thickness(0, 0, 0, 7); diario.Children.Add(x); rollo.ScrollToEnd(); }
 
   // código propio de esta PC, guardado cifrado para este usuario de Windows
-  static string Codigo(bool nuevo)
+  public static string Codigo(bool nuevo)
   {
     using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Clave))
     {
@@ -198,7 +204,7 @@ class ControlPC : Window
   bool todo; // «autorizar todo»: dura mientras esta ventana siga abierta o hasta Detener
   // aun con «autorizar todo», estas acciones siempre preguntan
   static readonly Regex Delicado = new Regex(@"envi|send|borr|elimin|delete|remove|quitar|descart|discard|vaciar|compr|buy|purchase|pagar|pago|payment|transfer|public|publish|post|submit|confirm|acept|accept|instal|install|permit|allow|compart|share|cerrar sesi|sign ?out|format|restabl|reset|reemplaz|overwrite|sobrescrib|guardar|save|^s[ií]$|^yes$|^ok$|^aceptar$", RegexOptions.IgnoreCase);
-  void Parar() { todo = false; parar = true; Responder(false); }
+  void Parar() { todo = false; parar = true; foco.Cerrar(false, true); Responder(false); }
   void Responder(bool si) { pregunta.Visibility = Visibility.Collapsed; var r = respuesta; respuesta = null; if (r != null) r.TrySetResult(si); }
   Task<bool> Preguntar(string t) { preguntaTexto.Text = t; pregunta.Visibility = Visibility.Visible; respuesta = new TaskCompletionSource<bool>(); Topmost = true; Activate(); return respuesta.Task; }
 
@@ -234,6 +240,23 @@ class ControlPC : Window
         var j = await Task.Run(() => Enviar(codigo, cuerpo));
         if (parar) break;
         string accion = S(j, "accion"), dice = S(j, "explicacion");
+        if (guiando && (accion == "abrir" || accion == "buscar" || accion == "pulsar" || accion == "escribir"))
+        {
+          WindowState = WindowState.Minimized; bool sigue;
+          if (accion == "abrir" || accion == "buscar")
+          {
+            string q = S(j, "texto"), titulo = accion == "abrir" ? "Abra «" + q + "»" : "Busque en internet: " + q;
+            await Task.Delay(250); sigue = await foco.Mostrar("Paso " + paso, titulo, (accion == "abrir" ? "Toque el botón Inicio, escriba el nombre y ábrala. Después toque «Listo, siguiente»." : "Hágalo en su navegador y después toque «Listo, siguiente».") + "\n" + dice, null, false);
+            if (!sigue) break; await Task.Delay(600); Destino otra = Ventanas.Nueva(Ventanas.Lista()); if (otra != null) v = otra; hechos.Add(titulo + " (hecho por el usuario)"); continue;
+          }
+          int ig; int.TryParse(S(j, "id"), out ig); Mando mg = mandos.FirstOrDefault(x => x.Id == ig); if (mg == null) { Anotar("El paso propuesto no es válido."); WindowState = WindowState.Normal; break; }
+          string ng = mg.Nombre.Length > 70 ? mg.Nombre.Substring(0, 70) : mg.Nombre, tg = S(j, "texto");
+          Ventanas.AlFrente(v.H); await Task.Delay(450);
+          System.Windows.Automation.AutomationElement el = mg.E;
+          sigue = await foco.Mostrar("Paso " + paso, accion == "pulsar" ? "Toque «" + ng + "»" : "Escriba en «" + ng + "»", accion == "pulsar" ? dice : "Escriba: " + tg + "\nCuando termine, toque «Listo, siguiente».\n" + dice, () => el.Current.BoundingRectangle, accion == "pulsar");
+          if (!sigue) break; hechos.Add((accion == "pulsar" ? "el usuario tocó «" : "el usuario escribió en «") + ng + "»"); await Task.Delay(1200); continue;
+        }
+        if (guiando) { WindowState = WindowState.Normal; Anotar((accion == "listo" ? "Listo. " : "No puedo seguir la guía. ") + dice); break; }
         if (accion == "abrir" || accion == "buscar")
         {
           string q = S(j, "texto"); var app = new KeyValuePair<string, string>(null, null);
@@ -249,6 +272,16 @@ class ControlPC : Window
           else if (accion == "buscar") { Anotar("Listo. La búsqueda quedó abierta en su navegador."); break; }
           continue;
         }
+        if (accion == "enter" && !guiando && !sin)
+        {
+          int ie; int.TryParse(S(j, "id"), out ie); Mando me = mandos.FirstOrDefault(x => x.Id == ie); if (me == null) { Anotar("El paso propuesto no es válido."); break; }
+          // Enter puede enviar o confirmar: se pregunta siempre, aun con «autorizar todo»
+          if (!await Preguntar("Presionar Enter en «" + me.Nombre + "». La ventana pasará al frente.\n\n" + dice)) { Anotar("No se hizo el paso."); break; }
+          if (parar || !Ventanas.Permitida(v.H)) break;
+          Ventanas.AlFrente(v.H); await Task.Delay(350); me.E.SetFocus(); await Task.Delay(150);
+          if (!Ventanas.EstaAlFrente(v.H)) { Anotar("No pude traer la ventana al frente; no presioné nada."); break; }
+          System.Windows.Forms.SendKeys.SendWait("{ENTER}"); hechos.Add("presioné Enter en «" + me.Nombre + "»"); Anotar("Hecho: Enter"); await Task.Delay(1500); continue;
+        }
         if (accion != "pulsar" && accion != "escribir") { Anotar((accion == "listo" ? "Listo. " : "No puedo seguir. ") + dice); break; }
         int id; int.TryParse(S(j, "id"), out id); Mando m2 = mandos.FirstOrDefault(x => x.Id == id); if (m2 == null) { Anotar("El paso propuesto no es válido."); break; }
         string texto = S(j, "texto"), nombre = m2.Nombre.Length > 80 ? m2.Nombre.Substring(0, 80) : m2.Nombre;
@@ -263,7 +296,7 @@ class ControlPC : Window
       }
     }
     catch (Exception e) { Anotar("Algo falló: " + e.Message); }
-    finally { corriendo = false; empezar.IsEnabled = true; detener.IsEnabled = false; ventanas.IsEnabled = true; pregunta.Visibility = Visibility.Collapsed; if (parar) Anotar("Detenido."); }
+    finally { foco.Cerrar(false, true); if (guiando) WindowState = WindowState.Normal; corriendo = false; empezar.IsEnabled = true; detener.IsEnabled = false; ventanas.IsEnabled = true; pregunta.Visibility = Visibility.Collapsed; if (parar) Anotar("Detenido."); }
   }
 
   public static void Main()

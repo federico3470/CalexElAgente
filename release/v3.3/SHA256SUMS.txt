@@ -1,0 +1,8 @@
+b01ba4b33192a579504d14516769afd331b0090c9b42ff2eb08b902bac90415c *Calex-3.3.apk
+d6cceb222d5a3a0f81dadbd1fa9c637a1ead625c7f1b845ec05f133a5c150d47 *Calex-3.3v-GTV.apk
+d49073f9609ad6f1c4ca671bd4ef7645db84cce2e084b1c51255468b59e80089 *Calex-Auto-3.3.apk
+b8011c70b00a49af0e266ae189c1af3ce1d7a7f317d66c2bf86a7e2cbccecd23 *Calex-3.3.exe
+24fb3883641d2def267e2ab67eec9cd5ab99636b122dc7a61a4e2d5e0b1c64b2 *Calex-iPhone.mobileconfig
+112116abe441d0878554479bafb5b4cd3884a6237d3cba2fecdd6017919fad04 *calex_3.3_all.deb
+0dac8efc6cb31f97640ffb14fb3b05f0b9d95ea38f266aa29a5aaef5cffae5b2 *Calex-3.3-linux.tar.gz
+2f35e411854cc64b18db1bec87a013d7910e3777dee5b3c54bbac13e28f5e8a8 *calex-3.3-1-any.pkg.tar.zst

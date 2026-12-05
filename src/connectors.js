@@ -68,8 +68,11 @@ export async function describe(uid, { env, store }) {
 }
 export const connectedIds = async (uid, ctx) => Object.keys(await ctx.store.all(uid));
 
+// «todo Google»: un solo permiso vincula Gmail, Calendar y Drive a la vez
+const DE_GOOGLE = () => Object.entries(CONNECTORS).filter(([, c]) => c.kind === "oauth" && c.prov === "google");
+const conector = (id) => (id === "google" ? { name: "Google", kind: "oauth", prov: "google", scope: [...new Set(DE_GOOGLE().flatMap(([, c]) => c.scope.split(" ")))].join(" ") } : CONNECTORS[id]);
 export async function begin(id, { env, uid, store, base, app }) {
-  const c = CONNECTORS[id]; if (!c || c.kind !== "oauth") throw new Error("Conector desconocido");
+  const c = conector(id); if (!c || c.kind !== "oauth") throw new Error("Conector desconocido");
   if (!ready(c, env)) throw new Error("Este conector aún no está activado en el servidor (falta " + PROVIDERS[c.prov].id + ")");
   const p = PROVIDERS[c.prov], state = rnd(18), verifier = p.pkce ? rnd(32) : null;
   const qs = new URLSearchParams({ client_id: env[p.id], redirect_uri: base + "/connectors/callback", response_type: "code", scope: c.scope, state, ...p.extra });
@@ -87,10 +90,14 @@ export async function finish(params, { env, store, base }) {
   const st = await store.takeState(params.get("state") || ""); if (!st) throw Object.assign(new Error("El enlace caducó. Inténtalo de nuevo."), { app: false });
   const fail = (m) => Object.assign(new Error(m), { app: st.app, id: st.id });
   if (params.get("error")) throw fail("Cancelaste la vinculación");
-  const c = CONNECTORS[st.id], p = PROVIDERS[c.prov];
+  const c = conector(st.id), p = PROVIDERS[c.prov];
   let j; try { j = await exchange(p, env, { grant_type: "authorization_code", code: params.get("code") || "", redirect_uri: base + "/connectors/callback", ...(st.verifier && { code_verifier: st.verifier }) }); } catch (e) { throw fail("No se pudo vincular " + c.name + ": " + e.message); }
-  await store.put(st.uid, st.id, { access: j.access_token, refresh: j.refresh_token || "", exp: j.expires_in ? Date.now() + j.expires_in * 1000 : 0, at: Date.now() });
-  return { id: st.id, app: st.app };
+  const ficha = { access: j.access_token, refresh: j.refresh_token || "", exp: j.expires_in ? Date.now() + j.expires_in * 1000 : 0, at: Date.now() };
+  // si en Google se desmarcó algún permiso, solo queda vinculado lo que sí se autorizó
+  const dados = j.scope ? new Set(String(j.scope).split(/\s+/)) : null, ids = st.id === "google" ? DE_GOOGLE().filter(([, x]) => !dados || x.scope.split(" ").every((s) => dados.has(s))).map(([k]) => k) : [st.id];
+  if (!ids.length) throw fail("No se autorizó ningún permiso de Google");
+  for (const k of ids) await store.put(st.uid, k, ficha);
+  return { id: st.id === "google" ? ids[0] : st.id, app: st.app };
 }
 export async function saveToken(id, fields, { uid, store }) {
   const c = CONNECTORS[id]; if (!c || c.kind !== "token") throw new Error("Conector desconocido");

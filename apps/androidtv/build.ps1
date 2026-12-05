@@ -1,4 +1,4 @@
-# Compila Calex-3.2v-GTV.apk (Google TV / Android TV) sin Gradle. Necesita D:\Android (JDK 17 + SDK con platforms;android-34 y build-tools;34.0.0).
+# Compila Calex-3.3v-GTV.apk (Google TV / Android TV) sin Gradle. Necesita D:\Android (JDK 17 + SDK con platforms;android-34 y build-tools;34.0.0).
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $jh = (Get-ChildItem D:\Android\jdk -Directory | Select-Object -First 1).FullName; $env:JAVA_HOME = $jh; $env:Path = "$jh\bin;" + $env:Path
@@ -13,11 +13,11 @@ New-Item -ItemType Directory -Force res\mipmap-xxxhdpi, res\drawable-xhdpi | Out
 $ic = New-Object Drawing.Bitmap 192,192; $g = [Drawing.Graphics]::FromImage($ic); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($logo,0,0,192,192); $g.Dispose(); $ic.Save("$PSScriptRoot\res\mipmap-xxxhdpi\ic_launcher.png",[Drawing.Imaging.ImageFormat]::Png); $ic.Dispose()
 $bn = New-Object Drawing.Bitmap 320,180; $g = [Drawing.Graphics]::FromImage($bn); $g.SmoothingMode='AntiAlias'; $g.TextRenderingHint='AntiAliasGridFit'
 $br = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.Point]::new(0,0)),([Drawing.Point]::new(320,180)),([Drawing.Color]::FromArgb(15,17,21)),([Drawing.Color]::FromArgb(24,60,90)); $g.FillRectangle($br,0,0,320,180)
-$g.DrawImage($logo,28,42,96,96); $f = New-Object Drawing.Font "Segoe UI Semibold",30; $g.DrawString("Calex TV",$f,[Drawing.Brushes]::White,140,52); $f2 = New-Object Drawing.Font "Segoe UI",12; $g.DrawString("Asistente de la familia · mando y voz",$f2,[Drawing.Brushes]::LightGray,142,100); $g.Dispose()
+$g.DrawImage($logo,28,42,96,96); $f = New-Object Drawing.Font "Segoe UI Semibold",30; $g.DrawString("Calex TV",$f,[Drawing.Brushes]::White,140,52); $f2 = New-Object Drawing.Font "Segoe UI",12; $g.DrawString("Su asistente · mando y voz",$f2,[Drawing.Brushes]::LightGray,142,100); $g.Dispose()
 $bn.Save("$PSScriptRoot\res\drawable-xhdpi\banner.png",[Drawing.Imaging.ImageFormat]::Png); $bn.Dispose(); $logo.Dispose()
 
 Run "$bt\aapt2.exe" @("compile", "--dir", "res", "-o", "$b\res.zip")
-Run "$bt\aapt2.exe" @("link", "-o", "$b\base.apk", "-I", $jar, "--manifest", "AndroidManifest.xml", "--min-sdk-version", "23", "--target-sdk-version", "34", "--version-code", "26", "--version-name", "3.2v GTV", "$b\res.zip", "--java", "$b\gen")
+Run "$bt\aapt2.exe" @("link", "-o", "$b\base.apk", "-I", $jar, "--manifest", "AndroidManifest.xml", "--min-sdk-version", "23", "--target-sdk-version", "34", "--version-code", "27", "--version-name", "3.3v GTV", "$b\res.zip", "--java", "$b\gen")
 $src = @(Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName) + @(Get-ChildItem "$b\gen" -Recurse -Filter *.java | ForEach-Object FullName)
 Run "javac" (@("-source", "8", "-target", "8", "-Xlint:-options", "-bootclasspath", $jar, "-d", "$b\classes") + $src)
 $cls = @(Get-ChildItem "$b\classes" -Recurse -Filter *.class | ForEach-Object FullName)
@@ -27,6 +27,6 @@ Run "$bt\zipalign.exe" @("-f", "-p", "4", "$b\base.apk", "$b\aligned.apk")
 $ks = "$PSScriptRoot\..\android\calex-release.jks"
 if (-not (Test-Path $ks)) { Run "keytool" @("-genkeypair", "-keystore", $ks, "-alias", "calex", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-storepass", "calex-familia", "-keypass", "calex-familia", "-dname", "CN=Calex, O=Familia") }
 New-Item -ItemType Directory -Force "$PSScriptRoot\..\dist" | Out-Null
-Run "$bt\apksigner.bat" @("sign", "--ks", $ks, "--ks-pass", "pass:calex-familia", "--key-pass", "pass:calex-familia", "--out", "$PSScriptRoot\..\dist\Calex-3.2v-GTV.apk", "$b\aligned.apk")
-Run "$bt\apksigner.bat" @("verify", "--verbose", "$PSScriptRoot\..\dist\Calex-3.2v-GTV.apk")
-Get-Item "$PSScriptRoot\..\dist\Calex-3.2v-GTV.apk" | Select-Object FullName, Length
+Run "$bt\apksigner.bat" @("sign", "--ks", $ks, "--ks-pass", "pass:calex-familia", "--key-pass", "pass:calex-familia", "--out", "$PSScriptRoot\..\dist\Calex-3.3v-GTV.apk", "$b\aligned.apk")
+Run "$bt\apksigner.bat" @("verify", "--verbose", "$PSScriptRoot\..\dist\Calex-3.3v-GTV.apk")
+Get-Item "$PSScriptRoot\..\dist\Calex-3.3v-GTV.apk" | Select-Object FullName, Length

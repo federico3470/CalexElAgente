@@ -14,13 +14,13 @@ New-Item -ItemType Directory -Force res\mipmap-xxxhdpi, res\drawable-xhdpi | Out
 $ic = New-Object Drawing.Bitmap 192,192; $g = [Drawing.Graphics]::FromImage($ic); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($logo,0,0,192,192); $g.Dispose(); $ic.Save("$PSScriptRoot\res\mipmap-xxxhdpi\ic_launcher.png",[Drawing.Imaging.ImageFormat]::Png); $ic.Dispose()
 $bn = New-Object Drawing.Bitmap 320,180; $g = [Drawing.Graphics]::FromImage($bn); $g.SmoothingMode='AntiAlias'; $g.TextRenderingHint='AntiAliasGridFit'
 $br = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.Point]::new(0,0)),([Drawing.Point]::new(320,180)),([Drawing.Color]::FromArgb(15,17,21)),([Drawing.Color]::FromArgb(24,60,90)); $g.FillRectangle($br,0,0,320,180)
-$g.DrawImage($logo,28,42,96,96); $f = New-Object Drawing.Font "Segoe UI Semibold",30; $g.DrawString("Calex",$f,[Drawing.Brushes]::White,140,52); $f2 = New-Object Drawing.Font "Segoe UI",12; $g.DrawString("Asistente de la familia",$f2,[Drawing.Brushes]::LightGray,142,100); $g.Dispose()
+$g.DrawImage($logo,28,42,96,96); $f = New-Object Drawing.Font "Segoe UI Semibold",30; $g.DrawString("Calex",$f,[Drawing.Brushes]::White,140,52); $f2 = New-Object Drawing.Font "Segoe UI",12; $g.DrawString("Su asistente personal",$f2,[Drawing.Brushes]::LightGray,142,100); $g.Dispose()
 $bn.Save("$PSScriptRoot\res\drawable-xhdpi\banner.png",[Drawing.Imaging.ImageFormat]::Png); $bn.Dispose(); $logo.Dispose()
 
 Run "$bt\aapt2.exe" @("compile", "--dir", "res", "-o", "$b\res.zip")
 $mf = "$PSScriptRoot\AndroidManifest.xml"
 if ($Variant -eq "auto") { $m = Get-Content $mf -Raw -Encoding UTF8; $m = [regex]::Replace($m, "(?s)\s*<!--ASSIST-->.*?<!--/ASSIST-->", ""); $m = $m.Replace('package="com.calex.app"', 'package="com.calex.auto"').Replace('android:label="Calex" android:icon', 'android:label="Calex Auto" android:icon'); $mf = "$b\AndroidManifest.xml"; [IO.File]::WriteAllText($mf, $m, (New-Object Text.UTF8Encoding $false)) }
-Run "$bt\aapt2.exe" @("link", "-o", "$b\base.apk", "-I", $jar, "--manifest", $mf, "--min-sdk-version", "23", "--target-sdk-version", "34", "--version-code", "27", "--version-name", "3.2", "$b\res.zip", "--java", "$b\gen")
+Run "$bt\aapt2.exe" @("link", "-o", "$b\base.apk", "-I", $jar, "--manifest", $mf, "--min-sdk-version", "23", "--target-sdk-version", "34", "--version-code", "28", "--version-name", "3.3", "$b\res.zip", "--java", "$b\gen")
 $src = @(Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName) + @(Get-ChildItem "$b\gen" -Recurse -Filter *.java | ForEach-Object FullName)
 Run "javac" (@("-source", "8", "-target", "8", "-Xlint:-options", "-bootclasspath", $jar, "-d", "$b\classes") + $src)
 $cls = @(Get-ChildItem "$b\classes" -Recurse -Filter *.class | ForEach-Object FullName)

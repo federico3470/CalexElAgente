@@ -18,6 +18,10 @@
     abajo: '<path d="M12 5v14M6 13l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
   var CSS = [
+    'html:root body:not(#_):not(#__):not(#___) a.cxtk{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;margin:6px auto!important;padding:4px!important;color:var(--txt)!important;text-decoration:none!important;font-size:13.5px!important;font-variant-caps:normal!important;letter-spacing:0!important;opacity:1!important}.cxtk i{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}.cxtk:active i{transform:scale(.92)}',
+    '#cxq{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:0 4px}#cxq:empty{display:none}#cxq b{font-size:12.5px;color:var(--mut)}#cxq span{display:inline-flex;align-items:center;gap:6px;max-width:min(260px,70vw);padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;margin-bottom:6px}#cxq em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html:root body:not(#_):not(#__):not(#___) #cxq span button{display:grid!important;place-items:center!important;width:26px!important;height:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--mut)!important}html:root body:not(#_):not(#__):not(#___) #cxq .cxsep{margin-bottom:8px!important;padding:7px 15px!important;border:1px solid var(--acc)!important;border-radius:99px!important;background:transparent!important;color:var(--txt)!important;font-size:13px!important;cursor:pointer!important}',
+    '.cxnav{margin:6px 0;max-width:560px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);flex:none}.cxnav figcaption{display:flex;align-items:center;gap:6px;padding:9px 12px}.cxnav figcaption i{width:9px;height:9px;border-radius:50%;background:var(--line)}.cxnav a{margin-left:8px;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cxnav img{display:block;width:100%;height:auto}',
+    'html:root body:not(#_):not(#__):not(#___) .cxgo{display:block!important;width:100%!important;grid-column:1/-1!important;margin:6px 0 14px!important;padding:14px!important;border:0!important;border-radius:16px!important;background:var(--acc)!important;color:var(--onacc,#fff)!important;font-size:14.5px!important;font-variant-caps:normal!important;letter-spacing:0!important;cursor:pointer!important}',
     /* diálogo y aviso */
     '.cxm{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.6)}',
     '.cxm>div{width:min(400px,100%);box-sizing:border-box;padding:22px;border-radius:22px;background:var(--panel);color:var(--txt);border:1px solid var(--line)}.cxm h3{margin:0 0 8px;font-size:19px}.cxm p{margin:0 0 14px;color:var(--mut);line-height:1.5}.cxm input{width:100%;box-sizing:border-box;margin-bottom:14px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}',
@@ -101,12 +105,14 @@
     }).catch(function () { c.textContent = 'No se pudo cargar la memoria.'; });
   }
   function ayuda(p) {
-    p.innerHTML = '<h4>Ayuda</h4><div class="cxli"><span>Recorrido por la aplicación</span><button type="button" data-a="guia">Empezar</button></div><div class="cxli"><span>Funciones y tareas listas</span><button type="button" data-a="fun">Abrir</button></div><div class="cxli"><span>Novedades de esta versión</span><button type="button" data-a="nov">Ver</button></div><div class="cxli"><span>Aplicaciones para otros equipos</span><button type="button" data-a="desc">Descargas</button></div>' +
+    p.innerHTML = '<h4>Ayuda</h4><div class="cxli"><span>Recorrido por la aplicación</span><button type="button" data-a="guia">Empezar</button></div><div class="cxli"><span>Funciones y tareas listas</span><button type="button" data-a="fun">Abrir</button></div><div class="cxli"><span>Novedades de esta versión</span><button type="button" data-a="nov">Ver</button></div><div class="cxli"><span>Aplicaciones para otros equipos</span><button type="button" data-a="desc">Descargas</button></div><div class="cxli"><span>Modelos y licencias</span><button type="button" data-a="lic">Ver</button></div><div class="cxli"><span>Nuestro TikTok: @calex_ai</span><button type="button" data-a="tiktok">Abrir</button></div>' +
       '<h4>Atajos de teclado</h4><div class="cxk"><kbd>Enter</kbd><span>Enviar</span><kbd>Mayús + Enter</kbd><span>Nueva línea</span><kbd>Ctrl + K</kbd><span>Nueva charla</span><kbd>Ctrl + /</kbd><span>Ir a escribir</span><kbd>Ctrl + ,</kbd><span>Configuración</span><kbd>Ctrl + Alt + C</kbd><span>Asistente de voz</span><kbd>Esc</kbd><span>Cerrar</span></div>' +
       '<h4>Acerca de Calex</h4><p style="color:var(--mut);line-height:1.6">Su asistente personal. Puede equivocarse: confirme los datos importantes.<br>Compilación <span id="cxver"></span></p>';
     p.querySelector('#cxver').textContent = (document.querySelector('meta[name=build]') || {}).content || '—';
     p.addEventListener('click', function (e) {
       var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+      if (a === 'lic') { location.href = '/legal/licencias'; return; }
+      if (a === 'tiktok') { var u = 'https://www.tiktok.com/@calex_ai', N = window.CalexNative; if (N && N.openExternal) N.openExternal(u); else window.open(u, '_blank', 'noopener'); return; }
       if (a === 'desc') { window.open('https://calex.pages.dev', '_blank', 'noopener'); return; }
       $id('ov').classList.remove('on');
       if (a === 'guia' && window.startTour) window.startTour('start'); else if (a === 'fun' && window.openFunciones) window.openFunciones(); else if (a === 'nov' && $id('wbn')) $id('wbn').click();
@@ -200,7 +206,156 @@
     var log = $id('log'); if (log) { new MutationObserver(mensajes).observe(log, { childList: true, subtree: true }); mensajes(); }
     addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#cxmn')) cerrarMenu(); });
     addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if ($id('cxmn')) cerrarMenu(); else if (ov && ov.classList.contains('on') && !document.querySelector('.cxm')) ov.classList.remove('on'); });
-    bajar(); borrador();
+    bajar(); borrador(); tiktok(); cola(); formatos(); recordatorios(); todoGoogle();
+    /* lo que ve el navegador de Calex */
+    window.calexFoto = function (ev) {
+      var log = $id('log'); if (!log || !/^data:image\/jpeg;base64,/.test(ev.data || '') || !/^https:\/\//.test(ev.url || '')) return;
+      var f = el('figure', { 'class': 'cxnav' }, '<figcaption><i></i><i></i><i></i><a target="_blank" rel="noopener noreferrer"></a></figcaption><img alt="">');
+      var a = f.querySelector('a'); a.href = ev.url; a.textContent = ev.host; var img = f.querySelector('img'); img.src = ev.data; img.alt = 'Vista de ' + ev.host;
+      var ult = log.querySelectorAll('.m.a'); if (ult.length) log.insertBefore(f, ult[ult.length - 1]); else log.appendChild(f); log.scrollTop = log.scrollHeight;
+    };
+  }
+  function formatos() {
+    var fi = $id('fi'); if (!fi || typeof addFile !== 'function') return;
+    var OFI = /\.(docx|xlsx|pptx|odt|ods|odp)$/i, TXT = /\.(yaml|yml|srt|vtt|sql|java|kt|c|h|cpp|cs|php|rb|go|rs|swift|sh|ps1|bat|ini|toml|conf|tsv|rtf|ics|vcf|eml|svg|tex)$/i, antes = addFile;
+    fi.accept += ',.docx,.xlsx,.pptx,.odt,.ods,.odp,.yaml,.yml,.srt,.vtt,.sql,.java,.kt,.c,.h,.cpp,.cs,.php,.rb,.go,.rs,.swift,.sh,.ps1,.bat,.ini,.toml,.conf,.tsv,.rtf,.ics,.vcf,.eml,.tex';
+    addFile = function (f) {
+      if (!f || (!OFI.test(f.name) && !TXT.test(f.name))) return antes(f);
+      if (DOCS.length >= MAXD) { aviso('Máximo ' + MAXD + ' documentos por mensaje'); return Promise.resolve(); }
+      if (f.size > 8e6) { aviso('El archivo supera los 8 MB'); return Promise.resolve(); }
+      var p = OFI.test(f.name) ? oficina(f) : f.text();
+      return p.then(function (t) { t = String(t).trim(); if (!t) { aviso('«' + f.name + '» no tiene texto que leer'); return; } DOCS.push({ name: f.name, text: t.slice(0, 14000) }); renderPrev(); }).catch(function () { aviso('No se pudo leer «' + f.name + '»'); });
+    };
+  }
+  /* ---------- recordatorios y resumen del día ---------- */
+  function leerRec() { try { return JSON.parse(localStorage.getItem('calex-rec') || '[]'); } catch (e) { return []; } }
+  function guardarRec(l) { try { localStorage.setItem('calex-rec', JSON.stringify(l.slice(0, 60))); } catch (e) {} }
+  function entender(t) {
+    var s = String(t).trim(), m, ahora = new Date(), d;
+    if (!/^record[aá](r?me|me)?\b/i.test(s)) return null; s = s.replace(/^record[aá](r?me|me)?\s*/i, '');
+    if ((m = /\ben\s+(\d{1,3})\s*(minutos?|min|horas?|hs?)\b/i.exec(s))) d = new Date(Date.now() + m[1] * (/^h/i.test(m[2]) ? 36e5 : 6e4));
+    else if ((m = /(?:\b(hoy|ma[nñ]ana)\s+)?\ba las\s+(\d{1,2})(?:[:.](\d{2}))?(?:\s*(?:hs?|horas)\b)?(?:\s+de la\s+(tarde|noche|ma[nñ]ana))?/i.exec(s))) {
+      var h = +m[2], min = +(m[3] || 0); if (h > 23 || min > 59) return null; if (/tarde|noche/i.test(m[4] || '') && h < 12) h += 12;
+      d = new Date(); d.setHours(h, min, 0, 0); if (/ma[nñ]ana/i.test(m[1] || '')) d.setDate(d.getDate() + 1); else if (d <= ahora) d.setDate(d.getDate() + 1);
+    } else return null;
+    var que = (s.slice(0, m.index) + s.slice(m.index + m[0].length)).replace(/^\s*(que|de)\s+/i, '').replace(/\s+/g, ' ').trim();
+    return { id: Date.now() + '', cuando: d.getTime(), que: que || 'Recordatorio' };
+  }
+  function fecha(ms) { return new Date(ms).toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
+  function alCalendario(r) {
+    if (!window.CalexFiles) return; var f = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); }, que = r.que.replace(/[\r\n,;\\]/g, ' ');
+    CalexFiles.download('ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calex//ES', 'BEGIN:VEVENT', 'UID:' + r.id + '@calex', 'DTSTAMP:' + f(Date.now()), 'DTSTART:' + f(r.cuando), 'DTEND:' + f(r.cuando + 9e5), 'SUMMARY:' + que, 'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:' + que, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\n'), 'recordatorio');
+  }
+  function panelRec() {
+    var viejo = document.querySelector('.cxrec'); if (viejo) viejo.remove();
+    var d = el('div', { 'class': 'cxm cxrec' }, '<div role="dialog" aria-modal="true" aria-label="Recordatorios"><h3>Recordatorios</h3><p>Escriba en la charla, por ejemplo: «recordame a las 20 llamar a Ana». Avisan mientras Calex está abierto; para que suenen siempre, agréguelos al calendario.</p><div></div><footer><button type="button" class="p">Cerrar</button></footer></div>');
+    var c = d.firstChild.children[2], l = leerRec().sort(function (a, b) { return a.cuando - b.cuando; });
+    if (!l.length) c.innerHTML = '<div class="cxli"><span>No hay recordatorios.</span></div>';
+    l.forEach(function (r) { var f = el('div', { 'class': 'cxli' }, '<span></span><button type="button">Calendario</button><button type="button">Quitar</button>'); f.firstChild.textContent = r.que + ' · ' + fecha(r.cuando); f.children[1].onclick = function () { alCalendario(r); }; f.children[2].onclick = function () { guardarRec(leerRec().filter(function (x) { return x.id !== r.id; })); panelRec(); }; c.appendChild(f); });
+    d.querySelector('footer button').onclick = function () { d.remove(); }; d.onclick = function (e) { if (e.target === d) d.remove(); }; document.body.appendChild(d);
+  }
+  function vencidos() {
+    var l = leerRec(), ya = l.filter(function (r) { return r.cuando <= Date.now(); }); if (!ya.length) return;
+    guardarRec(l.filter(function (r) { return r.cuando > Date.now(); }));
+    ya.forEach(function (r) { try { if (window.Notification && Notification.permission === 'granted') new Notification('Calex', { body: r.que }); } catch (e) {} });
+    dialogo({ titulo: 'Recordatorio', texto: ya.map(function (r) { return r.que; }).join(' · '), aceptar: 'Entendido' });
+  }
+  function recordatorios() {
+    var antes = $id('bfn'), q = $id('q'); if (!antes || !q) return;
+    var h = new Date().getHours();
+    [['cxbres', 'Resumen del día', function () { var r = leerRec().filter(function (x) { return x.cuando - Date.now() < 864e5; }).map(function (x) { return x.que; }).join('; ').slice(0, 140); var t = 'Resumen del día: clima en Buenos Aires hoy, dólar, titulares, próximo feriado y un versículo breve.' + (r ? ' Mis recordatorios: ' + r : ''); if (innerWidth < 760) $id('side').classList.add('hide'); if (window.tvShow) window.tvShow('chat'); if (!busy) send(t); }],
+     ['cxbrec', 'Recordatorios', panelRec]].forEach(function (x) { var w = el('div', { 'class': 'sh', style: 'padding-bottom:0' }), b = el('button', { type: 'button', id: x[0] }); b.textContent = x[1]; b.onclick = x[2]; w.appendChild(b); antes.parentNode.parentNode.insertBefore(w, antes.parentNode); });
+    document.addEventListener('submit', function (e) {
+      if (!e.target || e.target.id !== 'row') return; var r = entender(q.value); if (!r) return;
+      e.preventDefault(); e.stopImmediatePropagation(); var l = leerRec(); l.push(r); guardarRec(l); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true }));
+      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (x) {}
+      var log = $id('log'); var v = log.querySelector('.empty'); if (v) v.remove(); var m = add('a', 'Anotado: «' + r.que + '», para el ' + fecha(r.cuando) + '. Le aviso mientras Calex esté abierto; en «Recordatorios» puede agregarlo al calendario.'); if (m) m.scrollIntoView({ block: 'end' });
+    }, true);
+    setInterval(vencidos, 15000); setTimeout(vencidos, 4000);
+    window.calexRec = { entender: entender };
+  }
+  /* ---------- un solo toque para todo Google ---------- */
+  function todoGoogle() {
+    var p = $id('cnp'); if (!p || typeof cnConnect !== 'function') return;
+    function poner() {
+      if (p.querySelector('.cxgo') || typeof CONN === 'undefined' || !CONN.length) return;
+      var g = CONN.filter(function (c) { return /^(gmail|calendar|drive)$/.test(c.id) && c.ready; }); if (!g.length || g.every(function (c) { return c.connected; })) return;
+      var b = el('button', { type: 'button', 'class': 'cxgo' }); b.textContent = 'Conectar todo Google de una vez (Gmail, Calendar y Drive)'; b.onclick = function (e) { e.stopPropagation(); cnConnect('google'); };
+      var ref = p.querySelector('.cnc'); if (ref) ref.parentNode.insertBefore(b, ref);
+    }
+    new MutationObserver(poner).observe(p, { childList: true, subtree: true });
+  }
+  function abrirZip(buf) {
+    var v = new DataView(buf), u = new Uint8Array(buf), fin = -1, i;
+    for (i = u.length - 22; i >= 0 && i > u.length - 70000; i--) if (v.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+    if (fin < 0) throw new Error('zip');
+    var n = v.getUint16(fin + 10, true), p = v.getUint32(fin + 16, true), lista = {};
+    for (i = 0; i < n && i < 2000; i++) {
+      var metodo = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), real = v.getUint32(p + 24, true), ln = v.getUint16(p + 28, true), le = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+      var nombre = new TextDecoder().decode(u.subarray(p + 46, p + 46 + ln)), ini = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+      lista[nombre] = { metodo: metodo, real: real, datos: u.subarray(ini, ini + tam) }; p += 46 + ln + le + lc;
+    }
+    return lista;
+  }
+  function sacar(e) {
+    if (!e) return Promise.resolve('');
+    if (e.real > 12e6) return Promise.reject(new Error('grande'));
+    if (e.metodo === 0) return Promise.resolve(new TextDecoder().decode(e.datos));
+    return new Response(new Blob([e.datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  function limpio(x) { return x.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, c) { return String.fromCodePoint(+c); }).replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n'); }
+  function oficina(f) {
+    return f.arrayBuffer().then(function (b) {
+      var z = abrirZip(b), ext = f.name.split('.').pop().toLowerCase();
+      var orden = function (re) { return Object.keys(z).filter(function (k) { return re.test(k); }).sort(function (a, c) { return a.localeCompare(c, undefined, { numeric: true }); }).slice(0, 40); };
+      if (ext === 'docx') return sacar(z['word/document.xml']).then(function (x) { return limpio(x.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<\/w:tc>/g, ' | ')); });
+      if (ext === 'pptx') return Promise.all(orden(/^ppt\/slides\/slide\d+\.xml$/).map(function (k, i) { return sacar(z[k]).then(function (x) { return '[Diapositiva ' + (i + 1) + ']\n' + limpio(x.replace(/<\/a:p>/g, '\n')); }); })).then(function (l) { return l.join('\n'); });
+      if (ext === 'xlsx') return sacar(z['xl/sharedStrings.xml']).then(function (s) {
+        var textos = (s.match(/<si>[\s\S]*?<\/si>/g) || []).map(limpio);
+        return Promise.all(orden(/^xl\/worksheets\/sheet\d+\.xml$/).map(function (k, i) { return sacar(z[k]).then(function (x) {
+          return '[Hoja ' + (i + 1) + ']\n' + (x.match(/<row[\s\S]*?<\/row>/g) || []).slice(0, 600).map(function (r) { return (r.match(/<c [^>]*?(\/>|>[\s\S]*?<\/c>)/g) || []).map(function (c) { var m = /<v>([\s\S]*?)<\/v>/.exec(c); if (/t="s"/.test(c)) return m ? textos[+m[1]] || '' : ''; return m ? limpio(m[1]) : limpio(c); }).join(' | '); }).join('\n');
+        }); })).then(function (l) { return l.join('\n'); });
+      });
+      return sacar(z['content.xml']).then(function (x) { return limpio(x.replace(/<\/(text:p|text:h|table:table-row)>/g, '\n').replace(/<\/table:table-cell>/g, ' | ')); });
+    });
+  }
+  /* ---------- varios pedidos a la vez: mientras responde se pueden ir sumando, y una lista se puede hacer como tareas separadas ---------- */
+  function cola() {
+    var q = $id('q'), comp = $id('comp'); if (!q || !comp || typeof send !== 'function') return;
+    var pend = [], caja = el('div', { id: 'cxq', 'aria-live': 'polite' }); comp.insertBefore(caja, comp.firstChild);
+    function pintar() {
+      caja.textContent = '';
+      if (pend.length) {
+        var t = el('b'); t.textContent = 'En espera: ' + pend.length; caja.appendChild(t);
+        pend.forEach(function (x, i) { var f = el('span', {}, '<em></em><button type="button" aria-label="Quitar de la cola">' + ico(I.x) + '</button>'); f.firstChild.textContent = x; f.lastChild.onclick = function () { pend.splice(i, 1); pintar(); }; caja.appendChild(f); });
+        return;
+      }
+      var l = lista(q.value); if (!l) return;
+      var b = el('button', { type: 'button', 'class': 'cxsep' }); b.textContent = 'Hacer como ' + l.length + ' tareas separadas';
+      b.onclick = function () { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); pend = l; pintar(); avanzar(); }; caja.appendChild(b);
+    }
+    function lista(v) { var l = String(v).split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (l.length < 2 || l.length > 8 || !l.every(function (x) { return /^(\d+[.)]|[-*•])\s+\S/.test(x); })) return null; return l.map(function (x) { return x.replace(/^(\d+[.)]|[-*•])\s+/, ''); }); }
+    function avanzar() { if (!pend.length || busy || !navigator.onLine) return; var t = pend.shift(); pintar(); send(t); }
+    document.addEventListener('submit', function (e) {
+      if (!e.target || e.target.id !== 'row' || !busy) return;
+      var t = q.value.trim();
+      if (!t) { if (pend.length) { pend = []; pintar(); aviso('Cola vaciada'); } return; } /* Detener: corta la respuesta y la cola */
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (pend.length >= 8) { aviso('Hasta 8 pedidos en espera'); return; }
+      pend.push(t); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); pintar();
+    }, true);
+    q.addEventListener('input', pintar);
+    setInterval(avanzar, 700);
+  }
+  /* logo de TikTok abajo: un toque abre @calex_ai */
+  function tiktok() {
+    function boton() {
+      var a = el('a', { href: 'https://www.tiktok.com/@calex_ai', target: '_blank', rel: 'noopener', 'class': 'cxtk', 'aria-label': 'Abrir el TikTok de Calex: @calex_ai' }, '<i><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="#25f4ee" transform="translate(-.9 -.6)" d="M14 3h3c.3 2.3 1.8 3.9 4 4.2v3c-1.5 0-2.9-.5-4-1.3v6.4a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.1a2.8 2.8 0 1 0 1.9 2.6z"/><path fill="#fe2c55" transform="translate(.9 .6)" d="M14 3h3c.3 2.3 1.8 3.9 4 4.2v3c-1.5 0-2.9-.5-4-1.3v6.4a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.1a2.8 2.8 0 1 0 1.9 2.6z"/><path fill="#fff" d="M14 3h3c.3 2.3 1.8 3.9 4 4.2v3c-1.5 0-2.9-.5-4-1.3v6.4a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.1a2.8 2.8 0 1 0 1.9 2.6z"/></svg></i><span>@calex_ai</span>');
+      a.addEventListener('click', function (e) { var N = window.CalexNative; if (N && N.openExternal) { e.preventDefault(); N.openExternal(a.href); } });
+      return a;
+    }
+    var pie = $id('credit'); if (pie) { pie.textContent = ''; pie.appendChild(boton()); }
+    var lg = $id('lg'); if (lg && lg.firstElementChild) { var pon = function () { var c = lg.firstElementChild; if (c && !c.querySelector('.cxtk')) c.appendChild(boton()); }; new MutationObserver(pon).observe(lg, { childList: true, subtree: true }); pon(); }
   }
   if (document.readyState === 'complete') iniciar(); else addEventListener('load', iniciar);
 })();
