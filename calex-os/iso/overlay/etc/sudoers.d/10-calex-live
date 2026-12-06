@@ -1,0 +1,2 @@
+# Modo live: el usuario calex es administrador sin contraseña (en el sistema instalado se usa la contraseña que elijas).
+calex ALL=(ALL:ALL) NOPASSWD: ALL

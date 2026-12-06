@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="Calex OS">
+  <g transform="translate(0 0) scale(.3906)">
+    <path d="M349 183.3A118 118 0 1 0 349 328.7" fill="none" stroke="#ffffff" stroke-width="38" transform="translate(-60 -56)"/>
+    <circle cx="306" cy="200" r="21" fill="#4c8dff"/>
+  </g>
+  <text x="212" y="124" font-family="Inter,'Helvetica Neue',Arial,sans-serif" font-size="92" font-weight="600" fill="#ffffff" letter-spacing="1">Calex</text>
+  <text x="528" y="124" font-family="Inter,'Helvetica Neue',Arial,sans-serif" font-size="92" font-weight="300" fill="#4c8dff" letter-spacing="1">OS</text>
+</svg>

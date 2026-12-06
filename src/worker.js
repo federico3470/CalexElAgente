@@ -12,8 +12,10 @@ const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256"
 const json = (v, code = 200, headers = {}) => new Response(JSON.stringify(v), { status: code, headers: { "Content-Type": "application/json; charset=utf-8", ...headers } });
 const cookie = (req, k) => (req.headers.get("cookie") || "").split(/;\s*/).map((s) => s.split("=")).find(([n]) => n === k)?.[1];
 const esc = (s, d = "") => String(s || d).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const SEC = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY",
-  "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://i.scdn.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://api.github.com; worker-src 'self' blob:; media-src 'self' blob:; frame-ancestors 'none'" };
+const SEC = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "SAMEORIGIN",
+  "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://i.scdn.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://api.github.com; worker-src 'self' blob:; media-src 'self' blob:; frame-ancestors 'self'" };
+// Calex OS (escritorio web) vive en /os/: puede abrir paginas https en su navegador y consultar el tiempo (Open-Meteo)
+const SEC_OS = { ...SEC, "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; frame-src 'self' https:; worker-src 'self' blob:; media-src 'self' blob: https:; frame-ancestors 'self'" };
 
 // ---------- base de datos (se crea sola la primera vez) ----------
 const SCHEMA = [
@@ -949,7 +951,7 @@ export default {
       if (url.pathname.startsWith("/connectors")) { const cc = await connCtx(env, user, req); if (!cc) return json({ error: "Los conectores no están activados en este servidor" }, 503); const r = await CN.handle(req, url, cc, SEC); if (r) return r; }
       const apiPaths = /^\/(config|warm|gpu|modes|models|profile|chats|memory|chat|account|remote|cloud|stt|pc|imagen)(\/|$)/;
       if (apiPaths.test(url.pathname)) return await api(req, env, url, user);
-      const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+      const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); for (const [k, v] of Object.entries(url.pathname.startsWith("/os/") ? SEC_OS : SEC)) h.set(k, v);
       return new Response(r.body, { status: r.status, headers: h });
     } catch (e) { console.error("dot error:", e && e.stack ? e.stack : e); return json({ error: "Error del servidor" }, 500); }
   },

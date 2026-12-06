@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar Calex OS
+Comment=Instala Calex OS en el disco del equipo
+Exec=foot -T "Instalar Calex OS" -e sudo /usr/local/bin/calex-install
+Icon=system-software-install
+Categories=System;
+NoDisplay=true

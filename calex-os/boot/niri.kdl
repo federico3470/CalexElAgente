@@ -1,0 +1,61 @@
+// Calex OS sobre niri: el escritorio Calex (Chromium en modo app) ocupa toda la pantalla
+// y las demás apps se abren flotando encima. Esquinas redondeadas y animaciones de niri.
+input {
+    keyboard {
+        xkb {
+            layout "latam,es,us"
+            options "grp:alt_shift_toggle"
+        }
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+    mouse {
+        accel-profile "flat"
+    }
+}
+
+prefer-no-csd
+
+layout {
+    gaps 0
+    center-focused-column "never"
+    default-column-width { proportion 1.0; }
+    focus-ring { off; }
+    border { off; }
+}
+
+animations {
+    // suaves y rápidas
+    slowdown 0.8
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+spawn-at-startup "/opt/calex-os/boot/calex-shell"
+
+// El escritorio Calex: maximizado, sin bordes
+window-rule {
+    match app-id="calex-shell"
+    open-maximized true
+    open-focused true
+    draw-border-with-background false
+}
+
+// Todo lo demás: ventana flotante con esquinas redondeadas
+window-rule {
+    exclude app-id="calex-shell"
+    open-floating true
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+
+binds {
+    Mod+Return { spawn "foot"; }
+    Mod+Shift+Q { close-window; }   // con Shift para no cerrar el escritorio Calex sin querer
+    Mod+Space { focus-window-previous; }
+    Mod+Shift+E { quit skip-confirmation=true; }
+}
