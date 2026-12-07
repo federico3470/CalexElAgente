@@ -17,3 +17,8 @@ release/v*/*.apk
 
 test/out-probe/
 apps/androidtv/build/
+
+sitio/descargas/*
+!sitio/descargas/index.html
+sitio/icon.svg
+sitio/icon-180.png

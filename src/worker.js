@@ -1216,6 +1216,13 @@ export default {
       }
       if (req.method === "GET" && url.pathname === "/auth/status") { try { await q(env, "INSERT INTO visits(day,country,n) VALUES(?,?,1) ON CONFLICT(day,country) DO UPDATE SET n=n+1", new Date().toISOString().slice(0, 10), String(req.cf?.country || "??").slice(0, 2)).run(); } catch {} }
       const user = await getUser(req, env);
+      // acceso directo como invitado desde la portada del sitio: crea la sesión anónima y entra a la aplicación
+      if (req.method === "GET" && url.pathname === "/invitado") {
+        if (user) return new Response(null, { status: 302, headers: { Location: "/", "Cache-Control": "no-store" } });
+        if (!(await hit(env, "guest:" + (req.headers.get("cf-connecting-ip") || "x"), 10, 3600))) return new Response("Demasiados intentos. Espere un rato y vuelva a entrar.", { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        const id = crypto.randomUUID(); await q(env, "INSERT INTO users(id,provider,sub,email,name,profile,facts,created) VALUES(?,?,?,?,?,?,?,?)", id, "guest", rnd(12), "", "", null, "[]", Date.now()).run();
+        return new Response(null, { status: 302, headers: { Location: "/", "Set-Cookie": await newSession(env, id), "Cache-Control": "no-store" } });
+      }
       if (url.pathname.startsWith("/auth/")) return await authRoutes(req, env, url, user);
       if (url.pathname.startsWith("/connectors")) { const cc = await connCtx(env, user, req); if (!cc) return json({ error: "Los conectores no están activados en este servidor" }, 503); const r = await CN.handle(req, url, cc, SEC); if (r) return r; }
       const apiPaths = /^\/(config|warm|gpu|modes|models|profile|chats|memory|chat|account|remote|cloud|stt|pc|imagen|tareas)(\/|$)/;

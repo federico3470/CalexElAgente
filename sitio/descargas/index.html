@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Descargas · Calex</title>
+<meta name="theme-color" content="#15140f">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<style>
+:root{--bg:#15140f;--paper:#1d1b15;--line:#2e2b22;--ink:#f2eee4;--muted:#a49e8f;--accent:#d97757}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100svh;font:17px/1.6 system-ui,"Segoe UI",sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#262217 0%,var(--bg) 55%);color:var(--ink)}
+a{color:inherit}
+.wrap{width:min(980px,100% - 40px);margin:0 auto}
+header{padding:26px 0 10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:650;font-size:20px}
+.brand svg{width:30px;height:30px}
+.pill{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+main{padding:36px 0 40px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-.4px;margin:0 0 10px;font-weight:640}
+.lead{color:var(--muted);max-width:640px;margin:0 0 30px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.item{display:flex;gap:16px;align-items:flex-start;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#221f18,#1b1914);text-decoration:none;transition:border-color .18s ease,transform .18s ease}
+.item:hover{border-color:#4a4436;transform:translateY(-2px)}
+.item:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#2a261c;border:1px solid #3a352a}
+.ico svg{width:22px;height:22px}
+.item h2{font-size:18px;margin:0 0 3px;font-weight:620}
+.item p{margin:0;color:var(--muted);font-size:14.5px}
+.file{display:inline-block;margin-top:8px;font-size:13.5px;color:var(--accent);word-break:break-all}
+.note{margin-top:28px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:14.5px;background:#1b1914}
+.back{display:inline-flex;align-items:center;gap:8px;margin-top:30px;color:var(--muted);text-decoration:none;font-size:15px}
+.back:hover{color:var(--ink)}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#d97757"/><path d="M44 24a14 14 0 1 0 0 16" fill="none" stroke="#1a130f" stroke-width="7" stroke-linecap="round"/></svg>Calex <span class="pill" id="ver">3.9</span></a></div></header>
+<main><div class="wrap">
+<h1>Descargas</h1>
+<p class="lead">Elija su equipo e instale Calex. También puede usar la versión web sin instalar nada.</p>
+<div class="grid" id="lista">
+  <a class="item" data-k="exe" href="Calex-#.exe">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.4 4.4v7.1H3zM11.5 4.2 21 3v8.5h-9.5zM3 12.5h7.4v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></span>
+    <div><h2>Windows 10 y 11</h2><p>Aplicación de escritorio, 64 bits.</p><span class="file"></span></div>
+  </a>
+  <a class="item" data-k="app" href="Calex-#.apk">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg></span>
+    <div><h2>Android</h2><p>Teléfonos y tabletas (Android 6 o superior).</p><span class="file"></span></div>
+  </a>
+  <a class="item" data-k="auto" href="Calex-Auto-#.apk">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15l1.4-4.6A2 2 0 0 1 7.3 9h9.4a2 2 0 0 1 1.9 1.4L20 15"/><path d="M3.5 15h17v4h-3v-2h-11v2h-3z"/></svg></span>
+    <div><h2>Android Auto</h2><p>Versión simplificada para el auto.</p><span class="file"></span></div>
+  </a>
+  <a class="item" data-k="tv" href="Calex-#v-GTV.apk">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20"/></svg></span>
+    <div><h2>Google TV y Android TV</h2><p>Adaptada al control remoto y la pantalla grande.</p><span class="file"></span></div>
+  </a>
+  <a class="item" data-k="deb" href="calex_#_all.deb">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><circle cx="18" cy="16.5" r="2.5"/></svg></span>
+    <div><h2>Debian y Ubuntu</h2><p>Paquete .deb.</p><span class="file"></span></div>
+  </a>
+  <a class="item" data-k="arch" href="calex-#-1-any.pkg.tar.zst">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><circle cx="18" cy="16.5" r="2.5"/></svg></span>
+    <div><h2>Arch Linux</h2><p>Paquete .pkg.tar.zst.</p><span class="file"></span></div>
+  </a>
+  <a class="item" data-k="tar" href="Calex-#-linux.tar.gz">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><circle cx="18" cy="16.5" r="2.5"/></svg></span>
+    <div><h2>Otras distribuciones de Linux</h2><p>Archivo .tar.gz.</p><span class="file"></span></div>
+  </a>
+  <a class="item" href="https://calex.federicoreta773.workers.dev/Calex-iPhone.mobileconfig">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg></span>
+    <div><h2>iPhone y iPad</h2><p>Perfil que agrega Calex a la pantalla de inicio como una aplicación.</p><span class="file">Calex-iPhone.mobileconfig</span></div>
+  </a>
+</div>
+<div class="note">Los archivos se actualizan junto con cada versión. En Android y TV, habilite la instalación de aplicaciones de esta fuente cuando el sistema lo pida. En Windows, SmartScreen puede pedir confirmación: elija «Más información» y «Ejecutar de todas formas».</div>
+<a class="back" href="/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Volver al inicio</a>
+</div></main>
+<script>
+(function(){
+  function aplicar(j){
+    if(!j||!j.version)return;
+    document.getElementById('ver').textContent=j.version;
+    document.querySelectorAll('[data-k]').forEach(function(a){var k=a.getAttribute('data-k'),f=j[k];if(f){a.setAttribute('href',f);var s=a.querySelector('.file');if(s)s.textContent=f}});
+    document.title='Descargas · Calex '+j.version;
+  }
+  fetch('version.json',{cache:'no-store'}).then(function(r){return r.json()}).then(aplicar).catch(function(){});
+})();
+</script>
+</body>
+</html>

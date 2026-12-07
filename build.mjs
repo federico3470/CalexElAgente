@@ -56,7 +56,7 @@ console.log("OK · public/index.html", (h.length / 1024).toFixed(0), "KB · src/
 // --- actualizaciones desde el propio sitio (sin GitHub): public/descargas + version.json ---
 {
   const crypto = await import("node:crypto");
-  const V = "3.8", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
+  const V = "3.9", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
   const files = { app: ["Calex.apk", `Calex-${V}.apk`], auto: ["Calex-Auto.apk", `Calex-Auto-${V}.apk`], tv: [`Calex-${V}v-GTV.apk`, `Calex-${V}v-GTV.apk`], exe: ["Calex.exe", `Calex-${V}.exe`], deb: [`calex_${V}_all.deb`, `calex_${V}_all.deb`], arch: [`calex-${V}-1-any.pkg.tar.zst`, `calex-${V}-1-any.pkg.tar.zst`], tar: [`Calex-${V}-linux.tar.gz`, `Calex-${V}-linux.tar.gz`] };
   const retener = path.join(DIST, "NO-PUBLICAR"); // mientras exista, la web sigue ofreciendo las descargas guardadas (nombre de la carpeta adentro)
   if (fs.existsSync(retener)) { const g = path.join(DIST, fs.readFileSync(retener, "utf8").trim()); fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(g, OUT, { recursive: true }); console.log("descargas retenidas: " + path.basename(g)); }
@@ -68,4 +68,10 @@ console.log("OK · public/index.html", (h.length / 1024).toFixed(0), "KB · src/
     fs.writeFileSync(path.join(OUT, "version.json"), JSON.stringify(info));
     console.log("descargas", V);
   } else if (!fs.existsSync(path.join(OUT, "version.json"))) console.warn("AVISO: faltan aplicaciones en apps/dist; no se publican descargas");
+  // portada del sitio (calex.pages.dev): iconos y las mismas descargas junto a las páginas de sitio/
+  const SITIO = path.join(HERE, "sitio");
+  fs.mkdirSync(path.join(SITIO, "descargas"), { recursive: true });
+  for (const f of ["icon.svg", "icon-180.png"]) fs.copyFileSync(path.join(HERE, "public", f), path.join(SITIO, f));
+  if (fs.existsSync(path.join(OUT, "version.json"))) for (const f of fs.readdirSync(OUT)) fs.copyFileSync(path.join(OUT, f), path.join(SITIO, "descargas", f));
+  console.log("sitio listo");
 }
