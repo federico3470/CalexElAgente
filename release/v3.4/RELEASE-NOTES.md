@@ -6,6 +6,7 @@ Code como ventana de trabajo, con sesiones que se retoman, y modelos Zyra nuevos
 
 **Code**
 - Ventana propia con dos pestañas: Código y Vista aislada. Copiar y descargar el archivo en un toque.
+- Adjunte los archivos de su proyecto (HTML, CSS, JS y más; hasta 8 de 200 KB) y Code los toma como base: devuelve todos los archivos completos, la Vista muestra el HTML con su CSS y JS incrustados, y Descargar .zip baja el proyecto entero listo para abrir.
 - Sesiones con historial: cada pedido queda guardado y se retoma desde la lista, siguiendo sobre el mismo archivo hasta 20 pedidos por sesión. Las sesiones de Code no se mezclan con el historial de charlas.
 - Si usted toca el código, el siguiente pedido parte de su versión y devuelve el archivo completo.
 - Abrir Code absorbe la pantalla con un efecto de agujero negro; al cerrar, la interfaz vuelve con el vórtice inverso. Sin animación cuando el equipo pide menos movimiento.
