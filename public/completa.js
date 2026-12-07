@@ -88,7 +88,9 @@
       });
       set.appendChild(cab); set.appendChild(w); w.appendChild(nav); w.appendChild(cuerpo); set.appendChild(oculto); set.classList.add('cx');
       nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ir(b.dataset.s); });
-      cab.querySelector('button').onclick = function () { $id('ov').classList.remove('on'); };
+      var cue = function () { $id('ov').classList.remove('on'); }, cb = cab.querySelector('button');
+      cb.addEventListener('pointerdown', function (e) { e.preventDefault(); cue(); });
+      cb.onclick = cue;
       memoria(paneles.privacidad); ayuda(paneles.ayuda); ir('general');
       var del = $id('dld'); if (del) del.onclick = borrarCuenta;
     }
@@ -203,7 +205,7 @@
     var local = false; try { local = typeof IS_LOCAL !== 'undefined' && IS_LOCAL; } catch (e) {}
     if (local || /[?&]assist=/.test(location.search)) return;
     var st = el('style', { id: 'calex-completa' }); st.textContent = CSS; document.head.appendChild(st);
-    var ov = $id('ov'); if (ov) new MutationObserver(function () { if (ov.classList.contains('on')) setTimeout(ordenar, 150); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    var ov = $id('ov'); if (ov) new MutationObserver(function () { if (ov.classList.contains('on')) ordenar(); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
     var h = $id('hist'); if (h) { obsHist = new MutationObserver(decorar); obsHist.observe(h, { childList: true }); decorar(); }
     var log = $id('log'); if (log) { new MutationObserver(mensajes).observe(log, { childList: true, subtree: true }); mensajes(); }
     addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#cxmn')) cerrarMenu(); });

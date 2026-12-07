@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxdtdsl4">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxdts5it">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -1648,7 +1648,7 @@ async function pkRender(){const box=$('pkset'),row=$('pkrow');if(!box||!row)retu
   box.innerHTML=list.map(k=>'<div class="pkr"><span>'+esc(k.name||'Llave')+' · '+new Date(k.created).toLocaleDateString('es')+'</span><button type="button" data-pk="'+esc(k.id)+'">Quitar</button></div>').join('')+'<button type="button" id="pkadd">Crear llave de acceso</button><small id="pkmsg" style="display:block;margin-top:6px"></small>';
   $('pkadd').onclick=async()=>{try{$('pkmsg').textContent='Confirme con Face ID, huella o el bloqueo de pantalla…';await pkRegister();pkRender()}catch(e){$('pkmsg').textContent=pkErr(e)}};
   box.querySelectorAll('[data-pk]').forEach(b=>b.onclick=async()=>{try{await pkJson('/auth/passkey/delete',{id:b.dataset.pk});pkRender()}catch(e){$('pkmsg').textContent=pkErr(e)}})}
-async function openSet(){await loadModels();CFG=await(await fetch('/config')).json();
+async function openSet(){$('ov').classList.add('on');await loadModels();CFG=await(await fetch('/config')).json();
   $('pf').textContent=P?(P.anonymous?'Anónimo':P.name)+' · tono '+(P.tone==='custom'?'personalizado':(ob.tones[P.tone]||P.tone).toLowerCase()):'Aún sin perfil';paintMembers();paintAcc();
   $('sl').value=CFG.safetyLevel;origLevel=CFG.safetyLevel;$('lgo').value=CFG.legal.owner;$('lgm').value=CFG.legal.email;$('lgc2').value=CFG.legal.country;
   await loadAuth().catch(()=>{});renderOAuth();renderCloud();renderGw();
@@ -1663,7 +1663,7 @@ async function openSet(){await loadModels();CFG=await(await fetch('/config')).js
   const mem=await(await fetch('/memory')).json();$('mem').textContent='Calex recuerda '+mem.facts.length+' dato(s) sobre ti'+(mem.facts.length?': '+mem.facts.join(' · ').slice(0,200):'.');
   $('lurl').textContent=CFG.lan.enabled&&CFG.lan.ips.length?'Desde otro dispositivo abre: '+CFG.lan.ips.map(i=>'http://'+i+':'+CFG.lan.port).join('   '):'';
   const ro=!CFG.isLocal;$('ro').textContent=ro?'Solo se puede cambiar desde el PC donde corre Calex.':'';$('ss').style.display=ro?'none':'';
-  $('ov').classList.add('on')}
+}
 $('bs').onclick=openSet;$('sc').onclick=()=>$('ov').classList.remove('on');$('ov').onclick=e=>{if(e.target===$('ov'))$('ov').classList.remove('on')};
 $('rt').onclick=async()=>{const r=$('rr');r.style.color='var(--mut)';r.textContent='Conectando…';
   await fetch('/config',{method:'POST',body:JSON.stringify({remote:{host:$('rh').value,user:$('ru').value,port:+$('rp').value||22,key:$('rk').value}})});
