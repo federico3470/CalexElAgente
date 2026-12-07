@@ -11,6 +11,7 @@ Code ahora es un chat de código completo, con tiempos en vivo y un agujero negr
 - Cada archivo vuelve como tarjeta con Vista (HTML con su CSS y JS incrustados), Copiar, Bajar y Editar. Descargar .zip baja el proyecto entero.
 - Adjunte archivos del proyecto (HTML, CSS, JS y más; hasta 8 de 200 KB) y Code sigue sobre ellos. Si edita un archivo, el siguiente pedido parte de su versión.
 - Estados vacíos con atajos de ejemplo: Juego, Página, Script y Componente.
+- Code no arranca de cero: al abrirlo absorbe la charla que tenía abierta en el chat normal, con todos sus mensajes, y sigue esa misma conversación. Si no hay charla abierta, retoma la última sesión.
 
 **Agujero negro**
 - La apertura de Code es una toma cinematográfica: la pantalla real se retuerce y es absorbida por un agujero negro supermasivo grabado en video, con disco de acreción incandescente, anillo de fotones y lentes gravitacionales; del centro nace la ventana de Code. Al cerrar vuelve el vórtice inverso. Sin animación cuando el equipo pide menos movimiento; si el video no está disponible se usa el vórtice dibujado.

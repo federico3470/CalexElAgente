@@ -226,7 +226,7 @@
   comp.appendChild(cwrap);
   cright.appendChild(thread); cright.appendChild(comp);
   var CODE_MAX = 20, LS_SESS = 'calex-code-sess', LS_ACTIVE = 'calex-code-active';
-  var sessionId = null, sessionN = 0, busy = false, proyecto = [], adjuntos = [], hilo = [];
+  var sessionId = null, sessionN = 0, busy = false, proyecto = [], adjuntos = [], hilo = [], absorbida = false;
   function avisoC(t) { cm.textContent = t; }
   function horaC(ts) { if (!ts) return ''; try { return new Date(+ts).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function haceCuanto(ts) { var d = Date.now() - (+ts || 0); if (d < 6e4) return 'ahora'; if (d < 36e5) return 'hace ' + Math.round(d / 6e4) + ' min'; if (d < 864e5) return 'hace ' + Math.round(d / 36e5) + ' h'; return 'hace ' + Math.round(d / 864e5) + ' d'; }
@@ -465,33 +465,39 @@
   };
   function refrescar() {
     csend.disabled = cadd.disabled = busy;
-    ccount.textContent = sessionId ? 'Sesión: ' + sessionN + ' de ' + CODE_MAX + ' pedidos' : 'Sesión nueva';
-    ccount.style.color = sessionId && sessionN >= CODE_MAX ? '#ff9d8a' : '';
+    ccount.textContent = sessionId ? (absorbida ? 'Chat absorbido · ' + sessionN + ' pedido(s)' : 'Sesión: ' + sessionN + ' de ' + CODE_MAX + ' pedidos') : 'Sesión nueva';
+    ccount.style.color = sessionId && !absorbida && sessionN >= CODE_MAX ? '#ff9d8a' : '';
     chips.style.display = hilo.length ? 'none' : '';
   }
   function nuevaSesion(silencio) {
-    sessionId = null; sessionN = 0; adjuntos = []; proyecto = []; hilo = [];
+    sessionId = null; sessionN = 0; adjuntos = []; proyecto = []; hilo = []; absorbida = false;
     thread.textContent = ''; vacio(); cq.value = ''; altoCaja(); cnames.textContent = '';
     activa(''); pintarSesiones(); refrescar();
     if (!silencio) avisoC('Sesión nueva. Describa qué quiere programar.');
     cq.focus();
   }
-  function abrirSesion(id) {
+  function abrirSesion(id, absorber) {
     if (busy) return;
-    avisoC('Abriendo la sesión…');
+    avisoC(absorber ? 'Absorbiendo su chat…' : 'Abriendo la sesión…');
     fetch('/chats/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('no está')); })
       .then(function (j) {
-        var ms = (j.messages || []).filter(function (m) { return m && m.content && (m.role === 'user' || m.role === 'assistant'); });
-        hilo = []; thread.textContent = ''; var ult = null, cont = 0;
+        var ms = (j.messages || []).filter(function (m) {
+          return m && m.content && (m.role === 'user' || m.role === 'assistant') && !(m.role === 'user' && String(m.content).startsWith('⟦resultado⟧'));
+        });
+        hilo = []; thread.textContent = ''; var ult = null, cont = 0, primera = '';
         ms.forEach(function (x) {
-          if (x.role === 'user') { cont++; var mu = { role: 'user', texto: corteC(x.content), ts: x.ts, adj: [] }; hilo.push(mu); }
+          if (x.role === 'user') { cont++; if (!primera) primera = x.content; var mu = { role: 'user', texto: corteC(x.content), ts: x.ts, adj: [] }; hilo.push(mu); }
           else { var a = analizar(x.content); ult = { role: 'assistant', texto: a.texto, files: a.files, ts: x.ts }; hilo.push(ult); }
         });
+        absorbida = !!absorber;
         sessionId = id; sessionN = cont; proyecto = ult && ult.files ? ult.files : [];
         if (!hilo.length) vacio(); else hilo.forEach(pintarMensaje);
+        if (hilo.length && !sesiones().some(function (s) { return s.id === id; })) tocarSesion(id, j.title || tituloSesion(primera));
         activa(id); pintarSesiones(); refrescar(); scrollAbajo();
-        avisoC(sessionN >= CODE_MAX ? 'Esta sesión llegó al límite de ' + CODE_MAX + ' pedidos. Empiece «Nueva» para seguir programando.' : sessionN + ' pedido(s) en esta sesión. Escriba el siguiente y sigo sobre los mismos archivos.');
+        if (absorbida && hilo.length) avisoC('Su chat quedó entero acá adentro: ' + cont + ' pedido(s). Siga escribiendo y continúo esa misma conversación.');
+        else if (sessionN >= CODE_MAX) avisoC('Esta sesión llegó al límite de ' + CODE_MAX + ' pedidos. Empiece «Nueva» para seguir programando.');
+        else avisoC(sessionN + ' pedido(s) en esta sesión. Escriba el siguiente y sigo sobre los mismos archivos.');
       })
       .catch(function () {
         guardarSesiones(sesiones().filter(function (s) { return s.id !== id; })); pintarSesiones();
@@ -502,7 +508,7 @@
     var q = cq.value.trim();
     if (!q) { avisoC('Primero escriba qué quiere programar.'); return; }
     if (busy) return;
-    if (sessionId && sessionN >= CODE_MAX) { avisoC('Esta sesión llegó al límite de ' + CODE_MAX + ' pedidos. Empiece «Nueva» para seguir.'); return; }
+    if (sessionId && !absorbida && sessionN >= CODE_MAX) { avisoC('Esta sesión llegó al límite de ' + CODE_MAX + ' pedidos. Empiece «Nueva» para seguir.'); return; }
     busy = true; refrescar();
     cq.value = ''; altoCaja();
     if (!hilo.length) thread.textContent = '';
@@ -532,7 +538,7 @@
         if (a.files.length) { proyecto = a.files; sessionN += 1; adjuntos = []; pintarAdjuntos(); }
         if (sessionId) tocarSesion(sessionId, tituloSesion(q));
         pintarSesiones(); refrescar(); scrollAbajo();
-        if (sessionN >= CODE_MAX) avisoC('Llegó al límite de esta sesión (' + CODE_MAX + ' pedidos). Empiece una nueva para seguir programando.');
+        if (!absorbida && sessionN >= CODE_MAX) avisoC('Llegó al límite de esta sesión (' + CODE_MAX + ' pedidos). Empiece una nueva para seguir programando.');
         else if (a.files.length > 1) avisoC('Listo: ' + a.files.length + ' archivos. Baje el proyecto en .zip; pida cambios y sigo sobre los mismos.');
         else if (a.files.length === 1) avisoC('Listo. Copie, edite o abra la vista; pida cambios y sigo sobre el mismo archivo.');
         else avisoC('Respondió sin archivos. Pida «devuélveme los archivos completos».');
@@ -668,8 +674,14 @@
     timers.push(setTimeout(function () { document.body.classList.remove('cxc-back'); }, 620));
   }
   function punto(e) { try { var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; } catch (x) { return { x: innerWidth / 2, y: innerHeight - 120 }; } }
+  function chatNormal() {
+    try { if (typeof chatId !== 'undefined' && chatId) return String(chatId); } catch (e) {}
+    return '';
+  }
   function autoSesion() {
     if (sessionId || busy) return;
+    var nc = chatNormal();
+    if (nc) { abrirSesion(nc, true); return; }
     var h = sesiones(), g = '';
     try { g = localStorage.getItem(LS_ACTIVE) || ''; } catch (e) {}
     var s = h.filter(function (x) { return x.id === g; })[0] || h[0];
