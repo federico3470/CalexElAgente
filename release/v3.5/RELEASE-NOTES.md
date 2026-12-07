@@ -24,6 +24,13 @@ Code ahora es un chat de código completo, con tiempos en vivo y un agujero negr
 - Memoria de la cuenta disponible en la web y búsqueda web con umbral más amplio.
 - Retoques de las cuatro presentaciones, iconos y paneles del taller.
 
+**Interfaz de aplicación en la web**
+- La web suma una capa de aplicación: bienvenida, paleta de comandos, atajos y avisos propios, con estilo adaptado a Atelier, iOS, Material y Clásica.
+- La barra lateral muestra iconos en Resumen del día y Recordatorios.
+- En la computadora, la presentación Clásica pasa a ser la predeterminada; las demás siguen disponibles en Configuración.
+- Ctrl+K abre comandos y búsqueda.
+- El service worker guarda la interfaz nueva para abrir sin conexión.
+
 **Instalación**
 - Windows: Calex-3.5.exe
 - Android y Calex Auto: Calex-3.5.apk y Calex-Auto-3.5.apk

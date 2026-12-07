@@ -102,14 +102,14 @@
   ].join('\n');
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   function folio() { var d = new Date(); return DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear(); }
-  /* Presentación según la plataforma (se puede cambiar en Ajustes): iPhone y iPad = iOS · Android y modo coche = Material You Expressive · PC = Atelier · TV = Clásica */
+  /* Presentación según la plataforma (se puede cambiar en Ajustes): iPhone y iPad = iOS · Android y modo coche = Material You Expressive · PC y web = Clásica · TV = Clásica */
   function platformDefault() {
     var ua = navigator.userAgent || '', q = location.search || '', tv = false;
     try { tv = /CalexTV/.test(ua) || /[?&]tv=1/.test(q) || (document.body && document.body.classList.contains('tv')) || (!/[?&]tv=0/.test(q) && localStorage.getItem('calex-tv') === '1'); } catch (e) { }
     if (tv) return 'classic';
     if (/[?&]auto=1/.test(q) || /Android/.test(ua)) return 'material';
     if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
-    return 'atelier';
+    return 'classic';
   }
   function mode() { try { var v = localStorage.getItem('calex-ui3'); if (v === 'atelier' || v === 'classic' || v === 'material' || v === 'ios') return v; } catch (e) { } return platformDefault(); }
   function themeFor(m) { var light = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches; return m === 'ios' ? (light ? 'i-claro' : 'i-oscuro') : m === 'classic' ? (light ? 'papel' : 'calma') : (light ? 'a-papel' : 'a-tinta'); }
