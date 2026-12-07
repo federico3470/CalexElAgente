@@ -216,7 +216,7 @@ try {
   const lim2 = await chat(G, "d", { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
   t("con modelos grandes el límite diario llega antes (aviso de cupo)", [hit, lim, lim2].some((x) => /límite diario/.test(x.err || "")), JSON.stringify([hit.err, lim.err, lim2.err]));
   // ---- todo en uno: esfuerzo, páginas (Zyra Studio) y código ----
-  { env.CODER_MODEL = "@cf/qwen/qwen2.5-coder-32b-instruct"; const g2 = await guest(); await post("/profile", { name: "Ana", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g2);
+  { env.CODER_MODEL = "@cf/zai-org/glm-4.7-flash"; const g2 = await guest(); await post("/profile", { name: "Ana", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g2);
     const md = await (await call("/modes", {}, g2)).json(); t("hay un solo modo: todo en uno", Object.keys(md).length === 1 && md.general.label === "Todo en uno", JSON.stringify(md));
     await chat(g2, "hola", { level: 10 }); const rap = lastAI.model; await chat(g2, "hola", { level: 90 }); const pro = lastAI;
     t("esfuerzo Rápido usa el modelo más liviano y Profundo un modelo grande con orden de pensar con calma", /llama-3\.1-8b/.test(rap) && /llama-3\.3-70b/.test(pro.model) && /Modo profundo/.test(pro.input.messages[0].content) && pro.input.max_tokens > 1500, rap + " / " + pro.model);
@@ -229,8 +229,8 @@ try {
     t("un cambio posterior ajusta la misma página sin empezar de cero", /Zyra Studio/.test(ed.model) && /Spec actual de la página/.test(JSON.stringify(lastAI.input.messages)) && /#35a0ff/i.test(ed.text), ed.model);
     globalThis.__specAI = null; await chat(g2, "gracias, ¿me explicás qué es una vpn?", { level: 50, chatId: sc.id });
     t("después de una página el historial no mete el HTML entero en el contexto", !/<canvas/.test(JSON.stringify(lastAI.input.messages)) && /Se generó la página/.test(JSON.stringify(lastAI.input.messages)));
-    await chat(g2, "Programame un juego de snake en html", { level: 50 }); t("programar usa el modelo de código con su prompt de ingeniero senior", /qwen2\.5-coder/.test(lastAI.model) && /ingeniero de software senior/.test(lastAI.input.messages[0].content) && lastAI.input.max_tokens >= 3000, lastAI.model);
-    await chat(g2, "Explicame qué hace un for en javascript", { level: 50 }); t("explicar código no activa el modelo de código ni Studio", !/qwen2\.5-coder/.test(lastAI.model));
+    await chat(g2, "Programame un juego de snake en html", { level: 50 }); t("programar usa el modelo de código con su prompt de ingeniero senior", /glm-4\.7-flash/.test(lastAI.model) && lastAI.input.chat_template_kwargs?.enable_thinking === false && /ingeniero de software senior/.test(lastAI.input.messages[0].content) && lastAI.input.max_tokens >= 3000, lastAI.model);
+    await chat(g2, "Explicame qué hace un for en javascript", { level: 50 }); t("explicar código no activa el modelo de código ni Studio", !/glm-4\.7-flash/.test(lastAI.model));
     const m2 = await (await call("/models", {}, g2)).json(); t("el modelo de código no aparece en el selector", !m2.models.some((x) => /coder/.test(x)));
   }
   // ---- OpenRouter: una clave por proveedor, respaldo automático y el esfuerzo Rápido no gasta saldo ----
@@ -468,7 +468,67 @@ try {
     AI.run = rawAI;
     t("stt: transcribe con Whisper y limpia el texto", ok.status === 200 && (await ok.json()).text === "hola mundo");
     t("stt: rechaza audio vacío o diminuto y exige sesión", tiny.status === 400 && noauth.status === 401); }
+  { db.exec("DELETE FROM hits"); const ck = await guest(), code = "ab".repeat(32); await post("/pc/vincular", { code }, ck); const rawAI = AI.run, vistas = [];
+    AI.run = async (m, i) => { vistas.push(i); return { response: /consultas/.test(i.messages[0].content) ? '{"consultas":["bicicleta rodado 29 precio juan@correo.com 11 5555 4444"]}' : "Conviene la segunda." }; };
+    const r = await post("/pc/mirar", { pregunta: "¿cuál conviene?", ventana: "Marketplace", imagen: "data:image/jpeg;base64,AAAA" }, null, { Authorization: "Bearer " + code }), j = await r.json();
+    const sin = await post("/pc/mirar", { pregunta: "x", imagen: "data:image/jpeg;base64,AAAA" });
+    AI.run = rawAI;
+    t("mirar: planifica la búsqueda, quita datos personales y responde", r.status === 200 && j.respuesta === "Conviene la segunda." && j.consultas[0] === "bicicleta rodado 29 precio" && vistas.length === 2, JSON.stringify(j));
+    t("mirar: exige una computadora autorizada", sin.status === 401);
+    const di = async (p) => (await (await post("/pc/mirar", { pregunta: p, imagen: "data:image/jpeg;base64,AAAA" }, null, { Authorization: "Bearer " + code })).json()).respuesta;
+    const a = await di("Calex, recordá que mi bici es rodado 29"), c = await di("recordá que mi contraseña es 1234"), l = await di("¿qué recordás de mí?");
+    let sistema = ""; AI.run = async (m, i) => { sistema = i.messages[0].content; return { response: /consultas/.test(i.messages[0].content) ? "{}" : "ok" }; }; await di("¿me sirve esta cubierta?"); AI.run = rawAI;
+    t("mirar: recuerda lo pedido, no guarda claves y lo usa después", /rodado 29/.test(a) && /Prefiero no guardar/.test(c) && /rodado 29/.test(l) && !/1234/.test(l) && /rodado 29/.test(sistema), [a, c, l].join(" | "));
+    AI.run = async (m, i) => (/aura/.test(m) ? new Uint8Array(900) : { response: /consultas/.test(i.messages[0].content) ? "{}" : "ok" });
+    const cv = await (await post("/pc/mirar", { pregunta: "¿qué ve?", voz: true, imagen: "data:image/jpeg;base64,AAAA" }, null, { Authorization: "Bearer " + code })).json(); AI.run = rawAI;
+    t("mirar: la voz llega junto con el texto", cv.respuesta === "ok" && cv.audio.length > 1000, JSON.stringify(cv).slice(0, 120));
+    await di("olvidá todo"); t("mirar: olvidar borra la memoria", /Todavía no guardé/.test(await di("qué recordás de mí"))); }
+  { db.exec("DELETE FROM hits"); const ck = await guest(), code = "cd".repeat(32); await post("/pc/vincular", { code }, ck);
+    const r = await post("/pc/ia/chat/completions", { model: "zyra-max", messages: [{ role: "user", content: "hola" }] }, null, { Authorization: "Bearer " + code }), tx = await r.text();
+    const sin = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: "hola" }] });
+    t("dot: usa los modelos Zyra en formato compatible", r.status === 200 && /"delta":\{"content":"Hola "\}/.test(tx) && /\[DONE\]/.test(tx), r.status + " " + tx.slice(0, 200));
+    t("dot: sin autorización no responde", sin.status === 401); }
 } catch (e) { t("excepción", false, e.stack); }
+// guía y editor: solo responden
+{ db.exec("DELETE FROM hits"); const ck = await guest();
+  const tx = await (await post("/chat", { message: "creá una página web para una cafetería", soloTexto: true }, ck)).text();
+  t("editor y guía: no crean páginas por su cuenta", !/Zyra Studio/.test(tx), tx.slice(0, 200));
+  const mala = await post("/tareas", { que: "resumen de noticias", cada: "toString" }, ck);
+  t("tareas: rechaza una frecuencia inventada", mala.status === 400, mala.status); }
+// voz: la cara tiene tope diario
+{ db.exec("DELETE FROM hits"); const ck = await guest(), code = "ef".repeat(32), antes = AI.run, usados = []; await post("/pc/vincular", { code }, ck);
+  AI.run = async (m) => { usados.push(m); return m.includes("aura") ? new Uint8Array(900) : { audio: "QUJD" }; };
+  for (let i = 0; i < 7; i++) await post("/pc/voz", { texto: "a".repeat(300) }, null, { Authorization: "Bearer " + code });
+  AI.run = antes; const caras = usados.filter((m) => m.includes("aura")).length;
+  t("voz: la de hombre tiene tope diario y después usa la económica", caras === 5 && usados.filter((m) => m.includes("melotts")).length === 2, usados.join(" ")); }
+// Dot programa con el modelo de código
+{ db.exec("DELETE FROM hits"); const fx = env.MODELS, cm = env.CODER_MODEL; delete env.MODELS; delete env.CODER_MODEL; const ck = await guest(), code = "12".repeat(32); await post("/pc/vincular", { code }, ck);
+  const pide = async (m) => { lastAI = null; const r = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: m }], model: "zyra-max" }, null, { Authorization: "Bearer " + code }); const x = await r.text(); return lastAI?.model || r.status + " " + x.slice(0, 120); };
+  const a = await pide("programame una calculadora en python"), b = await pide("hola, como estas");
+  t("Dot: programar usa el modelo de código y charlar no", /glm-4\.7-flash/.test(a) && !/glm/.test(b), a + " / " + b); env.MODELS = fx; env.CODER_MODEL = cm; }
+// respaldo gratis cuando se acaba el cupo
+{ db.exec("DELETE FROM hits"); const ck = await guest(), code = "34".repeat(32), antes = AI.run, of = globalThis.fetch, pedidos = []; await post("/pc/vincular", { code }, ck);
+  AI.run = async () => { throw new Error("4006: you have used up your daily free allocation of 10,000 neurons"); };
+  globalThis.fetch = async (u, o) => String(u).includes("openrouter.ai") ? (pedidos.push(JSON.parse(o.body)), new Response('data: {"choices":[{"delta":{"content":"Hola del respaldo"}}]}\n\ndata: [DONE]\n\n')) : of(u, o);
+  const pide = async () => { const r = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: "hola" }] }, null, { Authorization: "Bearer " + code }); return r.status + " " + await r.text(); };
+  const sin = await pide(), n = pedidos.length; env.OPENROUTER_KEY = "clave-prueba"; const con = await pide(); delete env.OPENROUTER_KEY; AI.run = antes; globalThis.fetch = of;
+  t("respaldo: sin clave no sale nada; con clave responde un modelo gratuito", /^502/.test(sin) && n === 0 && /Hola del respaldo/.test(con) && pedidos.every((p) => p.model.endsWith(":free")), sin.slice(0, 80) + " | " + con.slice(0, 120)); }
+// imágenes: mejor modelo, respaldo y acceso desde Dot
+{ db.exec("DELETE FROM hits"); const ck = await guest(), code = "56".repeat(32), antes = AI.run, usados = []; await post("/pc/vincular", { code }, ck);
+  AI.run = async (m, i) => { usados.push(m); if (m.includes("flux-2")) { if (!i.multipart?.contentType?.startsWith("multipart/")) throw new Error("formato"); return { image: "iVBORabc" }; } return { image: "/9j/abc" }; };
+  const pide = async () => (await (await post("/pc/imagen", { pedido: "un faro al atardecer" }, null, { Authorization: "Bearer " + code })).json()).imagen || "";
+  const a = await pide(); AI.run = async (m) => { if (m.includes("flux-2")) throw new Error("capacity"); return { image: "/9j/abc" }; }; const b = await pide();
+  const sin = await post("/pc/imagen", { pedido: "un faro" }); AI.run = antes;
+  t("imágenes: Dot usa el modelo nuevo, hay respaldo y exige autorización", a.startsWith("data:image/png") && b.startsWith("data:image/jpeg") && sin.status !== 200, [a, b, sin.status].join(" ")); }
+// tareas programadas
+{ db.exec("DELETE FROM hits"); const ck = await guest(), otro = await guest(); let pend;
+  const c = await post("/tareas", { que: "contame las noticias de tecnologia", cada: "dia", proxima: 0 }, ck), id = (await c.json()).id;
+  await worker.scheduled({}, env, { waitUntil: (p) => { pend = p; } }); await pend;
+  const l = await (await call("/tareas", {}, ck)).json();
+  t("tareas: corre sola y agenda la siguiente", c.status === 200 && l[0]?.resultados.length === 1 && l[0].proxima > Date.now() && l[0].activa, JSON.stringify(l).slice(0, 200));
+  const ajeno = await call("/tareas/" + id, { method: "DELETE" }, otro), sin = await call("/tareas");
+  t("tareas: solo su dueño las ve o borra", ajeno.status === 404 && sin.status === 401, ajeno.status + " " + sin.status);
+}
 console.log(`\n${pass} correctas, ${bad} fallidas.`); process.exit(bad ? 1 : 0);
 
 

@@ -16,8 +16,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("Calex")]
 [assembly: AssemblyProduct("Calex")]
-[assembly: AssemblyVersion("3.3.0.0")]
-[assembly: AssemblyFileVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
+[assembly: AssemblyFileVersion("3.4.0.0")]
 
 class Bandeja : Form
 {
@@ -32,12 +32,14 @@ class Bandeja : Form
     ShowInTaskbar = false; FormBorderStyle = FormBorderStyle.FixedToolWindow;
     CreateHandle(); // la ventana nunca se muestra: solo recibe el atajo
     atajo = RegisterHotKey(Handle, 1, MOD_ALT | MOD_CONTROL | MOD_NOREPEAT, (uint)Keys.C);
+    RegisterHotKey(Handle, 2, MOD_ALT | MOD_CONTROL | MOD_NOREPEAT, (uint)Keys.P);
     try { icono.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { icono.Icon = SystemIcons.Application; }
     icono.Text = atajo ? "Calex · Ctrl+Alt+C abre el asistente" : "Calex";
     ContextMenuStrip m = new ContextMenuStrip();
     ToolStripItem voz = m.Items.Add(atajo ? "Asistente de voz\tCtrl+Alt+C" : "Asistente de voz", null, delegate { Calex.Abrir(true); });
     voz.Font = new Font(voz.Font, FontStyle.Bold);
     m.Items.Add("Abrir Calex", null, delegate { Calex.Abrir(false); });
+    m.Items.Add("Calex, mirá mi pantalla\tCtrl+Alt+P", null, delegate { Calex.Mirar(); });
     m.Items.Add(new ToolStripSeparator());
     m.Items.Add("Tareas en segundo plano…", null, delegate { try { Process.Start(Application.ExecutablePath, "--tareas"); } catch { } });
     m.Items.Add("Guíame en cualquier programa…", null, delegate { try { Process.Start(Application.ExecutablePath, "--pc"); } catch { } });
@@ -66,8 +68,8 @@ class Bandeja : Form
     icono.ShowBalloonTip(4000, "Calex está listo", atajo ? "Pulse Ctrl+Alt+C para hablar con Calex." : "Otro programa usa Ctrl+Alt+C. Haga clic en este ícono para hablar con Calex.", ToolTipIcon.Info);
   }
   protected override void SetVisibleCore(bool value) { base.SetVisibleCore(false); }
-  protected override void WndProc(ref Message m) { if (m.Msg == WM_HOTKEY) Calex.Abrir(true); base.WndProc(ref m); }
-  protected override void Dispose(bool disposing) { if (atajo) { UnregisterHotKey(Handle, 1); atajo = false; } if (disposing) icono.Dispose(); base.Dispose(disposing); }
+  protected override void WndProc(ref Message m) { if (m.Msg == WM_HOTKEY) { if (m.WParam.ToInt32() == 2) Calex.Mirar(); else Calex.Abrir(true); } base.WndProc(ref m); }
+  protected override void Dispose(bool disposing) { if (atajo) { UnregisterHotKey(Handle, 1); UnregisterHotKey(Handle, 2); atajo = false; } if (disposing) icono.Dispose(); base.Dispose(disposing); }
 }
 
 static class Calex
@@ -75,7 +77,7 @@ static class Calex
   const string Home = "https://calex.federicoreta773.workers.dev";
   const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-  public const string Version = "3.3";
+  public const string Version = "3.4";
   public static Mutex Unico;
 
   // Descarga la versión nueva del sitio de Calex, comprueba su huella y reemplaza este programa. Siempre pregunta antes.
@@ -141,6 +143,9 @@ static class Calex
     return null;
   }
 
+  // la barra de pantalla corre aparte; si ya está abierta, vuelve a escuchar
+  public static void Mirar() { EventWaitHandle e; if (EventWaitHandle.TryOpenExisting(Pantalla.Evento, out e)) { using (e) e.Set(); return; } try { Process.Start(Application.ExecutablePath, "--pantalla"); } catch { } }
+
   public static void Abrir(bool voz)
   {
     string url = Home + (voz ? "/?assist=1&style=pc&v=" : "/?v=") + Version;
@@ -172,6 +177,7 @@ static class Calex
   {
     if (Array.IndexOf(args, "--tareas") >= 0) { Tareas.Main(); return; }
     if (Array.IndexOf(args, "--pc") >= 0) { ControlPC.Main(); return; }
+    if (Array.IndexOf(args, "--pantalla") >= 0) { Pantalla.Main(args); return; }
     if (Array.IndexOf(args, "--avisos") >= 0) { Programa.Main(args); return; }
     bool voz = Array.IndexOf(args, "--voz") >= 0, soloBandeja = Array.IndexOf(args, "--bandeja") >= 0, primero;
     try { File.Delete(Application.ExecutablePath + ".viejo"); } catch { }

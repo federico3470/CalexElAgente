@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxammfj9">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxdhii3a">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -590,7 +590,7 @@ body.assist.siri #lvorb::after{content:""!important;position:absolute!important;
 #lvorb .j1,#lvorb .j2,#lvorb .j3,#lvorb .jl,#lvorb .o1,#lvorb .o2,#lvorb .o3,#lvorb .lg{display:none!important}
 @keyframes jopen{0%{transform:scale(.15)}28%{transform:scale(1.22,.86)}46%{transform:scale(.9,1.12)}64%{transform:scale(1.07,.95)}82%{transform:scale(.98,1.02)}100%{transform:scale(1)}}
 html.lowfx body.assist.siri #lvorb::before{filter:none!important}
-/*AVATAR*/.avb svg,.empty .gav svg{width:100%!important;height:100%!important;display:block}.empty .gav{width:96px;height:96px}
+/*AVATAR*/.avb canvas,.empty .gav canvas,.avb svg,.empty .gav svg{width:100%!important;height:100%!important;display:block}.empty .gav{width:96px;height:96px}
 /*FUENTES*/
 #srcbar{display:none;align-items:center;gap:10px;margin:8px auto 0;max-width:min(92vw,760px);padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,transparent);border:0;color:var(--txt);font-size:14px;cursor:pointer;width:fit-content;position:relative;z-index:4}
 #srcbar.on{display:flex;animation:srcin .5s cubic-bezier(.32,.72,0,1) both}
@@ -623,6 +623,9 @@ html[data-ui="atelier"] .srcp{border-radius:2px;border:1px solid var(--hair)}
 html[data-ui="atelier"] .rumor{border-radius:2px;background:none;border:1px solid var(--acc);color:var(--acc);font-family:var(--serif);letter-spacing:.2em}
 .cnc .cni.logo{flex:none;width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}.cnc .cni.logo svg{width:26px;height:26px}
 html[data-ui="atelier"] .cnc .cni.logo{border-radius:2px}
+.avb,.gav,.big,#lva{border-color:transparent!important}
+.orb{display:block;border-radius:50%}
+.avb .orb,.empty .gav .orb{width:100%!important;height:100%!important}
 </style></head><body>
 <aside id="side">
   <div class="sh"><button class="pri" id="bn">+ Nueva charla</button></div>
@@ -639,7 +642,7 @@ html[data-ui="atelier"] .cnc .cni.logo{border-radius:2px}
   <div class="brand"><span class="name">CALEX</span><span class="tag">Powered by Intelligence &nbsp;·&nbsp; Driven by an Engineer</span></div>
   <span class="sp"></span>
   <button type="button" id="hm" aria-label="Más opciones" aria-expanded="false">⋯</button>
-  <button id="hav" class="avb" title="Tu perfil y avatar" aria-label="Tu perfil"></button>
+  <button id="hav" class="avb" title="Tu perfil" aria-label="Tu perfil"></button>
   <select id="sm" title="Modelo" aria-label="Modelo"></select>
   <select id="sd" title="Modo de conversación" aria-label="Modo"></select>
   <select id="se" title="Esfuerzo" aria-label="Esfuerzo" style="display:none"></select>
@@ -758,73 +761,25 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pvw'))$('pvw').r
 const log=$('log');const scroll=()=>log.scrollTop=log.scrollHeight;
 const add=(c,t)=>{const d=document.createElement('div');d.className='m '+c;d.dataset.raw=t;if(c==='a')d.innerHTML=md(t);else d.textContent=t;log.append(d);scroll();return d};
 const note=(c,t)=>{const d=document.createElement('div');d.className=c;d.textContent=t;log.append(d);scroll();return d};
-/* ---------- perfil, avatar (estilo Mii) y saludo ---------- */
-let P=null,mood='normal',moodT=null,uid=0;
-/* Personas en 3D (estilo figura de arcilla): ligeras, solo SVG con luces y sombras (sin WebGL), con 3 reacciones: normal, esfuerzo y gracia */
-const SKINS=['#f3d2b3','#e8b98f','#cf9a6d','#a8703f','#7a4a2c','#4e2f1e'];
-const PEOPLE={
-  mateo:{n:'Mateo',g:'hombre',skin:'#e0ac80',hair:'#2a1c15',style:'short'},
-  lucas:{n:'Lucas',g:'hombre',skin:'#c58b5e',hair:'#3a2a1f',style:'short',beard:1},
-  tomas:{n:'Tomás',g:'hombre',skin:'#f3d2b3',hair:'#c8a04a',style:'messy'},
-  raul:{n:'Don Raúl',g:'hombre',skin:'#e6bd98',hair:'#e8e8ee',style:'sides',old:1},
-  sofia:{n:'Sofía',g:'mujer',skin:'#eebf9d',hair:'#4a2c1c',style:'long'},
-  valen:{n:'Valentina',g:'mujer',skin:'#8a583a',hair:'#17100d',style:'curly'},
-  camila:{n:'Camila',g:'mujer',skin:'#cf9a6d',hair:'#2b1b13',style:'pony'},
-  nora:{n:'Doña Nora',g:'mujer',skin:'#f0d0b2',hair:'#d9d9e0',style:'bun',old:1}};
-const AVK=Object.keys(PEOPLE),AVN=Object.fromEntries(AVK.map(k=>[k,PEOPLE[k].n]));
+/* ---------- perfil, logo animado y saludo ---------- */
+let P=null,mood='normal',moodT=null;
+/* Logo vivo (el mismo orbe de Calex Compañero): un lienzo que se mueve y reacciona; el color se guarda en avatar.acc */
+const ORBES=[['Calex',['92,118,255','160,92,255']],['Esmeralda',['46,230,197','76,128,255']],['Rosa',['197,139,255','255,130,205']],['Dorado',['232,190,110','255,128,90']],['Cielo',['111,214,255','111,140,255']]];
 const DEF={kind:'mateo',color:'#4fc3f7',acc:0};
-const COLORS=['#4fc3f7','#ef6b6b','#5ad19a','#f5b342','#9b7cf4','#ff8fb1','#8b93a5','#2b2f3a'];
-const shade=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[n>>16&255,n>>8&255,n&255].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')};
-function avatar(a,m='normal',size=48){a={...DEF,...a};
-  const K=PEOPLE[a.kind]?a.kind:'mateo',p=PEOPLE[K],c=/^#[0-9a-f]{6}$/i.test(a.color||a.shirt||'')?(a.color||a.shirt):DEF.color,skin=/^#[0-9a-f]{6}$/i.test(a.skin||'')?a.skin:p.skin,hc=p.hair;
-  const id='c'+(++uid),sk1=shade(skin,.3),sk2=shade(skin,-.18),sk3=shade(skin,-.34),sh1=shade(c,.28),sh2=shade(c,-.3),h1=shade(hc,.25),h2=shade(hc,-.35),old=!!p.old,fem=p.g==='mujer',DARK='#2b2320',MOUTH='#8a3a3a';
-  const defs=`<defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath>
-<radialGradient id="${id}b" cx="35%" cy="22%" r="95%"><stop offset="0" stop-color="#f7f2e8"/><stop offset="1" stop-color="#c9d3dd"/></radialGradient>
-<radialGradient id="${id}s" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="${sk1}"/><stop offset=".55" stop-color="${skin}"/><stop offset="1" stop-color="${sk2}"/></radialGradient>
-<linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk3}"/><stop offset="1" stop-color="${sk2}"/></linearGradient>
-<linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${sh1}"/><stop offset="1" stop-color="${sh2}"/></linearGradient>
-<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h1}"/><stop offset="1" stop-color="${h2}"/></linearGradient>
-<radialGradient id="${id}i" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#9a7550"/><stop offset="1" stop-color="#34200f"/></radialGradient></defs>`;
-  const H=`url(#${id}h)`,S=`url(#${id}s)`;
-  // pelo que queda detrás de la cabeza
-  let back='';
-  if(p.style==='long')back=`<path d="M27 44C23 68 29 86 37 93L63 93C71 86 77 68 73 44C72 24 62 13 50 13C38 13 28 24 27 44Z" fill="${H}"/>`;
-  else if(p.style==='pony')back=`<path d="M63 21C87 16 92 52 78 68C83 51 79 36 66 31Z" fill="${H}"/><ellipse cx="66.5" cy="25" rx="3.2" ry="4.2" fill="${sh2}"/>`;
-  else if(p.style==='bun')back=`<circle cx="50" cy="12" r="8.6" fill="${H}"/><circle cx="47" cy="9.5" r="3" fill="#fff" opacity=".18"/>`;
-  else if(p.style==='curly'){for(let i=0;i<15;i++){const g=Math.PI*(0.88+1.24*i/14);back+=`<circle cx="${(50+28*Math.cos(g)).toFixed(1)}" cy="${(43+31*Math.sin(g)).toFixed(1)}" r="8.6" fill="${H}"/>`}back+=`<circle cx="23" cy="63" r="7" fill="${H}"/><circle cx="77" cy="63" r="7" fill="${H}"/>`}
-  const torso=`<path d="M8 101C8 80 27 73 50 73C73 73 92 80 92 101Z" fill="url(#${id}c)"/><path d="M36 73L50 88L64 73L58 72L50 80L42 72Z" fill="${sh2}" opacity=".5"/><ellipse cx="30" cy="84" rx="14" ry="6" fill="#fff" opacity=".12" transform="rotate(-18 30 84)"/>`;
-  const neck=`<path d="M42 57L42 75C42 81 58 81 58 75L58 57Z" fill="url(#${id}n)"/>`;
-  const ears=`<ellipse cx="29.6" cy="47" rx="3.6" ry="5.8" fill="${sk2}"/><ellipse cx="70.4" cy="47" rx="3.6" ry="5.8" fill="${sk2}"/>`;
-  const head=`<ellipse cx="50" cy="45" rx="20.5" ry="${old?24.5:23.5}" fill="${S}"/><ellipse cx="50" cy="67.5" rx="13" ry="3.6" fill="${sk3}" opacity=".12"/><ellipse cx="43.5" cy="32.5" rx="8" ry="4" fill="#fff" opacity=".15" transform="rotate(-18 43.5 32.5)"/>`;
-  const cheeks=`<circle cx="37.5" cy="55.5" r="4.6" fill="#ff6f6f" opacity="${m==='funny'?.26:.15}"/><circle cx="62.5" cy="55.5" r="4.6" fill="#ff6f6f" opacity="${m==='funny'?.26:.15}"/>`;
-  const nose=`<path d="M50 47Q48.4 53.5 47.2 54.6Q50 56.4 52.8 54.6Q51.6 53.5 50 47Z" fill="${sk2}" opacity=".4"/><ellipse cx="49.3" cy="51" rx="1.1" ry="2.4" fill="${sk1}" opacity=".55"/>`;
-  const wr=old?`<path d="M40 33Q50 31 60 33M41 36Q50 34.4 59 36" stroke="${sk3}" stroke-width=".9" fill="none" opacity=".3" stroke-linecap="round"/><path d="M33.5 52Q36 58 38 61M66.5 52Q64 58 62 61" stroke="${sk3}" stroke-width=".9" fill="none" opacity=".28" stroke-linecap="round"/>`:'';
-  // ojos y cejas según el ánimo
-  const eye=(cx,s)=>{if(m==='funny')return `<path d="M${cx-4.6} 47.3Q${cx} 41.8 ${cx+4.6} 47.3" stroke="${DARK}" stroke-width="2.1" fill="none" stroke-linecap="round"/>`;const ry=m==='effort'?2.3:3.7;
-    return `<ellipse cx="${cx}" cy="46.2" rx="4.6" ry="${ry}" fill="#fff"/><circle cx="${cx+s*.4}" cy="46.4" r="${m==='effort'?2.1:2.7}" fill="url(#${id}i)"/><circle cx="${cx+s*.4}" cy="46.4" r="1.15" fill="#111"/><circle cx="${cx+s*.4+.9}" cy="45.4" r=".85" fill="#fff"/><path d="M${cx-4.9} 45.2Q${cx} ${m==='effort'?43.2:41.4} ${cx+4.9} 45.2" stroke="${sk3}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`};
-  const brow=m==='effort'?`<path d="M35.5 38.2L46.2 41.2M64.5 38.2L53.8 41.2" stroke="${hc}" stroke-width="2.3" stroke-linecap="round"/>`:m==='funny'?`<path d="M36 38.2Q41 35.2 46 38M54 38Q59 35.2 64 38.2" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/>`:`<path d="M35.8 40.4Q41 38.2 46.2 40.2M53.8 40.2Q59 38.2 64.2 40.4" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  const eyes=eye(41,-1)+eye(59,-1);
-  const lip=fem?'#c85a63':'#c4686a';
-  let mouth=m==='funny'?`<path d="M41 57Q50 70.5 59 57Z" fill="#7a1f2b"/><path d="M42.4 57.5Q50 61.2 57.6 57.5L57.1 59.8Q50 62.8 42.9 59.8Z" fill="#fff"/><ellipse cx="50" cy="65" rx="4" ry="2" fill="#e0707a"/>`
-    :m==='effort'?`<rect x="43.5" y="58" width="13" height="4.2" rx="1.8" fill="#fff" stroke="${MOUTH}" stroke-width="1.2"/><path d="M50 58V62.2M46.7 58V62.2M53.3 58V62.2" stroke="${MOUTH}" stroke-width=".6" opacity=".7"/>`
-    :`<path d="M43.5 58.4Q50 63.4 56.5 58.4Q50 60.4 43.5 58.4Z" fill="${lip}"/><path d="M43.5 58.4Q50 63.4 56.5 58.4" stroke="${MOUTH}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
-  const sweat=m==='effort'?`<path d="M72 26Q76.4 34.5 72 39Q67.6 34.5 72 26Z" fill="#8ed1ff" stroke="#4aa3e0" stroke-width=".8"/><path d="M71 31Q71.4 34 72.6 35" stroke="#fff" stroke-width=".9" fill="none" opacity=".8" stroke-linecap="round"/>`:'';
-  // barba (antes de la boca) y pelo de delante
-  const beard=p.beard?`<path d="M30 50C30 67 38 74 50 74C62 74 70 67 70 50C67 59.5 62 63 50 63C38 63 33 59.5 30 50Z" fill="${H}"/><path d="M41 57.2C44 55 47 56 50 57.6C53 56 56 55 59 57.2C56 59.4 53 58.8 50 58.4C47 58.8 44 59.4 41 57.2Z" fill="${h2}"/>`:'';
-  let hair='';
-  if(p.style==='short')hair=`<path d="M29.5 43C27 25 38 14.5 50 14.5C62 14.5 73 25 70.5 43C68.5 33.5 62 27.5 50 27.5C38 27.5 32 33.5 29.5 43Z" fill="${H}"/><path d="M39 20Q46 16 57 18.5" stroke="${h1}" stroke-width="1.7" fill="none" opacity=".6" stroke-linecap="round"/>`;
-  else if(p.style==='messy')hair=`<path d="M28 44C24 24 38 12 50 12C64 12 76 24 72 44C70.5 36 66.5 32 62.5 33L59 24.5L52.5 33L46.5 24L42 33L36.5 31.5C32 34 29.5 38 28 44Z" fill="${H}"/><path d="M38 19Q46 14 58 17" stroke="${h1}" stroke-width="1.7" fill="none" opacity=".6" stroke-linecap="round"/>`;
-  else if(p.style==='sides')hair=`<path d="M29.5 47C27 39 28.5 31 33 26.5C32.2 34 33 41 34.6 47.5Z" fill="${H}"/><path d="M70.5 47C73 39 71.5 31 67 26.5C67.8 34 67 41 65.4 47.5Z" fill="${H}"/><ellipse cx="45" cy="23" rx="9" ry="3.6" fill="#fff" opacity=".22" transform="rotate(-12 45 23)"/>`;
-  else if(p.style==='long'||p.style==='bun')hair=`<path d="M29 42C29.5 26 41 17.5 52 18.5C64 19.5 71.5 30 71 42C66.5 32 58 28.5 49 29C40 29.5 33 33 29 42Z" fill="${H}"/><path d="M38 24Q45 19.5 56 21" stroke="${h1}" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>`;
-  else if(p.style==='pony')hair=`<path d="M29.5 43C27 24 39 14 51 14.5C63 15 73 25 70.5 43C66 33 58 28.5 47 29.5C38 30.5 32 35 29.5 43Z" fill="${H}"/><path d="M40 19.5Q47 15.5 58 18" stroke="${h1}" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>`;
-  else if(p.style==='curly')hair=`<circle cx="39.5" cy="26" r="7.2" fill="${H}"/><circle cx="50" cy="23" r="7.8" fill="${H}"/><circle cx="60.5" cy="26" r="7.2" fill="${H}"/><circle cx="31.5" cy="34" r="5.6" fill="${H}"/><circle cx="68.5" cy="34" r="5.6" fill="${H}"/><path d="M42 20Q48 17 56 19" stroke="${h1}" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>`;
-  // extras
-  const A=+a.acc||0;let extra='';
-  if(A===1)extra=`<g fill="none" stroke="${DARK}" stroke-width="1.6"><circle cx="41" cy="46.2" r="6.7" fill="#9ad2ff" fill-opacity=".14"/><circle cx="59" cy="46.2" r="6.7" fill="#9ad2ff" fill-opacity=".14"/><path d="M47.6 45.4Q50 43.8 52.4 45.4"/><path d="M34.3 45L29.8 43.6M65.7 45L70.2 43.6"/></g><path d="M36.4 42.6Q40.6 40.6 45 42.4" stroke="#fff" stroke-width="1" fill="none" opacity=".4" stroke-linecap="round"/>`;
-  else if(A===2)extra=`<path d="M26.5 37C26.5 14.5 73.5 14.5 73.5 37C65.5 30.5 34.5 30.5 26.5 37Z" fill="url(#${id}c)"/><path d="M25.5 37C40 31.5 60 31.5 74.5 37C70.5 41.5 29.5 41.5 25.5 37Z" fill="${sh2}"/><ellipse cx="42" cy="22" rx="9" ry="3.4" fill="#fff" opacity=".2" transform="rotate(-14 42 22)"/>`;
-  else if(A===3)extra=`<path d="M50 78L39 71.5L39 84.5Z M50 78L61 71.5L61 84.5Z" fill="#c43a3a"/><path d="M50 78L39 71.5L39 74Z" fill="#fff" opacity=".18"/><circle cx="50" cy="78" r="3.2" fill="#9e2a2a"/>`;
-  else if(A===4)extra=`<path d="M27.5 44C26 14 74 14 72.5 44" fill="none" stroke="#2b2f3a" stroke-width="3.4" stroke-linecap="round"/><rect x="22.6" y="39" width="8" height="15" rx="4" fill="#2b2f3a"/><rect x="69.4" y="39" width="8" height="15" rx="4" fill="#2b2f3a"/><rect x="24.4" y="42" width="3" height="9" rx="1.5" fill="${c}"/><rect x="72.6" y="42" width="3" height="9" rx="1.5" fill="${c}"/>`;
-  return `<svg class="av m-${m}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${defs}<g clip-path="url(#${id})"><rect width="100" height="100" fill="url(#${id}b)"/>${back}${neck}${torso}${ears}${head}${wr}${cheeks}${eyes}${brow}${nose}${beard}${mouth}${hair}${extra}${sweat}</g></svg>`}
+function avatar(a,m='normal',size=48){const k=ORBES[+(a&&a.acc)]?+a.acc:0;orbIr();
+  return `<canvas class="orb" data-c="${k}" data-m="${m}" data-s="${size}" style="width:${size}px;height:${size}px" aria-hidden="true"></canvas>`}
+function orbDibujar(c,t){const w=c.clientWidth||+c.dataset.s;if(!w)return;const d=Math.min(2,devicePixelRatio||1),px=Math.round(w*d);if(c.width!==px){c.width=c.height=px}
+  const x=c.getContext('2d'),col=ORBES[+c.dataset.c][1],m=c.dataset.m,vel=m==='effort'?2.6:m==='funny'?1.9:1,nv=m==='effort'?.5+.2*Math.sin(t*7):m==='funny'?.35+.35*Math.abs(Math.sin(t*5)):.12+.1*Math.sin(t*1.7),h=px/2,R=px*.29,T=t*vel;
+  x.globalCompositeOperation='source-over';x.clearRect(0,0,px,px);x.fillStyle='#0b0d1a';x.beginPath();x.arc(h,h,h,0,6.2832);x.fill();
+  const g=x.createRadialGradient(h,h,R*.4,h,h,h);g.addColorStop(0,'rgba('+col[0]+','+(.45+nv*.3)+')');g.addColorStop(1,'rgba('+col[1]+',0)');x.fillStyle=g;x.fill();
+  x.globalCompositeOperation='lighter';
+  for(let k=0;k<3;k++){x.beginPath();for(let i=0;i<=72;i++){const a=i/72*6.2832,r=R*(1+(.05+nv*.17)*Math.sin(a*(2+k)+T*(1.6+k*.7))+nv*.08*Math.sin(a*5-T*3+k)),X=h+r*Math.cos(a),Y=h+r*Math.sin(a);i?x.lineTo(X,Y):x.moveTo(X,Y)}
+    x.closePath();const f=x.createLinearGradient(h+R*Math.cos(T*.6+k*2),h+R*Math.sin(T*.6+k*2),h-R*Math.cos(T*.6+k*2),h-R*Math.sin(T*.6+k*2));f.addColorStop(0,'rgba('+col[k%2]+',.6)');f.addColorStop(1,'rgba('+col[(k+1)%2]+',.15)');x.fillStyle=f;x.fill()}
+  const n=x.createRadialGradient(h,h,0,h,h,R*.75);n.addColorStop(0,'rgba(255,255,255,'+(.5+nv*.4)+')');n.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=n;x.beginPath();x.arc(h,h,R*.75,0,6.2832);x.fill()}
+let orbT=null;
+function orbIr(){if(orbT)return;const quieto=matchMedia('(prefers-reduced-motion: reduce)');let antes=0;
+  const paso=ts=>{orbT=requestAnimationFrame(paso);if(ts-antes<33||document.hidden)return;antes=ts;document.querySelectorAll('canvas.orb').forEach(c=>{if(c.getClientRects().length)orbDibujar(c,quieto.matches?ts/2200:ts/1000)})};
+  orbT=requestAnimationFrame(paso)}
 const greet=()=>{const h=new Date().getHours();return h<5?'Qué tarde':h>=21||h<8?'Buenas noches':h>=14?'Buenas tardes':'Buenos días'};
 const clock=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 /*FUENTES*/ /* Páginas que Calex consulta en la web: aparecen arriba y, al tocarlas, se ve cuáles son */
@@ -875,10 +830,8 @@ async function openOb(step='welcome'){const j=await(await fetch('/profile')).jso
 const legalOK=()=>ob.d.consent&&ob.d.consent.terms===ob.legalVersion;
 function go(dir){do{ob.step+=dir}while(seq()[ob.step]==='legal'&&legalOK());drawOb()}
 function drawOb(){const d=ob.d,A=d.avatar,S=seq(),s=ob.step,st=S[s],c=$('obc'),isNew=!P;
-  const sw=(k,list)=>list.map(v=>`<button type="button" class="sw ${A[k]===v?'on':''}" style="background:${v}" data-k="${k}" data-v="${v}" aria-label="${k} ${v}"></button>`).join('');
-  const ch=(k,names)=>names.map((n,i)=>`<button type="button" class="ch ${(A[k]|0)===i?'on':''}" data-k="${k}" data-v="${i}">${n}</button>`).join('');
   let h='<div class="steps">'+S.map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')+'</div>';
-  if(st==='welcome')h+=`<svg viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><defs><linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a919e"/><stop offset="1" stop-color="#4fc3f7"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#og)"/><circle cx="24" cy="24" r="8" fill="#fff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></svg><h2>Bienvenido a Calex</h2><p>Vamos a dejarlo a tu medida en un minuto: los términos, su personalidad y tu personaje.<br>Tu perfil y tus charlas se guardan en tu cuenta y las ves desde cualquier dispositivo.</p>${ob.note?`<p style="color:var(--bad)" role="alert">${esc(ob.note)}</p>`:''}`;
+  if(st==='welcome')h+=`<svg viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><defs><linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a919e"/><stop offset="1" stop-color="#4fc3f7"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#og)"/><circle cx="24" cy="24" r="8" fill="#fff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></svg><h2>Bienvenido a Calex</h2><p>Vamos a dejarlo a tu medida en un minuto: los términos, su personalidad y el color de su logo.<br>Tu perfil y tus charlas se guardan en tu cuenta y las ves desde cualquier dispositivo.</p>${ob.note?`<p style="color:var(--bad)" role="alert">${esc(ob.note)}</p>`:''}`;
   if(st==='legal')h+=`<h2>Términos y privacidad</h2><p>Antes de empezar, revisa cómo funciona Calex.</p><div class="legal">
     <ul><li><b>Calex es una IA</b> y puede equivocarse. No sustituye a un profesional.</li><li>Tus chats y tu perfil <b>se guardan en tu cuenta</b>, en servidores de Cloudflare. No se venden ni se usan para publicidad.</li><li>Tus mensajes los procesa una IA de Cloudflare (Workers AI).</li><li>La cámara, el micrófono y tus archivos solo se usan <b>cuando tú lo permites</b>.</li><li>El dictado de voz del navegador puede enviar el audio a Google o Microsoft.</li><li>Puedes <b>descargar o borrar tus datos</b> cuando quieras.</li></ul>
     <p><a href="/legal/terminos" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/legal/privacidad" target="_blank" rel="noopener">Política de privacidad</a></p></div>
@@ -895,23 +848,19 @@ function drawOb(){const d=ob.d,A=d.avatar,S=seq(),s=ob.step,st=S[s],c=$('obc'),i
   if(st==='safety')h+=`<h2>¿Cuánto puede hacer Calex solo?</h2><p>Tú decides. Puedes cambiarlo después en Configuración.</p><div class="cards" style="grid-template-columns:1fr">${Object.entries(SAFE).map(([k,[n,t]])=>`<div class="card ${d.safe===k?'on':''}" data-safe="${k}" role="button" tabindex="0"><b>${n}</b><small>${t}</small></div>`).join('')}</div>
     <div class="legal" style="margin-top:12px"><b>Límites que siempre se aplican</b><ul><li>Nunca toca Windows, Archivos de programa ni el registro sin que lo confirmes.</li><li>Borrar, formatear, apagar o cambiar la seguridad: <b>siempre pregunta</b>.</li><li>Escribe archivos sin preguntar solo en Documentos, Escritorio y Descargas.</li><li>Todo queda anotado en un registro local.</li></ul></div>`;
   if(st==='tone')h+=`<h2>¿Cómo quieres que sea Calex?</h2><p>Elige su forma de hablarte. Puedes cambiarlo cuando quieras.</p><div class="cards">${[...Object.keys(ob.tones),'custom'].map(k=>`<div class="card ${d.tone===k?'on':''}" data-tone="${k}"><b>${k==='custom'?'Personalizado':ob.tones[k]}</b><small>${TONEDESC[k]}</small></div>`).join('')}</div>${d.tone==='custom'?`<textarea id="obct" rows="3" maxlength="200" placeholder="Ej: háblame como un entrenador motivador, con frases cortas" style="margin-top:10px;font-size:15px">${esc(d.customTone)}</textarea>`:''}`;
-  if(st==='avatar'){const G=A.gender||(PEOPLE[A.kind]&&PEOPLE[A.kind].g)||'hombre',list=AVK.filter(k=>PEOPLE[k].g===G);h+=`<h2>Elige tu persona</h2><p>Mira cómo reacciona:</p><div class="big">${avatar(A,ob.mood,132)}</div>
-    <div class="chips" style="margin:4px 0">${[['normal','Normal'],['effort','Esfuerzo'],['funny','Gracia']].map(([m,n])=>`<button type="button" class="ch ${ob.mood===m?'on':''}" data-mood="${m}">${n}</button>`).join('')}</div>
-    <div class="chips" style="margin:4px 0">${[['hombre','Hombre'],['mujer','Mujer']].map(([g,n])=>`<button type="button" class="ch ${G===g?'on':''}" data-g="${g}">${n}</button>`).join('')}</div>
-    <div class="kinds">${list.map(k=>`<button type="button" class="kd ${A.kind===k?'on':''}" data-k="kind" data-v="${k}" title="${AVN[k]}" aria-label="${AVN[k]}">${avatar({...A,kind:k,skin:null},'normal',58)}</button>`).join('')}</div>
-    <div class="bld"><div class="o"><label>Piel</label>${sw('skin',SKINS)}</div><div class="o"><label>Camiseta</label>${sw('color',COLORS)}</div><div class="o"><label>Extra</label>${ch('acc',['Ninguno','Gafas','Gorro','Corbatín','Audífonos'])}</div></div><button type="button" id="obr" style="margin-top:12px">Aleatorio</button>`}
+  if(st==='avatar')h+=`<h2>El logo de Calex</h2><p>Se mueve y reacciona mientras Calex trabaja. Elija su color:</p><div class="big">${avatar(A,ob.mood,132)}</div>
+    <div class="chips" style="margin:4px 0">${[['normal','En calma'],['effort','Pensando'],['funny','Hablando']].map(([m,n])=>`<button type="button" class="ch ${ob.mood===m?'on':''}" data-mood="${m}">${n}</button>`).join('')}</div>
+    <div class="chips" style="margin:4px 0">${ORBES.map(([n],i)=>`<button type="button" class="ch ${(+A.acc||0)===i?'on':''}" data-k="acc" data-v="${i}">${n}</button>`).join('')}</div>`;
   if(st==='theme')h+=`<h2>Elige tus colores</h2><p>Toca uno y mira cómo queda tu chat. Puedes cambiarlo cuando quieras.</p>${themeHTML()}`;
-  if(st==='done')h+=`<div class="big">${avatar(A,'funny',132)}</div><h2>${d.anonymous?'¡Listo!':'¡Listo, '+esc(d.name)+'!'}</h2><p>${d.anonymous?'Modo anónimo: Calex se irá adaptando a ti según lo que le respondas y te hablará':'Calex te hablará'} con tono <b>${d.tone==='custom'?'personalizado':ob.tones[d.tone].toLowerCase()}</b>.<br>Tu persona reaccionará cuando Calex trabaje a fondo o algo tenga gracia.</p>`;
+  if(st==='done')h+=`<div class="big">${avatar(A,'funny',132)}</div><h2>${d.anonymous?'¡Listo!':'¡Listo, '+esc(d.name)+'!'}</h2><p>${d.anonymous?'Modo anónimo: Calex se irá adaptando a ti según lo que le respondas y te hablará':'Calex te hablará'} con tono <b>${d.tone==='custom'?'personalizado':ob.tones[d.tone].toLowerCase()}</b>.<br>El logo reaccionará mientras Calex trabaje o hable.</p>`;
   const first=st==='welcome'||(st==='name'&&!isNew);
   h+=`<div id="obnav"><button type="button" id="obb" ${st==='welcome'?'style="visibility:hidden"':''}>${first?'Cancelar':st==='legal'?'Rechazar':'Atrás'}</button><button type="button" class="pri" id="obx">${st==='welcome'?'Empezar':st==='legal'?'Aceptar':st==='done'?'Empezar a usar Calex':'Siguiente'}</button></div>`;
   c.innerHTML=h;bindThemes(c);
-  c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;A[k]=k==='acc'?+b.dataset.v:b.dataset.v;if(k==='kind'){delete A.skin;A.gender=PEOPLE[A.kind].g}drawOb()});
-  c.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;A.gender=g;if(!PEOPLE[A.kind]||PEOPLE[A.kind].g!==g){A.kind=AVK.find(k=>PEOPLE[k].g===g);delete A.skin}drawOb()});
+  c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{A[b.dataset.k]=+b.dataset.v;drawOb()});
   c.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>{ob.mood=b.dataset.mood;drawOb()});
   c.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>{d.tone=b.dataset.tone;drawOb()});
   c.querySelectorAll('[data-safe]').forEach(b=>{const f=()=>{d.safe=b.dataset.safe;drawOb()};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
   c.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>{d.device.os=b.dataset.os;drawOb()});
-  const r=$('obr');if(r)r.onclick=()=>{const p=a=>a[Math.random()*a.length|0];const kd=p(AVK);Object.assign(A,{kind:kd,gender:PEOPLE[kd].g,color:p(COLORS),acc:Math.random()*5|0,skin:Math.random()<.5?p(SKINS):null});if(!A.skin)delete A.skin;drawOb()};
   c.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>{const m=MEMBERS.find(x=>x.id===b.dataset.mb);if(!m)return;d.member=m.id;d.name=m.name;d.title=m.title;d.anonymous=false;drawOb()});
   const n1=$('obn1');if(n1){n1.oninput=()=>{d.name=n1.value;if(n1.value&&d.anonymous){d.anonymous=false;const x=$('obanon');if(x)x.classList.remove('on')}};n1.onkeydown=e=>{if(e.key==='Enter')$('obx').click()};n1.focus()}
   const ct=$('obct');if(ct)ct.oninput=()=>d.customTone=ct.value;
@@ -1747,7 +1696,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.remove('on'
 
 init();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-</script><!--/SINEMOJI--><script src="/material.js" defer></script><script src="/ios.js" defer></script><script src="/tvskins.js" defer></script><script src="/app.js" defer></script><script src="/atelier.js" defer></script><script src="/estilos-data.js" defer></script><script src="/estilos.js" defer></script><script>addEventListener("load",()=>{const sel=document.getElementById("stsel");if(!sel||!window.CalexStyles)return;const L=CalexStyles.list(),fams=[...new Set(L.map(x=>x.family))];fams.forEach(f=>{const g=document.createElement("optgroup");g.label=f;L.filter(x=>x.family===f).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;g.append(o)});sel.append(g)});let cur="";try{cur=localStorage.getItem("calex-style")||""}catch(e){}sel.value=cur;sel.onchange=()=>CalexStyles.apply(sel.value,true)})</script><script src="/archivos.js" defer></script><script src="/asistente-pc.js" defer></script><script src="/fx.js" defer></script><script src="/purezas.js" defer></script><script src="/completa.js" defer></script><script src="/estudio.js" defer></script><script src="/funciones.js" defer></script><script>
+</script><!--/SINEMOJI--><script src="/obligatorio.js" defer></script><script src="/material.js" defer></script><script src="/ios.js" defer></script><script src="/tvskins.js" defer></script><script src="/app.js" defer></script><script src="/atelier.js" defer></script><script src="/estilos-data.js" defer></script><script src="/estilos.js" defer></script><script>addEventListener("load",()=>{const sel=document.getElementById("stsel");if(!sel||!window.CalexStyles)return;const L=CalexStyles.list(),fams=[...new Set(L.map(x=>x.family))];fams.forEach(f=>{const g=document.createElement("optgroup");g.label=f;L.filter(x=>x.family===f).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;g.append(o)});sel.append(g)});let cur="";try{cur=localStorage.getItem("calex-style")||""}catch(e){}sel.value=cur;sel.onchange=()=>CalexStyles.apply(sel.value,true)})</script><script src="/archivos.js" defer></script><script src="/asistente-pc.js" defer></script><script src="/fx.js" defer></script><script src="/purezas.js" defer></script><script src="/completa.js" defer></script><script src="/estudio.js" defer></script><script src="/funciones.js" defer></script><script src="/guia.js" defer></script><script src="/agente.js" defer></script><script>
 /* Edición web (Cloudflare): oculta lo que solo tiene sentido en el PC */
 (()=>{const stop=n=>!n||n.tagName==='H4'||(n.querySelector&&n.querySelector('#ss'));
  const hide=t=>document.querySelectorAll('#set h4').forEach(h=>{if(h.textContent.trim().startsWith(t)){let n=h;do{n.style.display='none';n=n.nextElementSibling}while(!stop(n))}});

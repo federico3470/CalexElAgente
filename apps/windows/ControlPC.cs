@@ -115,6 +115,43 @@ static class Ventanas
     var ahora = Lista(); IntPtr frente = GetForegroundWindow();
     return ahora.FirstOrDefault(v => v.H == frente) ?? ahora.FirstOrDefault(v => !antes.Any(a => a.H == v.H));
   }
+  // toda la pantalla (todos los monitores); lo visible de bancos y gestores de contraseñas se tapa antes de enviar
+  [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool Marco(IntPtr h, out R r);
+  public static byte[] Escritorio(IntPtr propia)
+  {
+    var v = System.Windows.Forms.SystemInformation.VirtualScreen;
+    using (var b = new System.Drawing.Bitmap(v.Width, v.Height))
+    {
+      using (var g = System.Drawing.Graphics.FromImage(b))
+      {
+        g.CopyFromScreen(v.X, v.Y, 0, 0, b.Size);
+        var arriba = new System.Drawing.Region(); arriba.MakeEmpty(); var tapar = new System.Drawing.Region(); tapar.MakeEmpty();
+        EnumWindows(delegate(IntPtr h, IntPtr x)
+        {
+          R r; if (h == propia || !IsWindowVisible(h) || IsIconic(h) || !Marco(h, out r) || r.Ri - r.L < 80 || r.B - r.T < 60) return true;
+          string t = Titulo(h); if (t.Length == 0 || t == "Program Manager") return true;
+          bool secreto = Prohibido.IsMatch(t);
+          if (!secreto) try { uint id; GetWindowThreadProcessId(h, out id); string p = Process.GetProcessById((int)id).ProcessName.ToLower(); secreto = p.Contains("keepass") || p.Contains("bitwarden") || p.Contains("1password") || p == "credentialuibroker"; } catch { }
+          var zona = new System.Drawing.Rectangle(r.L - v.X, r.T - v.Y, r.Ri - r.L, r.B - r.T);
+          if (secreto) { using (var parte = new System.Drawing.Region(zona)) { parte.Exclude(arriba); tapar.Union(parte); } }
+          arriba.Union(zona); return true;
+        }, IntPtr.Zero);
+        g.FillRegion(System.Drawing.Brushes.Black, tapar); arriba.Dispose(); tapar.Dispose();
+      }
+      double k = Math.Min(1.0, 1800.0 / v.Width); long calidad = 82;
+      while (true)
+      {
+        using (var c = new System.Drawing.Bitmap(b, new System.Drawing.Size((int)(v.Width * k), (int)(v.Height * k))))
+        using (MemoryStream m = new MemoryStream())
+        {
+          var jpg = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().First(e => e.MimeType == "image/jpeg");
+          var p = new System.Drawing.Imaging.EncoderParameters(1); p.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, calidad); c.Save(m, jpg, p);
+          if (m.Length < 1200000 || k < .3) return m.ToArray();
+        }
+        k *= .85; calidad = 75;
+      }
+    }
+  }
   // imagen vacía para cuando no hay ninguna ventana elegida
   public static byte[] Vacia() { using (var b = new System.Drawing.Bitmap(64, 64)) using (MemoryStream m = new MemoryStream()) { b.Save(m, System.Drawing.Imaging.ImageFormat.Jpeg); return m.ToArray(); } }
 

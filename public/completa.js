@@ -21,7 +21,7 @@
     'html:root body:not(#_):not(#__):not(#___) a.cxtk{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;margin:6px auto!important;padding:4px!important;color:var(--txt)!important;text-decoration:none!important;font-size:13.5px!important;font-variant-caps:normal!important;letter-spacing:0!important;opacity:1!important}.cxtk i{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}.cxtk:active i{transform:scale(.92)}',
     '#cxq{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:0 4px}#cxq:empty{display:none}#cxq b{font-size:12.5px;color:var(--mut)}#cxq span{display:inline-flex;align-items:center;gap:6px;max-width:min(260px,70vw);padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;margin-bottom:6px}#cxq em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html:root body:not(#_):not(#__):not(#___) #cxq span button{display:grid!important;place-items:center!important;width:26px!important;height:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--mut)!important}html:root body:not(#_):not(#__):not(#___) #cxq .cxsep{margin-bottom:8px!important;padding:7px 15px!important;border:1px solid var(--acc)!important;border-radius:99px!important;background:transparent!important;color:var(--txt)!important;font-size:13px!important;cursor:pointer!important}',
     '.cxnav{margin:6px 0;max-width:560px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);flex:none}.cxnav figcaption{display:flex;align-items:center;gap:6px;padding:9px 12px}.cxnav figcaption i{width:9px;height:9px;border-radius:50%;background:var(--line)}.cxnav a{margin-left:8px;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cxnav img{display:block;width:100%;height:auto}',
-    'html:root body:not(#_):not(#__):not(#___) .cxgo{display:block!important;width:100%!important;grid-column:1/-1!important;margin:6px 0 14px!important;padding:14px!important;border:0!important;border-radius:16px!important;background:var(--acc)!important;color:var(--onacc,#fff)!important;font-size:14.5px!important;font-variant-caps:normal!important;letter-spacing:0!important;cursor:pointer!important}',
+    'html:root body:not(#_):not(#__):not(#___) .cxvolver{display:inline-flex!important;align-items:center!important;margin:0 0 12px!important;padding:9px 18px!important;border:1px solid var(--line)!important;border-radius:99px!important;background:transparent!important;color:var(--txt)!important;font-size:14px!important;font-variant-caps:normal!important;letter-spacing:0!important;cursor:pointer!important;align-self:flex-start!important}',
     /* diálogo y aviso */
     '.cxm{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.6)}',
     '.cxm>div{width:min(400px,100%);box-sizing:border-box;padding:22px;border-radius:22px;background:var(--panel);color:var(--txt);border:1px solid var(--line)}.cxm h3{margin:0 0 8px;font-size:19px}.cxm p{margin:0 0 14px;color:var(--mut);line-height:1.5}.cxm input{width:100%;box-sizing:border-box;margin-bottom:14px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}',
@@ -206,7 +206,7 @@
     var log = $id('log'); if (log) { new MutationObserver(mensajes).observe(log, { childList: true, subtree: true }); mensajes(); }
     addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#cxmn')) cerrarMenu(); });
     addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if ($id('cxmn')) cerrarMenu(); else if (ov && ov.classList.contains('on') && !document.querySelector('.cxm')) ov.classList.remove('on'); });
-    bajar(); borrador(); tiktok(); cola(); formatos(); recordatorios(); todoGoogle();
+    bajar(); borrador(); tiktok(); cola(); formatos(); recordatorios(); conectores();
     /* lo que ve el navegador de Calex */
     window.calexFoto = function (ev) {
       var log = $id('log'); if (!log || !/^data:image\/jpeg;base64,/.test(ev.data || '') || !/^https:\/\//.test(ev.url || '')) return;
@@ -274,16 +274,25 @@
     setInterval(vencidos, 15000); setTimeout(vencidos, 4000);
     window.calexRec = { entender: entender };
   }
-  /* ---------- un solo toque para todo Google ---------- */
-  function todoGoogle() {
-    var p = $id('cnp'); if (!p || typeof cnConnect !== 'function') return;
+  /* ---------- conectores: botón para volver y la autorización en otra ventana ---------- */
+  function conectores() {
+    var p = $id('cnp'), ov = $id('cnov'); if (!p || !ov) return;
     function poner() {
-      if (p.querySelector('.cxgo') || typeof CONN === 'undefined' || !CONN.length) return;
-      var g = CONN.filter(function (c) { return /^(gmail|calendar|drive)$/.test(c.id) && c.ready; }); if (!g.length || g.every(function (c) { return c.connected; })) return;
-      var b = el('button', { type: 'button', 'class': 'cxgo' }); b.textContent = 'Conectar todo Google de una vez (Gmail, Calendar y Drive)'; b.onclick = function (e) { e.stopPropagation(); cnConnect('google'); };
-      var ref = p.querySelector('.cnc'); if (ref) ref.parentNode.insertBefore(b, ref);
+      if (p.querySelector('.cxvolver')) return;
+      var b = el('button', { type: 'button', 'class': 'cxvolver' }); b.textContent = '‹ Volver';
+      b.onclick = function (e) { e.stopPropagation(); ov.classList.remove('on'); };
+      p.insertBefore(b, p.firstChild);
     }
-    new MutationObserver(poner).observe(p, { childList: true, subtree: true });
+    new MutationObserver(poner).observe(p, { childList: true });
+    // Calex no se va de la pantalla: si Google muestra un error, se cierra esa ventana y listo
+    if (typeof cnConnect === 'function') cnConnect = function (id) {
+      var nativo = window.CalexNative && typeof CalexNative.openExternal === 'function', v = nativo ? null : window.open('', '_blank', 'popup,width=520,height=680');
+      return fetch('/connectors/connect', { method: 'POST', body: JSON.stringify({ id: id, app: !!window.CalexNative }) }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.url) { if (v) v.close(); aviso(j.error || 'No se pudo iniciar la vinculación'); return; }
+        if (nativo) CalexNative.openExternal(j.url); else if (v) v.location.href = j.url; else location.href = j.url;
+        addEventListener('focus', function otra() { removeEventListener('focus', otra); if (ov.classList.contains('on') && typeof cnOpen === 'function') cnOpen(); });
+      }).catch(function () { if (v) v.close(); aviso('No se pudo iniciar la vinculación'); });
+    };
   }
   function abrirZip(buf) {
     var v = new DataView(buf), u = new Uint8Array(buf), fin = -1, i;

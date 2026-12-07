@@ -20,8 +20,8 @@ rep("etiqueta proveedor", "apple:'Apple'}[AUTH.user.provider]", "apple:'Apple',g
 rep("nombre en la cuenta", "(AUTH.user.name||AUTH.user.email||'')", "(AUTH.user.name||AUTH.user.email||(P&&P.name)||'')");
 rep("texto invitado", ">Continuar sin cuenta<", ">Entrar como invitado<");
 // --- textos: los datos viven en la cuenta (Cloudflare), no en el PC ---
-rep("bienvenida", "los términos, tu dispositivo, cuánto puede hacer Dot por su cuenta, su personalidad y tu personaje.<br>Todo se guarda en este Dot; no necesitas una cuenta en la nube.",
-  "los términos, su personalidad y tu personaje.<br>Tu perfil y tus charlas se guardan en tu cuenta y las ves desde cualquier dispositivo.");
+rep("bienvenida", "los términos, tu dispositivo, cuánto puede hacer Dot por su cuenta, su personalidad y el color de su logo.<br>Todo se guarda en este Dot; no necesitas una cuenta en la nube.",
+  "los términos, su personalidad y el color de su logo.<br>Tu perfil y tus charlas se guardan en tu cuenta y las ves desde cualquier dispositivo.");
 rep("viñetas legales", "<li>Tus chats, perfil y memoria <b>se guardan en tu equipo</b>. No se venden ni se usan para publicidad.</li><li>Solo actúa en tu equipo con el nivel de permisos que elijas; lo peligroso siempre te lo pregunta.</li>",
   "<li>Tus chats y tu perfil <b>se guardan en tu cuenta</b>, en servidores de Cloudflare. No se venden ni se usan para publicidad.</li><li>Tus mensajes los procesa una IA de Cloudflare (Workers AI).</li>");
 rep("consentimiento de cuenta", "<li>Tus chats y tu perfil se guardan en tu equipo.</li>", "<li>Tus chats y tu perfil se guardan en tu cuenta de Dot (Cloudflare).</li>");
@@ -46,7 +46,7 @@ h = h.replace(/\bDot\b/g, "Calex").replace(/\bDOT\b/g, "CALEX").replace(/__BUILD
 fs.mkdirSync(path.join(HERE, "public"), { recursive: true });
 fs.writeFileSync(path.join(HERE, "public", "index.html"), h);
 fs.copyFileSync(path.resolve(LOCAL, "..", "connectors.js"), path.join(HERE, "src", "connectors.js")); // conectores: el mismo código que usa Dot
-for (const f of ["sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "fx.js", "funciones.js", "estilos.js", "estilos-data.js", "atelier.js", "ios.js", "material.js", "tvskins.js", "app.js", "archivos.js", "asistente-pc.js", "purezas.js", "completa.js", "estudio.js"]) if (fs.existsSync(path.join(LOCAL, f))) fs.copyFileSync(path.join(LOCAL, f), path.join(HERE, "public", f));
+for (const f of ["sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "fx.js", "funciones.js", "obligatorio.js", "guia.js", "agente.js", "estilos.js", "estilos-data.js", "atelier.js", "ios.js", "material.js", "tvskins.js", "app.js", "archivos.js", "asistente-pc.js", "purezas.js", "completa.js", "estudio.js"]) if (fs.existsSync(path.join(LOCAL, f))) fs.copyFileSync(path.join(LOCAL, f), path.join(HERE, "public", f));
 fs.writeFileSync(path.join(HERE, "public", "manifest.json"), fs.readFileSync(path.join(LOCAL, "manifest.json"), "utf8").replace(/\bDot\b/g, "Calex")); // la app instalada se llama Calex
 const L = (n) => fs.readFileSync(path.join(HERE, "legal", n + ".html"), "utf8");
 fs.writeFileSync(path.join(HERE, "src", "legal.js"), "// Generado por build.mjs desde legal/*.html. No editar a mano.\nexport const LEGAL = " + JSON.stringify({ terminos: L("terminos"), privacidad: L("privacidad") }) + ";\n");
@@ -56,9 +56,11 @@ console.log("OK · public/index.html", (h.length / 1024).toFixed(0), "KB · src/
 // --- actualizaciones desde el propio sitio (sin GitHub): public/descargas + version.json ---
 {
   const crypto = await import("node:crypto");
-  const V = "3.3", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
+  const V = "3.4", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
   const files = { app: ["Calex.apk", `Calex-${V}.apk`], auto: ["Calex-Auto.apk", `Calex-Auto-${V}.apk`], tv: [`Calex-${V}v-GTV.apk`, `Calex-${V}v-GTV.apk`], exe: ["Calex.exe", `Calex-${V}.exe`], deb: [`calex_${V}_all.deb`, `calex_${V}_all.deb`], arch: [`calex-${V}-1-any.pkg.tar.zst`, `calex-${V}-1-any.pkg.tar.zst`], tar: [`Calex-${V}-linux.tar.gz`, `Calex-${V}-linux.tar.gz`] };
-  if (Object.values(files).every(([a]) => fs.existsSync(path.join(DIST, a)))) {
+  const retener = path.join(DIST, "NO-PUBLICAR"); // mientras exista, la web sigue ofreciendo las descargas guardadas (nombre de la carpeta adentro)
+  if (fs.existsSync(retener)) { const g = path.join(DIST, fs.readFileSync(retener, "utf8").trim()); fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(g, OUT, { recursive: true }); console.log("descargas retenidas: " + path.basename(g)); }
+  else if (Object.values(files).every(([a]) => fs.existsSync(path.join(DIST, a)))) {
     fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
     const info = { version: V };
     for (const [k, [a, b]] of Object.entries(files)) { fs.copyFileSync(path.join(DIST, a), path.join(OUT, b)); info[k] = b; }
