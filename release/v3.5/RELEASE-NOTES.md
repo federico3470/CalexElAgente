@@ -14,7 +14,8 @@ Code ahora es un chat de código a pantalla completa, con los apartados arriba y
 - Code no arranca de cero: al abrirlo absorbe la charla que tenía abierta en el chat normal, con todos sus mensajes, y sigue esa misma conversación. Si no hay charla abierta, retoma la última sesión.
 
 **Apartados arriba y menús a pantalla completa**
-- En la app, Chat, Archivo, Funciones y Ajustes pasan de la barra inferior a una barra superior, con la sección activa marcada.
+- En la app, Chat, Archivo, Funciones, Code y Ajustes pasan de la barra inferior a una barra superior, con la sección activa marcada.
+- Code se abre también desde arriba: al entrar muestra su pantalla de inicio con ejemplos (Juego, Página, Script y Componente) y vuelve al chat al salir.
 - Funciones y Configuración ocupan toda la pantalla: lista agrupada, búsqueda, categorías y filas separadas con aire. En Configuración, el índice queda a la izquierda y el contenido en una columna legible.
 - Estas pantallas se adaptan a las cuatro presentaciones: Clásica, iOS, Material y Atelier.
 

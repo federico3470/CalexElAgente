@@ -126,8 +126,10 @@
     + '.cxc-num{color:#8f8981!important}'
     + '.cxc-right{display:flex;flex-direction:column;min-height:0;min-width:0;background:#1a1917}'
     + '.cxc-thread{flex:1;overflow:auto;padding:18px max(18px,calc((100% - 820px)/2)) 6px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;background:#1a1917!important}'
-    + '.cxc-empty{margin:auto;text-align:center;display:flex;flex-direction:column;gap:8px;max-width:380px;color:#a19b92;padding:20px}'
-    + '.cxc-empty b{color:#ece7df;font:600 15px system-ui,sans-serif}'
+    + '.cxc-empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:460px;color:#a19b92;padding:24px}'
+    + '.cxc-empty .cxc-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#d977571a;border:1px solid #d9775740;color:#e0a28a;margin-bottom:6px}'
+    + '.cxc-empty b{color:#ece7df;font:600 26px/1.2 system-ui,sans-serif;letter-spacing:-.015em}'
+    + '.cxc-empty small{font-size:13.5px;line-height:1.65;max-width:400px}'
     + '.cxc-msg{display:flex;gap:9px;max-width:90%;min-width:0;animation:cxcMsg .22s ease both}'
     + '.cxc-msg.cxc-u{align-self:flex-end;flex-direction:row-reverse}'
     + '.cxc-av{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 11px system-ui,sans-serif;color:#e8b49f;background:#d9775724;border:1px solid #d977573d;margin-top:14px}'
@@ -161,8 +163,10 @@
     + '@keyframes cxcTyping{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}'
     + '.cxc-comp{flex:none;padding:8px 16px 12px;border-top:1px solid #ffffff0d;background:#1a1917}'
     + '.cxc-cwrap{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:8px}'
-    + '.cxc-chips{display:flex;flex-wrap:wrap;gap:6px}'
-    + 'html body:not(#_) .cxc-win .cxc-chips button{padding:5px 10px!important;font-size:11.5px!important;border-radius:999px!important;color:#b0aaa1!important;background:#ffffff0a!important}'
+    + '.cxc-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}'
+    + 'html body:not(#_) .cxc-win .cxc-chips button{padding:11px 12px!important;font-size:12.5px!important;font-weight:500!important;border-radius:10px!important;color:#c9c3ba!important;background:#201f1d!important;border:1px solid #ffffff12!important;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + 'html body:not(#_) .cxc-win .cxc-chips button:hover{background:#26241f!important;border-color:#ffffff22!important;color:#ece7df!important}'
+    + '@media(max-width:760px){.cxc-chips{grid-template-columns:1fr 1fr}}'
     + '.cxc-cbox{display:flex;align-items:flex-end;gap:6px;background:#141311;border:1px solid #ffffff1f;border-radius:14px;padding:6px 7px;transition:border-color .15s ease}'
     + '.cxc-cbox:focus-within{border-color:#d9775766}'
     + 'html body:not(#_) .cxc-win .cxc-att{flex:none;width:34px;height:34px;padding:0!important;display:grid;place-items:center;border-radius:10px!important;background:transparent!important;border-color:transparent!important;color:#8f8981!important}'
@@ -402,8 +406,11 @@
   function vacio() {
     thread.textContent = '';
     var e = el('div', { 'class': 'cxc-empty' });
+    var mk = el('span', { 'class': 'cxc-mark', 'aria-hidden': 'true' });
+    mk.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg>';
+    e.appendChild(mk);
     e.appendChild(el('b', {}, '¿Qué quiere programar?'));
-    e.appendChild(el('small', {}, 'Escriba su pedido abajo. Adjunte archivos, pida cambios y baje el proyecto completo en .zip. Cada sesión queda guardada con su hora.'));
+    e.appendChild(el('small', {}, 'Pida una página, un juego o un script. Code escribe los archivos, los muestra y sigue sus cambios; la sesión queda guardada con su hora.'));
     thread.appendChild(e);
   }
   function scrollAbajo() { requestAnimationFrame(function () { thread.scrollTop = thread.scrollHeight; }); }
@@ -577,7 +584,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cwin.classList.contains('on')) cerrarCode(); });
   cbody.appendChild(cleft); cbody.appendChild(cright);
   cwin.appendChild(cbar); cwin.appendChild(cbody); cov.appendChild(cwin); document.body.appendChild(cov);
-  cbtn = boton('Code', 242, abrirCode);
+  cbtn = boton('Code', 242, abrirCode); cbtn.classList.add('cxc-pill'); window.abrirCode = abrirCode; window.cerrarCode = cerrarCode;
   vacio(); pintarSesiones(); refrescar();
 })();
 

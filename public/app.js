@@ -12,6 +12,7 @@
     chat: svg("<path d='M4 5.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H10l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z'/>"),
     arch: svg("<rect x='3' y='4.5' width='18' height='15' rx='3.5'/><path d='M9.5 4.5v15'/>"),
     fun: svg("<rect x='4' y='4' width='7' height='7' rx='2'/><rect x='13' y='4' width='7' height='7' rx='2'/><rect x='4' y='13' width='7' height='7' rx='2'/><rect x='13' y='13' width='7' height='7' rx='2'/>"),
+    code: svg("<path d='M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'/>"),
     set: svg("<path d='M4 7h9M17 7h3M4 17h3M11 17h9'/><circle cx='15' cy='7' r='2'/><circle cx='9' cy='17' r='2'/>")
   };
   var TB = 52, SAFE = 'env(safe-area-inset-top,0px)', N = 'html.app body:not(.assist):not(.tv)';
@@ -27,7 +28,10 @@
     '#tabbar button:hover{color:var(--txt)!important;background:color-mix(in srgb,var(--txt) 6%,transparent)!important}',
     '#tabbar button.on{color:var(--txt)!important;background:color-mix(in srgb,var(--txt) 9%,transparent)!important}',
     '#tabbar button.on i{color:var(--acc);transform:scale(1)}#tabbar button:active i{transform:scale(.9)}',
-    '#tabbar button[data-t="chat"]{--ti:' + IC.chat + '}#tabbar button[data-t="arch"]{--ti:' + IC.arch + '}#tabbar button[data-t="fun"]{--ti:' + IC.fun + '}#tabbar button[data-t="set"]{--ti:' + IC.set + '}',
+    '#tabbar button[data-t="chat"]{--ti:' + IC.chat + '}#tabbar button[data-t="arch"]{--ti:' + IC.arch + '}#tabbar button[data-t="fun"]{--ti:' + IC.fun + '}#tabbar button[data-t="code"]{--ti:' + IC.code + '}#tabbar button[data-t="set"]{--ti:' + IC.set + '}',
+    '#tabbar button span{white-space:nowrap}',
+    '@media(max-width:480px){#tabbar{gap:0}' + N + ' #tabbar button{padding:0 9px!important;font-size:12.5px!important;gap:0}#tabbar button i{display:none}}',
+    'html.app .cxc-pill{display:none!important}',
     'html[data-ui="material"].app body #tabbar{background:var(--m-s2,var(--panel));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}',
     'html[data-ui="material"].app #tabbar button{font-size:13.5px!important}',
     'html[data-ui="material"].app #tabbar button.on{color:var(--m-osc,var(--txt))!important;background:var(--m-sc,var(--panel))!important}',
@@ -46,19 +50,21 @@
     var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no');
     var q = function (id) { return document.getElementById(id); };
     var tb = document.createElement('nav'); tb.id = 'tabbar'; tb.setAttribute('aria-label', 'Secciones');
-    tb.innerHTML = '<button type="button" data-t="chat" class="on"><i></i><span>Chat</span></button><button type="button" data-t="arch"><i></i><span>Archivo</span></button><button type="button" data-t="fun"><i></i><span>Funciones</span></button><button type="button" data-t="set"><i></i><span>Ajustes</span></button>';
+    tb.innerHTML = '<button type="button" data-t="chat" class="on"><i></i><span>Chat</span></button><button type="button" data-t="arch"><i></i><span>Archivo</span></button><button type="button" data-t="fun"><i></i><span>Funciones</span></button><button type="button" data-t="code"><i></i><span>Code</span></button><button type="button" data-t="set"><i></i><span>Ajustes</span></button>';
     document.body.appendChild(tb);
     var cur = function () { var b = tb.querySelector('.on'); return b ? b.dataset.t : 'chat'; };
     var on = function (t) { tb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); }); };
     var dlg = function () { return !!document.querySelector('.fn-ov.on,#fn-ov.on,[data-funciones].on,[role=dialog][aria-modal=true]'); };
     tb.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var t = b.dataset.t, side = q('side');
+      if (t !== 'code' && window.cerrarCode) window.cerrarCode();
       if (t === 'chat') { if (side) side.classList.add('hide'); var ov = q('ov'); if (ov) ov.classList.remove('on'); var cn = q('cnov'); if (cn) cn.classList.remove('on'); if (window.closeFunciones) closeFunciones(); on('chat'); }
       else if (t === 'arch') { if (side) side.classList.toggle('hide'); on(side && !side.classList.contains('hide') ? 'arch' : 'chat'); }
       else if (t === 'fun') { if (side) side.classList.add('hide'); if (window.openFunciones) openFunciones(); on('fun'); }
+      else if (t === 'code') { if (side) side.classList.add('hide'); var o2 = q('ov'); if (o2) o2.classList.remove('on'); if (window.closeFunciones) closeFunciones(); if (window.abrirCode) window.abrirCode(); on('code'); }
       else if (t === 'set') { if (side) side.classList.add('hide'); var bs = q('bs'); if (bs) bs.click(); on('set'); }
     });
-    setInterval(function () { var ov = q('ov'), side = q('side'), t = cur(), open = (ov && ov.classList.contains('on')) || dlg(); if (!open && (t === 'set' || t === 'fun')) on('chat'); else if (t === 'arch' && side && side.classList.contains('hide')) on('chat'); else if (t === 'chat' && side && !side.classList.contains('hide') && innerWidth < 900) on('arch'); }, 500);
+    setInterval(function () { var ov = q('ov'), side = q('side'), t = cur(), open = (ov && ov.classList.contains('on')) || dlg(), cw = document.querySelector('.cxc-win.on'); if (cw) { if (!open && t !== 'code') on('code'); return; } if (open) return; if (t === 'code') on('chat'); else if (t === 'set' || t === 'fun') on('chat'); else if (t === 'arch' && side && side.classList.contains('hide')) on('chat'); else if (t === 'chat' && side && !side.classList.contains('hide') && innerWidth < 900) on('arch'); }, 500);
     if (window.visualViewport) { var base = visualViewport.height; visualViewport.addEventListener('resize', function () { var kb = visualViewport.height < base * .75; root.classList.toggle('kb', kb); if (!kb) base = Math.max(base, visualViewport.height); }); }
     var sp = document.createElement('div'); sp.id = 'appsplash'; sp.innerHTML = '<img src="/icon-192.png" alt=""><b>CALEX</b>'; document.body.appendChild(sp);
     var hide = function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 700); };

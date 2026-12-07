@@ -122,6 +122,7 @@
   var PAL = { root: null, q: null, list: null, prev: null }, palItems = [], palSel = 0;
 
   function abrirCode() {
+    if (typeof window.abrirCode === "function") { window.abrirCode(); return; }
     var x = toArr(document.querySelectorAll("button,a,div,span")).filter(function (n) { return (n.textContent || "").trim() === "Code" && n.offsetParent; });
     if (x.length) { x[0].click(); return; }
     toast("Code no está disponible en esta pantalla.", "info");
