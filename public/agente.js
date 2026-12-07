@@ -568,6 +568,70 @@
   var bctx = bcv.getContext ? bcv.getContext('2d') : null, bimg = null, bW = 0, bH = 0, bran = false, bcx = 0, bcy = 0, bmaxR = 1;
   var bvecinos = [], bestrellas = [];
   if (!bctx) reduced = true;
+  var actx = null, sonido = null;
+  function cortarSonido() {
+    if (!sonido) return;
+    var s = sonido; sonido = null;
+    try {
+      var t = actx.currentTime;
+      s.master.gain.cancelScheduledValues(t);
+      s.master.gain.setValueAtTime(Math.max(0.0001, s.master.gain.value), t);
+      s.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      setTimeout(function () { s.fuentes.forEach(function (x) { try { x.stop(); } catch (e) {} }); }, 130);
+    } catch (e) {}
+  }
+  function sonidoAbsorber(dur) {
+    if (reduced) return;
+    cortarSonido();
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+      var t0 = actx.currentTime + 0.02, fin = t0 + dur;
+      var master = actx.createGain(), fuentes = [];
+      master.gain.setValueAtTime(0.0001, t0);
+      master.gain.exponentialRampToValueAtTime(0.4, t0 + dur * 0.55);
+      master.gain.exponentialRampToValueAtTime(0.0001, fin);
+      master.connect(actx.destination);
+      var o = actx.createOscillator(), of = actx.createBiquadFilter(), og = actx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(52, t0);
+      o.frequency.exponentialRampToValueAtTime(28, fin);
+      of.type = 'lowpass'; of.Q.value = 6;
+      of.frequency.setValueAtTime(420, t0);
+      of.frequency.exponentialRampToValueAtTime(130, fin);
+      og.gain.setValueAtTime(0.35, t0);
+      og.gain.linearRampToValueAtTime(0.8, t0 + dur * 0.6);
+      og.gain.linearRampToValueAtTime(0.0001, fin);
+      o.connect(of); of.connect(og); og.connect(master);
+      fuentes.push(o);
+      var len = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, len, actx.sampleRate), ch = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 0.5);
+      var n = actx.createBufferSource(), bp = actx.createBiquadFilter(), ng = actx.createGain();
+      n.buffer = buf;
+      bp.type = 'bandpass'; bp.Q.value = 2.5;
+      bp.frequency.setValueAtTime(220, t0);
+      bp.frequency.exponentialRampToValueAtTime(2600, fin - 0.15);
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.exponentialRampToValueAtTime(0.5, t0 + dur * 0.75);
+      ng.gain.exponentialRampToValueAtTime(0.0001, fin);
+      n.connect(bp); bp.connect(ng); ng.connect(master);
+      fuentes.push(n);
+      var th = actx.createOscillator(), tg = actx.createGain();
+      th.type = 'sine';
+      th.frequency.setValueAtTime(110, fin - 0.28);
+      th.frequency.exponentialRampToValueAtTime(32, fin);
+      tg.gain.setValueAtTime(0.0001, fin - 0.3);
+      tg.gain.exponentialRampToValueAtTime(0.9, fin - 0.12);
+      tg.gain.exponentialRampToValueAtTime(0.0001, fin);
+      th.connect(tg); tg.connect(master);
+      fuentes.push(th);
+      o.start(t0); n.start(t0); th.start(fin - 0.3);
+      o.stop(fin + 0.05); n.stop(fin + 0.02); th.stop(fin + 0.02);
+      sonido = { master: master, fuentes: fuentes };
+    } catch (e) {}
+  }
   function medidaBH() {
     var s = Math.min(0.36, 430 / Math.max(1, innerWidth));
     bW = Math.max(240, Math.round(innerWidth * s)); bH = Math.max(180, Math.round(innerHeight * s));
@@ -644,10 +708,10 @@
     try {
       bvid.pause();
       bvid.currentTime = Math.max(0, bvid.duration * 0.05);
-      bvid.playbackRate = 1.7;
+      bvid.playbackRate = Math.max(1, (bvid.duration * 0.95) / 3);
       var pr = bvid.play();
-      if (pr && pr.catch) pr.catch(function () { bh.classList.remove('vid', 'go'); prepararBH(innerWidth / 2, innerHeight / 2); correrBH(1, 900, null); });
-    } catch (e) { bh.classList.remove('vid', 'go'); prepararBH(innerWidth / 2, innerHeight / 2); correrBH(1, 900, null); return false; }
+      if (pr && pr.catch) pr.catch(function () { bh.classList.remove('vid', 'go'); prepararBH(innerWidth / 2, innerHeight / 2); correrBH(1, 3000, null); });
+    } catch (e) { bh.classList.remove('vid', 'go'); prepararBH(innerWidth / 2, innerHeight / 2); correrBH(1, 3000, null); return false; }
     return true;
   }
   function correrBH(dir, dur, p0) {
@@ -695,20 +759,22 @@
     document.documentElement.style.setProperty('--bx', '50vw');
     document.documentElement.style.setProperty('--by', '50vh');
     document.body.classList.add('cxc-suck');
+    sonidoAbsorber(3);
     var video = abrirVideo();
-    if (!video) { prepararBH(pt.x, pt.y); correrBH(1, 900, null); }
+    if (!video) { prepararBH(pt.x, pt.y); correrBH(1, 3000, null); }
     timers.push(setTimeout(function () {
       cov.classList.add('on');
       cwin.classList.add('on'); cwin.classList.remove('cxc-out'); cwin.classList.add('cxc-in');
       autoSesion();
       timers.push(setTimeout(function () { cwin.classList.remove('cxc-in'); cq.focus(); }, 560));
       scrollAbajo();
-    }, video ? 780 : 600));
-    timers.push(setTimeout(pararBH, video ? 1750 : 930));
+    }, video ? 2450 : 2400));
+    timers.push(setTimeout(pararBH, 3000));
   }
   function cerrarCode() {
     if (!cwin.classList.contains('on')) return;
     if (reduced) { cwin.classList.remove('on'); cov.classList.remove('on'); liberarApp(); return; }
+    cortarSonido();
     if (bvid) { try { bvid.pause(); } catch (e) {} }
     bh.classList.remove('vid');
     var r = cwin.getBoundingClientRect();

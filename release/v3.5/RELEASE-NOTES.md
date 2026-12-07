@@ -14,7 +14,8 @@ Code ahora es un chat de código completo, con tiempos en vivo y un agujero negr
 - Code no arranca de cero: al abrirlo absorbe la charla que tenía abierta en el chat normal, con todos sus mensajes, y sigue esa misma conversación. Si no hay charla abierta, retoma la última sesión.
 
 **Agujero negro**
-- La apertura de Code es una toma cinematográfica: la pantalla real se retuerce y es absorbida por un agujero negro supermasivo grabado en video, con disco de acreción incandescente, anillo de fotones y lentes gravitacionales; del centro nace la ventana de Code. Al cerrar vuelve el vórtice inverso. Sin animación cuando el equipo pide menos movimiento; si el video no está disponible se usa el vórtice dibujado.
+- La apertura de Code es una toma cinematográfica de 3 segundos: la pantalla real se retuerce y es absorbida por un agujero negro supermasivo grabado en video, con disco de acreción incandescente, anillo de fotones y lentes gravitacionales; del centro nace la ventana de Code. Al cerrar vuelve el vórtice inverso. Sin animación cuando el equipo pide menos movimiento; si el video no está disponible se usa el vórtice dibujado.
+- La toma no lleva música ni otros efectos: solo suena la absorción, un rumor grave que sube y termina en un golpe sordo justo cuando nace la ventana.
 
 **En la computadora (Windows)**
 - Calex mira la pantalla: Ctrl+Alt+P y pregúntele sobre la ventana que tiene delante. Solo mira cuando usted lo pide y nunca bancos, contraseñas ni consolas.
