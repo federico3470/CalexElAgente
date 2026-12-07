@@ -13,7 +13,7 @@ Code ahora es un chat de código completo, con tiempos en vivo y un agujero negr
 - Estados vacíos con atajos de ejemplo: Juego, Página, Script y Componente.
 
 **Agujero negro**
-- La apertura de Code se rediseñó con horizonte de sucesos, disco de acreción con brillo de Doppler, anillo de fotones, arcos lentes y partículas en espiral, cada vez más grande hasta absorber la pantalla. Sin animación cuando el equipo pide menos movimiento.
+- La apertura de Code es una toma cinematográfica: la pantalla real se retuerce y es absorbida por un agujero negro supermasivo grabado en video, con disco de acreción incandescente, anillo de fotones y lentes gravitacionales; del centro nace la ventana de Code. Al cerrar vuelve el vórtice inverso. Sin animación cuando el equipo pide menos movimiento; si el video no está disponible se usa el vórtice dibujado.
 
 **En la computadora (Windows)**
 - Calex mira la pantalla: Ctrl+Alt+P y pregúntele sobre la ventana que tiene delante. Solo mira cuando usted lo pide y nunca bancos, contraseñas ni consolas.
