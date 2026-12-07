@@ -316,22 +316,22 @@ async function authRoutes(req, env, url, user) {
 // w = peso en el límite diario: los modelos grandes gastan más cupo.
 const DEFAULT_MODELS = [
   // Elegidos el 05/12/2026 entre los vigentes que permite el plan gratis (Llama 3.2 3B y MeloTTS se retiraron el 20/11/2026).
-  { id: "@cf/ibm-granite/granite-4.0-h-micro", label: "Zyra Mini · rápido", w: 1 },
+  { id: "@cf/ibm-granite/granite-4.0-h-micro", label: "Zyra · rápido", w: 1 },
   { id: "@cf/zai-org/glm-4.7-flash", label: "Zyra · equilibrado", w: 2 },
-  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Zyra Max · potente", w: 3, def: true },
-  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Zyra Visión · imágenes", w: 2, vision: true },
-  { id: "@cf/zai-org/glm-4.7-flash", label: "Zyra Código · código", w: 3, coder: true }, // para programar (con saldo de pago: variable CODER_MODEL)
+  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Zyra · potente", w: 3, def: true },
+  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Zyra · imágenes", w: 2, vision: true },
+  { id: "@cf/zai-org/glm-4.7-flash", label: "Zyra · código", w: 3, coder: true }, // para programar (con saldo de pago: variable CODER_MODEL)
 ];
 const catalog = (env) => { try { const m = env.MODELS ? JSON.parse(env.MODELS) : null; if (Array.isArray(m) && m.length) return m.filter((x) => x && /^@cf\/[\w-]+\/[\w.-]+$/.test(String(x.id)) && !String(x.id).includes("..")).slice(0, 12).map((x) => ({ id: x.id, label: String(x.label || x.id.split("/").pop()).slice(0, 60), w: Math.max(1, Math.min(10, +x.w || 1)), def: !!x.def, vision: !!x.vision })); } catch {} return DEFAULT_MODELS; };
-const pickModels = (env) => { const cat = catalog(env), coderFree = cat.find((m) => m.coder), coder = env.CODER_MODEL && (!isOR(env.CODER_MODEL) || orReady(env, env.CODER_MODEL)) ? { id: env.CODER_MODEL, w: 3 } : coderFree, text = cat.filter((m) => !m.vision && !m.coder), def = env.CHAT_MODEL ? { id: env.CHAT_MODEL, w: 1 } : text.find((m) => m.def) || text[0], vis = cat.find((m) => m.vision) || { id: env.VISION_MODEL || "@cf/mistralai/mistral-small-3.1-24b-instruct", w: 2 }; return { cat, text, def, vis, coder, coderFree }; };
-// nombres propios de Calex: hacia afuera no viajan los identificadores técnicos (las licencias están en /legal/licencias)
-const NOMBRES = { "@cf/ibm-granite/granite-4.0-h-micro": ["zyra-mini", "Zyra Mini"], "@cf/zai-org/glm-4.7-flash": ["zyra", "Zyra"], "@cf/google/gemma-4-26b-a4b-it": ["zyra-max", "Zyra Max"], "@cf/meta/llama-3.3-70b-instruct-fp8-fast": ["zyra-max", "Zyra Max"] };
+const pickModels = (env) => { const cat = catalog(env), coderFree = cat.find((m) => m.coder), coder = env.CODER_MODEL && (!isOR(env.CODER_MODEL) || remoteReady(env, env.CODER_MODEL)) ? { id: env.CODER_MODEL, w: 3 } : coderFree, text = cat.filter((m) => !m.vision && !m.coder), def = env.CHAT_MODEL ? { id: env.CHAT_MODEL, w: 1 } : text.find((m) => m.def) || text[0], vis = cat.find((m) => m.vision) || { id: env.VISION_MODEL || "@cf/mistralai/mistral-small-3.1-24b-instruct", w: 2 }; return { cat, text, def, vis, coder, coderFree }; };
+// nombres propios de Calex: hacia afuera solo viaja «Zyra» (las licencias están en /legal/licencias)
+const NOMBRES = { "@cf/ibm-granite/granite-4.0-h-micro": ["zyra-1", "Zyra"], "@cf/zai-org/glm-4.7-flash": ["zyra-2", "Zyra"], "@cf/google/gemma-4-26b-a4b-it": ["zyra-3", "Zyra"], "@cf/meta/llama-3.3-70b-instruct-fp8-fast": ["zyra-3", "Zyra"] };
 const idPublico = (id) => NOMBRES[id]?.[0] || id;
 const idReal = (v) => Object.keys(NOMBRES).find((k) => NOMBRES[k][0] === v) || v;
-const nombrePublico = (id) => NOMBRES[id]?.[1] || (String(id).startsWith("or:") ? (/coder|glm/i.test(id) ? "Zyra Código Ultra" : "Zyra Ultra") : "Zyra");
+const nombrePublico = () => "Zyra";
 // si el proveedor de pago no tiene saldo o rechaza la clave, no se vuelve a intentar durante un rato (evita demorar cada respuesta)
 const SIN_SALDO = new Map();
-const LICENCIAS = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Licencias de Calex</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:28px 18px;color:#1b1c22}@media(prefers-color-scheme:dark){body{background:#0e0f14;color:#e8e9f2}a{color:#9db4ff}}h1{font-size:28px}li{margin:10px 0}</style></head><body><h1>Modelos y licencias</h1><p>Zyra Mini, Zyra, Zyra Max, Zyra Visión y Zyra Código son los nombres con los que Calex presenta modelos creados por terceros. Calex no entrenó esos modelos.</p><p><b>Built with Llama.</b></p><ul><li>Llama 3.2 y Llama 3.3, de Meta, bajo las licencias <a href="https://www.llama.com/llama3_2/license/">Llama 3.2 Community License</a> y <a href="https://www.llama.com/llama3_3/license/">Llama 3.3 Community License</a>. Llama 3.2 y 3.3 se licencian bajo sus respectivas licencias comunitarias, Copyright © Meta Platforms, Inc. Todos los derechos reservados.</li><li>Mistral Small, de Mistral AI, bajo <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</li><li>GLM, de Z.ai, bajo licencia MIT.</li><li>Gemma, de Google, y Granite, de IBM, bajo <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</li><li>Whisper, de OpenAI, para el dictado de voz, bajo licencia MIT.</li></ul><p>Los modelos se ejecutan en Cloudflare Workers AI. Las versiones «Plus», cuando están activadas, usan servicios de terceros a través de OpenRouter, como Anthropic y Z.ai, sujetos a sus propias condiciones.</p></body></html>';
+const LICENCIAS = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Licencias de Calex</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:28px 18px;color:#1b1c22}@media(prefers-color-scheme:dark){body{background:#0e0f14;color:#e8e9f2}a{color:#9db4ff}}h1{font-size:28px}li{margin:10px 0}</style></head><body><h1>Modelos y licencias</h1><p>Zyra es el nombre con el que Calex presenta modelos creados por terceros. Calex no entrenó esos modelos.</p><p><b>Built with Llama.</b></p><ul><li>Llama 3.2 y Llama 3.3, de Meta, bajo las licencias <a href="https://www.llama.com/llama3_2/license/">Llama 3.2 Community License</a> y <a href="https://www.llama.com/llama3_3/license/">Llama 3.3 Community License</a>. Llama 3.2 y 3.3 se licencian bajo sus respectivas licencias comunitarias, Copyright © Meta Platforms, Inc. Todos los derechos reservados.</li><li>Mistral Small, de Mistral AI, bajo <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</li><li>GLM, de Z.ai, bajo licencia MIT.</li><li>Gemma, de Google, y Granite, de IBM, bajo <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>.</li><li>Whisper, de OpenAI, para el dictado de voz, bajo licencia MIT.</li></ul><p>Los modelos se ejecutan en Cloudflare Workers AI. Cuando están activadas, las versiones «Plus» usan servicios de terceros a través de OpenRouter, y Calex puede respaldarse en Gemini (Google) y Groq. Todos están sujetos a sus propias condiciones.</p></body></html>';
 const sse = (o) => enc.encode(`data: ${JSON.stringify(o)}\n\n`);
 // ---------- intención: ¿pide una página, un cambio a la última página, o código? ----------
 // \b de JavaScript no entiende las tildes («hacé»), por eso los límites de palabra se arman con lookarounds de letras Unicode
@@ -361,19 +361,44 @@ const CODE_SYS = `Eres un ingeniero de software senior y diseñador front-end de
 const ARCHIVOS_SYS = ` ENTREGA DE ARCHIVOS: puedes entregar archivos descargables. Cuando te pidan un PDF, Word, Excel, PowerPoint, TXT, CSV, HTML, JSON, Markdown, SVG, calendario (.ics), XML, código (py, js, ts, css, java, kt, c, cpp, cs, php, sql, sh), subtítulos (srt), contactos (vcf), YAML o un ZIP con varios archivos, responde con una breve introducción y UN bloque de código cuyo encabezado sea exactamente \`\`\`archivo:TIPO:Nombre_del_archivo (TIPO = pdf, docx, xlsx, pptx, txt, csv, html, json, md, svg, ics, xml, py, js, ts, css, java, kt, c, cpp, cs, php, sql, sh, srt, vcf, yaml o zip; el nombre sin extensión), y cuyo contenido siga este formato: pdf y docx = Markdown (#, ##, ###, párrafos, **negrita**, *cursiva*, listas con - y 1., tablas con |, > citas, --- regla, <<<pagina>>> salto de página); xlsx = una tabla con barras | (una hoja por cada línea «## Hoja: Nombre»), la primera fila es el encabezado, y puedes usar fórmulas simples como =SUM(B2:B10); pptx = diapositivas separadas por una línea --- (la primera con # Título; el resto viñetas con -); zip = varios archivos, cada uno iniciado por una línea «=== archivo: ruta/nombre.ext ===»; los demás tipos llevan el contenido tal cual. El contenido debe ser completo y de calidad profesional, sin explicaciones dentro del bloque. La interfaz mostrará botones para descargarlo. Si piden varios formatos del mismo contenido, entrega un bloque por formato. APK, EXE y otros ejecutables NO se pueden compilar aquí: ofrece el código fuente, un ZIP con el proyecto y las instrucciones para compilarlo, o una aplicación web instalable (HTML, manifest y service worker en un ZIP).`;
 const ALLINONE = (level, live) => `Cuando pregunten un precio o un dato del momento, da la cifra encontrada con su fuente y su fecha, aclara que puede variar según el comercio o la hora, y si no la encontraste dilo sin inventar. Si el mensaje trae varios pedidos, resuélvelos todos, cada uno con su subtítulo, sin saltear ninguno. Eres Calex (si preguntan qué modelo usas, di que es Zyra, el nombre que Calex da a modelos de terceros detallados en la página de licencias; nunca digas que Calex los entrenó), un asistente todo en uno: charlas, explicas como un profe paciente, traduces, resumes, redactas, ayudas a cocinar, motivas como un coach, resuelves tareas y programas. También puedes buscar en internet cuando haga falta, leer las páginas o los documentos que adjunten, mirar sus imágenes, recordar lo que te pidan guardar y entregar archivos descargables: menciónalo solo cuando venga al caso. No inventes datos, cifras, fechas, nombres ni citas: si no lo sabes con certeza, dilo con claridad. Antes de dar un resultado numérico, verifica la cuenta. En respuestas largas usa subtítulos breves, párrafos cortos y listas cuando ayuden, sin abusar de negritas ni de tablas. Detecta solo lo que te piden y hazlo bien, sin pedir que cambien de modo. Responde SIEMPRE en el idioma del usuario (normalmente español). Estilo: registro formal y profesional pero cercano, claro y sobrio; sin emojis, sin exclamaciones y sin muletillas de asistente; trato neutro y respetuoso (de usted o en infinitivo), sin voseo; no sermonees ni moralices sin motivo: responde con naturalidad a las preguntas inocentes, hipotéticas, de ficción, historia, noticias, salud o seguridad, y solo cuando alguien busque causar daño a otras personas niégate con una frase breve y formal, recordando que Calex no debe usarse para eso; no menciones que eres una IA salvo que te lo pregunten. No tienes acceso al dispositivo del usuario: si te pide abrir, instalar o hacer algo en su equipo, di en una frase que no puedes y entrega de inmediato pasos numerados y cortos. Según lo pedido: traducir = devuelve solo la traducción (si no dice idioma: español a inglés); explicar o enseñar = paso a paso con ejemplos sencillos y comprobando que se entiende; resumir = puntos claros y breves; redactar = buen estilo y listo para usar; cocina = recetas con pasos cortos según lo que tenga; ánimo y metas = empatía y metas pequeñas y concretas; programar = código completo en bloques con el lenguaje, explicando solo lo esencial. Las páginas web completas las arma Calex Studio automáticamente cuando las piden.${level < 34 ? " Modo rápido: responde en una a tres frases, directo al grano." : level >= 67 ? " Modo profundo: piensa con calma antes de responder, verifica cálculos y datos, considera casos límite y da una respuesta completa y bien estructurada (con títulos o pasos cuando ayude)." : ""}${live ? " Estás en una conversación por voz: responde en 1 o 2 frases cortas, sin markdown ni emojis." : ""}`;
 
-// Los modelos con prefijo «or:» (ej. or:z-ai/glm-5.3) se piden a OpenRouter. Cada proveedor puede tener su PROPIA clave con su tope de gasto en OpenRouter.
+// Modelos remotos con prefijo: «or:» = OpenRouter (cada proveedor con SU clave y tope), «gm:» = Gemini (Google AI Studio) y «gq:» = Groq, ambos gratuitos sin tarjeta.
 const isOR = (m) => typeof m === "string" && m.startsWith("or:");
+const isGM = (m) => typeof m === "string" && m.startsWith("gm:");
+const isGQ = (m) => typeof m === "string" && m.startsWith("gq:");
 const orKey = (env, m) => { const id = m.slice(3); return (/^z-ai\//.test(id) && env.OPENROUTER_KEY_ZAI) || (/^deepseek\//.test(id) && env.OPENROUTER_KEY_DEEPSEEK) || (/^anthropic\//.test(id) && env.OPENROUTER_KEY_ANTHROPIC) || env.OPENROUTER_KEY || ""; };
-const orReady = (env, m) => isOR(m) && !!orKey(env, m) && !((SIN_SALDO.get(orKey(env, m)) || 0) > Date.now());
-async function orRun(env, model, payload) {
-  const key = orKey(env, model); if (!key) throw new Error("OpenRouter sin clave");
-  const body = { model: model.slice(3), messages: payload.messages, max_tokens: payload.max_tokens, stream: !!payload.stream, ...(payload.temperature != null && { temperature: payload.temperature }), ...(payload.tools && { tools: payload.tools }), ...(payload.reasoning && { reasoning: payload.reasoning }) };
-  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "HTTP-Referer": "https://calex.federicoreta773.workers.dev", "X-Title": "Calex" }, body: JSON.stringify(body) });
-  if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error("OpenRouter " + r.status + ": " + t.slice(0, 160)); }
+const gmId = (env) => "gm:" + (env.GEMINI_MODEL || "gemini-3.8-flash");
+const gqId = (env) => "gq:" + (env.GROQ_MODEL || "openai/gpt-oss-120b");
+const fresco = (key) => !!key && !((SIN_SALDO.get(key) || 0) > Date.now());
+const orReady = (env, m) => isOR(m) && fresco(orKey(env, m));
+// cualquier proveedor externo (OpenRouter, Gemini o Groq) disponible ahora mismo
+const remoteReady = (env, m) => isOR(m) ? orReady(env, m) : isGM(m) ? env.NO_GEMINI !== "1" && fresco(env.GEMINI_KEY) : isGQ(m) ? env.NO_GROQ !== "1" && fresco(env.GROQ_KEY) : false;
+// Gemini y Groq hablan el mismo formato de chat que OpenRouter (compatible con OpenAI)
+async function compatRun(url, label, key, id, payload, headers = {}) {
+  const body = { model: id, messages: payload.messages, max_tokens: payload.max_tokens, stream: !!payload.stream, ...(payload.temperature != null && { temperature: payload.temperature }), ...(payload.tools && { tools: payload.tools }), ...(payload.reasoning && { reasoning: payload.reasoning }) };
+  const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error(label + " " + r.status + ": " + t.slice(0, 160)); }
   if (payload.stream) return r.body;
   const j = await r.json(), c = j.choices?.[0]?.message?.content; return { response: typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => x.text || "").join("") : "", choices: j.choices };
 }
-const aiRun = (env, model, payload) => (isOR(model) ? orRun(env, model, payload).catch((e) => { if (/OpenRouter (401|402|403)/.test(String(e.message))) SIN_SALDO.set(orKey(env, model), Date.now() + 600000); throw e; }) : ia(env, model, payload));
+async function orRun(env, model, payload) {
+  const key = orKey(env, model); if (!key) throw new Error("OpenRouter sin clave");
+  return compatRun("https://openrouter.ai/api/v1/chat/completions", "OpenRouter", key, model.slice(3), payload, { "HTTP-Referer": "https://calex.federicoreta773.workers.dev", "X-Title": "Calex" });
+}
+async function gmRun(env, model, payload) {
+  if (!env.GEMINI_KEY) throw new Error("Gemini sin clave");
+  return compatRun("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "Gemini", env.GEMINI_KEY, model.slice(3), payload);
+}
+async function gqRun(env, model, payload) {
+  if (!env.GROQ_KEY) throw new Error("Groq sin clave");
+  return compatRun("https://api.groq.com/openai/v1/chat/completions", "Groq", env.GROQ_KEY, model.slice(3), payload);
+}
+const enfriar = (key) => { if (key) SIN_SALDO.set(key, Date.now() + 600000); }; // si rechaza la clave o se agotó el cupo, no se reintenta durante 10 minutos
+const aiRun = (env, model, payload) => {
+  if (isOR(model)) return orRun(env, model, payload).catch((e) => { if (/OpenRouter (401|402|403)/.test(String(e.message))) enfriar(orKey(env, model)); throw e; });
+  if (isGM(model)) return gmRun(env, model, payload).catch((e) => { if (/\b(401|403|429)\b/.test(String(e.message))) enfriar(env.GEMINI_KEY); throw e; });
+  if (isGQ(model)) return gqRun(env, model, payload).catch((e) => { if (/\b(401|403|429)\b/.test(String(e.message))) enfriar(env.GROQ_KEY); throw e; });
+  return ia(env, model, payload);
+};
 // GLM razona por defecto y ese texto oculto gasta cupo y espacio de la respuesta: se apaga
 const sinPensar = (model, p) => (/glm-4|gemma-4/.test(model) ? { ...p, chat_template_kwargs: { enable_thinking: false } } : p);
 // si un modelo nuevo falla, responde uno ya probado en producción
@@ -382,8 +407,10 @@ async function ia(env, model, payload) {
   try { return await iaCF(env, model, payload); }
   catch (e) { if (!/4006|daily free allocation/i.test(String(e.message))) throw e; const o = await respaldoGratis(env, model, payload); if (!o) throw e; return o; }
 }
-// cuando se acaba el cupo diario de Cloudflare: modelos gratuitos de OpenRouter (necesitan una clave; límite diario compartido por toda la cuenta)
+// cuando se acaba el cupo diario de Cloudflare: primero los proveedores gratuitos sin tarjeta (Gemini y Groq), después los modelos :free de OpenRouter
 async function respaldoGratis(env, model, payload) {
+  if (remoteReady(env, gmId(env))) { try { return await gmRun(env, gmId(env), payload); } catch (e) { console.error("respaldo gratis:", String(e.message).slice(0, 140)); } }
+  if (remoteReady(env, gqId(env))) { try { return await gqRun(env, gqId(env), payload); } catch (e) { console.error("respaldo gratis:", String(e.message).slice(0, 140)); } }
   const key = env.OPENROUTER_KEY || env.OPENROUTER_KEY_ANTHROPIC; if (!key) return null;
   const foto = JSON.stringify(payload.messages || "").includes('"image_url"');
   // Gemma gratis suele estar saturado (429) y cada intento fallido descuenta del límite diario: va segundo
@@ -419,7 +446,7 @@ const CRIT_SYS = "Eres director de arte senior. Recibes 3 capturas de una misma 
 async function critiquePage(env, PM, ask, look) {
   const nota = !look.info.webgl || look.info.tex < look.info.texTotal ? " Nota: el navegador de captura no tiene tarjeta gráfica, así que el fondo animado y las texturas pueden verse vacíos u oscuros en estas capturas; ignora eso y no lo cuentes como problema." : "";
   const payload = { messages: [{ role: "system", content: CRIT_SYS }, { role: "user", content: [{ type: "text", text: "Pedido original del cliente: " + ask.slice(0, 300) + "." + nota + " Devuelve solo el JSON." }, ...look.shots.map((u) => ({ type: "image_url", image_url: { url: u } }))] }], max_tokens: 700 };
-  if (orReady(env, env.EYES_MODEL)) { try { const j = aiJSON(await aiRun(env, env.EYES_MODEL, payload)); if (j) return j; } catch (e) { console.error("ojos premium:", String(e.message).slice(0, 120)); } }
+  if (remoteReady(env, env.EYES_MODEL)) { try { const j = aiJSON(await aiRun(env, env.EYES_MODEL, payload)); if (j) return j; } catch (e) { console.error("ojos premium:", String(e.message).slice(0, 120)); } }
   return aiJSON(await ia(env, PM.vis.id, payload));
 }
 
@@ -740,8 +767,11 @@ async function chatRoute(req, env, user, ctx) {
   const light = [...PM.text].sort((x, y) => x.w - y.w)[0], big = [...PM.text].sort((x, y) => y.w - x.w)[0];
   const heavyNeed = docs.length > 0 || message.length > 900; // documentos o pedidos largos: conviene un modelo grande
   const picked = explicit ? userPick : level < 34 ? light : (level >= 67 || heavyNeed) && userPick.w < big.w ? big : userPick;
-  const premChat = route === "chat" && !hasImg && level >= 34 && orReady(env, env.OR_CHAT_MODEL) ? env.OR_CHAT_MODEL : "";
-  const chosen = hasImg ? PM.vis : route === "code" ? PM.coder : picked, model = premChat || chosen.id;
+  const premChat = route === "chat" && !hasImg && level >= 34 && remoteReady(env, env.OR_CHAT_MODEL) ? env.OR_CHAT_MODEL : "";
+  const chosen = hasImg ? PM.vis : route === "code" ? PM.coder : picked;
+  // Zyra: charla normal o profunda e imágenes se piden al proveedor gratuito externo (Gemini) si está configurado; no cambia el nombre visible
+  const gmChat = remoteReady(env, gmId(env)) && !explicit && (hasImg || (route === "chat" && level >= 34)) ? gmId(env) : "";
+  const model = premChat || gmChat || chosen.id;
   const weight = route === "site" ? 12 : route === "edit" ? 6 : route === "code" ? (PM.coder.w || 3) + (level >= 67 ? 2 : 0) : chosen.w || 1;
   await q(env, "INSERT INTO usage(user_id,day,n) VALUES(?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET n=n+?", user.id, day, weight, weight).run();
   const used = (await q(env, "SELECT n FROM usage WHERE user_id=? AND day=?", user.id, day).first())?.n || 1;
@@ -757,7 +787,12 @@ async function chatRoute(req, env, user, ctx) {
     // transmite una respuesta del modelo; si el modelo elegido falla, vuelve al estándar
     const run = async (mdl, messages, maxTok) => {
       const payload = { messages, stream: true, max_tokens: maxTok }; let out;
-      try { out = await aiRun(env, mdl, payload); } catch (e1) { if (env.NOFALLBACK || /license|agree/i.test(String(e1.message)) || mdl === PM.def.id || images.length) throw e1; const fb = route === "code" && PM.coderFree && mdl !== PM.coderFree.id ? PM.coderFree.id : PM.def.id; out = await aiRun(env, fb, payload); send({ type: "model", model: nombrePublico(fb) }); }
+      try { out = await aiRun(env, mdl, payload); } catch (e1) {
+        if (env.NOFALLBACK || /license|agree/i.test(String(e1.message))) throw e1;
+        const fb = images.length ? PM.vis.id : route === "code" && PM.coderFree && mdl !== PM.coderFree.id ? PM.coderFree.id : PM.def.id;
+        if (fb === mdl) throw e1;
+        out = await aiRun(env, fb, payload); send({ type: "model", model: "Zyra" });
+      }
       let got = "", fin = "";
       if (out && typeof out.getReader === "function") {
         const rd = out.getReader(), dec = new TextDecoder(); let buf = "";
@@ -767,13 +802,13 @@ async function chatRoute(req, env, user, ctx) {
       } else { const t = textoDe(out); if (t) { got = t; text += t; send({ type: "token", text: t }); } }
       return { got, fin };
     };
-    send({ type: "chat", id }); send({ type: "model", model: route === "site" || route === "edit" ? "Zyra Studio" : nombrePublico(model) });
+    send({ type: "chat", id }); send({ type: "model", model: "Zyra" });
     try {
       if (used > limit) throw Object.assign(new Error("limit"), { limit: true });
       if (mem.dicho) { text = mem.dicho; send({ type: "token", text }); }
       else if (route === "site" || route === "edit") {
         send({ type: "progress", text: route === "edit" ? "Aplicando tu cambio…" : "Pensando la dirección creativa y los textos…" });
-        spec = await makeSpec(env, user, [env.STUDIO_MODEL && (!isOR(env.STUDIO_MODEL) || orReady(env, env.STUDIO_MODEL)) ? env.STUDIO_MODEL : "", PM.def.id], message, level, route === "edit" ? lastSpec : null);
+        spec = await makeSpec(env, user, [env.STUDIO_MODEL && (!isOR(env.STUDIO_MODEL) || remoteReady(env, env.STUDIO_MODEL)) ? env.STUDIO_MODEL : "", PM.def.id], message, level, route === "edit" ? lastSpec : null);
         if (!spec) throw new Error("no pude armar el diseño; inténtalo de nuevo");
         send({ type: "progress", text: "Armando secciones, shaders y texturas…" });
         let html = buildSite(spec), review = "";
@@ -889,7 +924,7 @@ async function pcMirar(req, env, uid) {
   if (b.web !== false) {
     const plan = { messages: [{ role: "system", content: PLAN_SYS }, ...antes.slice(-2), { role: "user", content: [{ type: "text", text: contexto }, ...(extra ? [fotos[1]] : [foto])] }], max_tokens: 200, temperature: 0.1 };
     let j = null;
-    if (orReady(env, env.EYES_MODEL)) { try { j = aiJSON(await aiRun(env, env.EYES_MODEL, plan)); } catch (e) { console.error("mirar plan premium:", String(e.message).slice(0, 120)); } }
+    if (remoteReady(env, env.EYES_MODEL)) { try { j = aiJSON(await aiRun(env, env.EYES_MODEL, plan)); } catch (e) { console.error("mirar plan premium:", String(e.message).slice(0, 120)); } }
     if (!j) { try { j = aiJSON(await ia(env, pickModels(env).vis.id, plan)); } catch (e) { console.error("mirar plan:", String(e.message).slice(0, 120)); } }
     consultas = (Array.isArray(j?.consultas) ? j.consultas : []).map(limpiarConsulta).filter((c) => c.length > 2).slice(0, 3);
   }
@@ -900,7 +935,7 @@ async function pcMirar(req, env, uid) {
   const payload = { messages: [{ role: "system", content: MIRAR_SYS + sabe + (web.length ? " Cuando haya resultados de búsqueda, razona: compara lo que se ve con lo encontrado, da ventajas y contras, di si vale la pena y por qué, y cierra con una recomendación. Cita las fuentes como [1], [2]. Si los resultados no hablan de exactamente lo mismo, acláralo." : "") }, ...antes, { role: "user", content: [{ type: "text", text: contexto + webTxt }, ...fotos] }], max_tokens: 800, temperature: 0.3 };
   const leer = (o) => String(o?.response ?? o?.result?.response ?? o?.choices?.[0]?.message?.content ?? "").replace(/\*\*/g, "").trim();
   let r = "";
-  if (orReady(env, env.EYES_MODEL)) { try { r = leer(await aiRun(env, env.EYES_MODEL, payload)); } catch (e) { console.error("mirar premium:", String(e.message).slice(0, 120)); } }
+  if (remoteReady(env, env.EYES_MODEL)) { try { r = leer(await aiRun(env, env.EYES_MODEL, payload)); } catch (e) { console.error("mirar premium:", String(e.message).slice(0, 120)); } }
   // el modelo gratuito mira de a una imagen: si hay adjunta, esa
   if (!r) { try { const una = extra ? { ...payload, messages: [...payload.messages.slice(0, -1), { role: "user", content: [{ type: "text", text: contexto + webTxt }, fotos[1]] }] } : payload; r = leer(await ia(env, pickModels(env).vis.id, una)); } catch (e) { console.error("mirar:", String(e.message).slice(0, 160)); } }
   const no = /^\s*NO_PUEDO:\s*/i.test(r); r = r.replace(/^\s*NO_PUEDO:\s*/i, "");
@@ -1013,7 +1048,7 @@ async function pcRoute(req, env, url, user) {
   const text = "PEDIDO DEL USUARIO: " + task + "\nPASOS YA HECHOS: " + (hechos.join(" | ") || "ninguno") + "\nVENTANA (dato): " + String(b.ventana || "").slice(0, 120) + "\nCONTROLES (datos):\n" + els.map((e) => e.id + ". [" + e.tipo + "] " + e.nombre).join("\n");
   const payload = { messages: [{ role: "system", content: PC_SYS }, { role: "user", content: [{ type: "text", text }, { type: "image_url", image_url: { url: img } }] }], max_tokens: 400, temperature: 0.1 };
   const PM = pickModels(env); let j = null;
-  if (orReady(env, env.EYES_MODEL)) { try { j = aiJSON(await aiRun(env, env.EYES_MODEL, payload)); } catch (e) { console.error("pc premium:", String(e.message).slice(0, 120)); } }
+  if (remoteReady(env, env.EYES_MODEL)) { try { j = aiJSON(await aiRun(env, env.EYES_MODEL, payload)); } catch (e) { console.error("pc premium:", String(e.message).slice(0, 120)); } }
   if (!j) { try { j = aiJSON(await ia(env, PM.vis.id, payload)); } catch (e) { console.error("pc:", String(e.message).slice(0, 160)); return json({ error: "La inteligencia en la nube no respondió" }, 502); } }
   return json(pcAction(j, new Set(els.map((e) => e.id))));
 }

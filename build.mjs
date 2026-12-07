@@ -23,7 +23,7 @@ rep("texto invitado", ">Continuar sin cuenta<", ">Entrar como invitado<");
 rep("bienvenida", "los términos, tu dispositivo, cuánto puede hacer Dot por su cuenta, su personalidad y el color de su logo.<br>Todo se guarda en este Dot; no necesitas una cuenta en la nube.",
   "los términos, su personalidad y el color de su logo.<br>Tu perfil y tus charlas se guardan en tu cuenta y las ves desde cualquier dispositivo.");
 rep("viñetas legales", "<li>Tus chats, perfil y memoria <b>se guardan en tu equipo</b>. No se venden ni se usan para publicidad.</li><li>Solo actúa en tu equipo con el nivel de permisos que elijas; lo peligroso siempre te lo pregunta.</li>",
-  "<li>Tus chats y tu perfil <b>se guardan en tu cuenta</b>, en servidores de Cloudflare. No se venden ni se usan para publicidad.</li><li>Tus mensajes los procesa una IA de Cloudflare (Workers AI).</li>");
+  "<li>Tus chats y tu perfil <b>se guardan en tu cuenta</b>, en servidores de Cloudflare. No se venden ni se usan para publicidad.</li><li>Tus mensajes los procesa una IA de Cloudflare (Workers AI) o, como respaldo gratuito, Google (Gemini) o Groq.</li>");
 rep("consentimiento de cuenta", "<li>Tus chats y tu perfil se guardan en tu equipo.</li>", "<li>Tus chats y tu perfil se guardan en tu cuenta de Dot (Cloudflare).</li>");
 rep("sugerencias", "const SUG=['Mi equipo va lento, ¿puede diagnosticarlo?','Genera una imagen de un faro al amanecer','Crea una página web para una cafetería','Resuelve los ejercicios de esta foto','Investiga a fondo la mejor tarjeta gráfica económica','Explícame qué es una VPN en dos frases'];",
   "const SUG=['Explíqueme qué es una VPN en dos frases','Proponga una cena con pollo y arroz','Traduzca «buenos días» a cinco idiomas','Ayúdeme a redactar un correo formal','Hazme una página web espectacular para una cafetería','Explique la fotosíntesis de forma sencilla'];");
@@ -56,7 +56,7 @@ console.log("OK · public/index.html", (h.length / 1024).toFixed(0), "KB · src/
 // --- actualizaciones desde el propio sitio (sin GitHub): public/descargas + version.json ---
 {
   const crypto = await import("node:crypto");
-  const V = "3.7", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
+  const V = "3.8", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
   const files = { app: ["Calex.apk", `Calex-${V}.apk`], auto: ["Calex-Auto.apk", `Calex-Auto-${V}.apk`], tv: [`Calex-${V}v-GTV.apk`, `Calex-${V}v-GTV.apk`], exe: ["Calex.exe", `Calex-${V}.exe`], deb: [`calex_${V}_all.deb`, `calex_${V}_all.deb`], arch: [`calex-${V}-1-any.pkg.tar.zst`, `calex-${V}-1-any.pkg.tar.zst`], tar: [`Calex-${V}-linux.tar.gz`, `Calex-${V}-linux.tar.gz`] };
   const retener = path.join(DIST, "NO-PUBLICAR"); // mientras exista, la web sigue ofreciendo las descargas guardadas (nombre de la carpeta adentro)
   if (fs.existsSync(retener)) { const g = path.join(DIST, fs.readFileSync(retener, "utf8").trim()); fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(g, OUT, { recursive: true }); console.log("descargas retenidas: " + path.basename(g)); }

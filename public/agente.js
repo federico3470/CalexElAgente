@@ -185,7 +185,7 @@
   document.head.appendChild(cstyle);
   var cov = el('div', { 'class': 'cxc-ov' }), cwin = el('div', { 'class': 'cxc-win', role: 'dialog', 'aria-label': 'Code' });
   var cbar = el('div', { 'class': 'cxc-bar' });
-  cbar.innerHTML = '<div class="cxc-tt"><b>Code</b><span>Zyra Código</span></div><div class="cxc-sp"></div>';
+  cbar.innerHTML = '<div class="cxc-tt"><b>Code</b><span>Zyra</span></div><div class="cxc-sp"></div>';
   var cbarNew = el('button', { type: 'button', 'class': 'cxc-headnew' }, 'Nueva'), cclose = el('button', { type: 'button' }, 'Cerrar');
   cbar.appendChild(cbarNew); cbar.appendChild(cclose);
   var cbody = el('div', { 'class': 'cxc-body' }), cleft = el('div', { 'class': 'cxc-left' }), cright = el('div', { 'class': 'cxc-right' });
@@ -194,7 +194,7 @@
   var shist = el('div', { 'class': 'cxc-hist' });
   var ccount = el('small', { 'class': 'cxc-num' }, '');
   cleft.appendChild(shead); cleft.appendChild(shist); cleft.appendChild(el('div', { 'class': 'cxc-sp' }));
-  cleft.appendChild(ccount); cleft.appendChild(el('small', {}, 'Zyra Código guarda cada sesión. Adjunte archivos y baje el proyecto en .zip.'));
+  cleft.appendChild(ccount); cleft.appendChild(el('small', {}, 'Zyra guarda cada sesión. Adjunte archivos y baje el proyecto en .zip.'));
   var thread = el('div', { 'class': 'cxc-thread' });
   var comp = el('div', { 'class': 'cxc-comp' }), cwrap = el('div', { 'class': 'cxc-cwrap' });
   var chips = el('div', { 'class': 'cxc-chips' });

@@ -13,7 +13,7 @@ let lastAI = null;
 const AI = { async run(model, input) { lastAI = { model, input }; const last = JSON.stringify(input.messages.at(-1));
   if (/BOOM/.test(last)) throw new Error("capacity exceeded");
   if (/bad-model/.test(model)) throw new Error("model not found");
-  if (!input.stream) return { response: globalThis.__specAI || "{}" }; // respuestas completas (Zyra Studio pide el diseño en JSON)
+  if (!input.stream) return { response: globalThis.__specAI || "{}" }; // respuestas completas (Calex Studio pide el diseño en JSON)
   const body = ["Hola ", "desde ", "la IA"].map((w) => `data: ${JSON.stringify({ response: w })}\n\n`).join("") + "data: [DONE]\n\n";
   return new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(body)); c.close(); } }); } };
 const ASSETS = { fetch: async (req) => { const p = new URL(req.url).pathname; const f = path.join(ROOT, "public", p === "/" ? "index.html" : p.slice(1)); return fs.existsSync(f) ? new Response(fs.readFileSync(f), { headers: { "Content-Type": p === "/" || p.endsWith(".html") ? "text/html" : "application/octet-stream" } }) : new Response("no", { status: 404 }); } };
@@ -28,11 +28,18 @@ const env = { DB, AI, ASSETS, DAILY_LIMIT: "5", WEB_SEARCH: "off", LEGAL_OWNER: 
 
 // ---- proveedores de inicio de sesión simulados (interceptan fetch) ----
 const realFetch = globalThis.fetch, chal = new Map(); const jwt = (p) => ["e30", btoa(JSON.stringify(p)).replace(/=+$/, ""), "s"].join(".");
-globalThis.__or = [];
+globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = [];
 globalThis.fetch = async (u, o = {}) => { const s = String(u);
   if (s.startsWith("https://openrouter.ai/")) { const b = JSON.parse(o.body); globalThis.__or.push({ auth: o.headers?.Authorization, model: b.model, stream: b.stream, max: b.max_tokens });
     if (globalThis.__orFail) return new Response(JSON.stringify({ error: { message: "Insufficient credits" } }), { status: globalThis.__orFail });
     if (b.stream) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: "Respuesta " } }] }) + "\n\n: OPENROUTER PROCESSING\n\ndata: " + JSON.stringify({ choices: [{ delta: { content: "avanzada" } }] }) + "\n\ndata: [DONE]\n\n");
+    return new Response(JSON.stringify({ choices: [{ message: { content: globalThis.__specAI || "{}" } }] })); }
+  if (s.startsWith("https://generativelanguage.googleapis.com/")) { const b = JSON.parse(o.body); globalThis.__gm.push({ auth: o.headers?.Authorization, model: b.model, stream: b.stream, img: JSON.stringify(b.messages || "").includes("\"image_url\"") });
+    if (globalThis.__gmFail) return new Response("{}", { status: globalThis.__gmFail });
+    if (b.stream) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: "Respuesta de Gemini" } }] }) + "\n\ndata: [DONE]\n\n");
+    return new Response(JSON.stringify({ choices: [{ message: { content: globalThis.__specAI || "{}" } }] })); }
+  if (s.startsWith("https://api.groq.com/")) { const b = JSON.parse(o.body); globalThis.__gq.push({ auth: o.headers?.Authorization, model: b.model, stream: b.stream });
+    if (b.stream) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: "Respuesta de Groq" } }] }) + "\n\ndata: [DONE]\n\n");
     return new Response(JSON.stringify({ choices: [{ message: { content: globalThis.__specAI || "{}" } }] })); }
   if (!s.startsWith(MOCK)) return realFetch(u, o); const url = new URL(s), [, p, ep] = url.pathname.split("/");
   const body = new URLSearchParams(String(o.body || ""));
@@ -202,11 +209,11 @@ try {
   const L = await guest().catch(() => "");
   // 15) catálogo de modelos de Workers AI: selector, peso en el límite y respaldo
   const fx = env.MODELS; delete env.MODELS; const mr = await (await call("/models")).json(); env.MODELS = fx; // sin MODELS: catálogo por defecto
-  t("/models ofrece un catálogo con etiquetas legibles y un modelo por defecto", mr.models.length >= 3 && !!mr.labels[mr.current] && mr.current === "zyra-max" && !Object.values(mr.labels).some((x) => /llama|mistral|qwen/i.test(x)) && !mr.models.some((x) => x.startsWith("@cf/")), JSON.stringify(mr).slice(0, 160));
+  t("/models ofrece un catálogo con etiquetas legibles y un modelo por defecto", mr.models.length >= 3 && !!mr.labels[mr.current] && mr.current === "zyra-3" && !Object.values(mr.labels).some((x) => /llama|mistral|qwen/i.test(x)) && !mr.models.some((x) => x.startsWith("@cf/")), JSON.stringify(mr).slice(0, 160));
   t("los modelos con visión no aparecen en el selector (se usan solos con imágenes)", new Set(mr.models).size === mr.models.length && !/Imágenes/.test(Object.values(mr.labels).join()), mr.models.join());
   Object.assign(env, { DAILY_LIMIT: "50", MODELS: JSON.stringify([{ id: "@cf/meta/llama-3.1-8b-instruct-fp8", label: "Equilibrado", def: true }, { id: "@cf/test/bad-model", label: "Roto", w: 3 }, { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", label: "Potente", w: 5 }, { id: "no-es-cf", label: "Ajeno" }, { id: "@cf/x/../../etc", label: "Malo" }]) });
   const mr2 = await (await call("/models")).json();
-  t("MODELS personaliza el catálogo y descarta ids que no son @cf/ válidos", JSON.stringify(mr2.models) === JSON.stringify(["@cf/meta/llama-3.1-8b-instruct-fp8", "@cf/test/bad-model", "zyra-max"]), JSON.stringify(mr2.models));
+  t("MODELS personaliza el catálogo y descarta ids que no son @cf/ válidos", JSON.stringify(mr2.models) === JSON.stringify(["@cf/meta/llama-3.1-8b-instruct-fp8", "@cf/test/bad-model", "zyra-3"]), JSON.stringify(mr2.models));
   db.exec("DELETE FROM hits"); // el límite de altas por IP ya se probó antes
   const G = await guest(); await post("/profile", profile, G);
   const cp = await chat(G, "hola", { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
@@ -224,7 +231,7 @@ try {
   const lim = await chat(G, "b", { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" }); await chat(G, "c", { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
   const lim2 = await chat(G, "d", { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" });
   t("con modelos grandes el límite diario llega antes (aviso de cupo)", [hit, lim, lim2].some((x) => /límite diario/.test(x.err || "")), JSON.stringify([hit.err, lim.err, lim2.err]));
-  // ---- todo en uno: esfuerzo, páginas (Zyra Studio) y código ----
+  // ---- todo en uno: esfuerzo, páginas (Calex Studio) y código ----
   { env.CODER_MODEL = "@cf/zai-org/glm-4.7-flash"; const g2 = await guest(); await post("/profile", { name: "Ana", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g2);
     const md = await (await call("/modes", {}, g2)).json(); t("hay un solo modo: todo en uno", Object.keys(md).length === 1 && md.general.label === "Todo en uno", JSON.stringify(md));
     await chat(g2, "hola", { level: 10 }); const rap = lastAI.model; await chat(g2, "hola", { level: 90 }); const pro = lastAI;
@@ -232,10 +239,10 @@ try {
     await chat(g2, "hola", { level: 10 }); t("en Rápido pide respuestas breves y limita la longitud", /Modo rápido/.test(lastAI.input.messages[0].content) && lastAI.input.max_tokens <= 500);
     const SPECJ = JSON.stringify({ title: "Brasa", tagline: "Café", theme: { preset: "ember", font: "serif", shader: "warp" }, hero: { headline: "Café de verdad", sub: "Tostado hoy", cta: "Ver menú" }, marquee: ["a", "b", "c"], sections: [{ type: "features", nav: "Lo nuestro", title: "Hecho con obsesión", items: [{ icon: "☕", title: "Tostado", text: "Propio" }] }, { type: "split", title: "Historia", text: "Hola", bullets: ["x"], texture: "wood" }, { type: "contact", title: "Contacto", lines: ["hola@brasa.example"] }], footer: "Brasa" });
     globalThis.__specAI = SPECJ; const sc = await chat(g2, "Hacé una página web para mi cafetería Brasa", { level: 50 });
-    t("pedir una página activa Zyra Studio y entrega un HTML completo con shaders y texturas", /Zyra Studio/.test(sc.model) && /<!doctype html>/i.test(sc.text) && /canvas class="bg"/.test(sc.text) && /canvas class="tex"/.test(sc.text) && sc.text.includes("Café de verdad") && sc.ev.some((e) => e.type === "progress"), sc.text.slice(0, 200));
+    t("pedir una página activa Calex Studio y entrega un HTML completo con shaders y texturas", sc.model === "Zyra" && /<!doctype html>/i.test(sc.text) && /canvas class="bg"/.test(sc.text) && /canvas class="tex"/.test(sc.text) && sc.text.includes("Café de verdad") && sc.ev.some((e) => e.type === "progress"), sc.text.slice(0, 200));
     t("el texto de la página va escapado (sin inyección)", !/<script>alert/.test(sc.text));
     globalThis.__specAI = SPECJ.replace("ember", "ocean"); const ed = await chat(g2, "cambiale los colores a azul y agregá una sección de precios", { level: 50, chatId: sc.id });
-    t("un cambio posterior ajusta la misma página sin empezar de cero", /Zyra Studio/.test(ed.model) && /Spec actual de la página/.test(JSON.stringify(lastAI.input.messages)) && /#35a0ff/i.test(ed.text), ed.model);
+    t("un cambio posterior ajusta la misma página sin empezar de cero", ed.model === "Zyra" && /Spec actual de la página/.test(JSON.stringify(lastAI.input.messages)) && /#35a0ff/i.test(ed.text), ed.model);
     globalThis.__specAI = null; await chat(g2, "gracias, ¿me explicás qué es una vpn?", { level: 50, chatId: sc.id });
     t("después de una página el historial no mete el HTML entero en el contexto", !/<canvas/.test(JSON.stringify(lastAI.input.messages)) && /Se generó la página/.test(JSON.stringify(lastAI.input.messages)));
     await chat(g2, "Programame un juego de snake en html", { level: 50 }); t("programar usa el modelo de código con su prompt de ingeniero senior", /glm-4\.7-flash/.test(lastAI.model) && lastAI.input.chat_template_kwargs?.enable_thinking === false && /ingeniero de software senior/.test(lastAI.input.messages[0].content) && lastAI.input.max_tokens >= 3000, lastAI.model);
@@ -246,20 +253,38 @@ try {
   { const g3 = await guest(); await post("/profile", { name: "Lu", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g3);
     const SP = JSON.stringify({ title: "Nodo", theme: { preset: "ocean", font: "sans", shader: "aurora" }, hero: { headline: "Tus finanzas, claras", sub: "x", cta: "Empezar" }, sections: [{ type: "features", title: "Todo en un lugar", items: [{ icon: "💳", title: "Gastos", text: "Sin planillas" }] }, { type: "contact", title: "Hablemos", lines: ["hola@nodo.example"] }] });
     env.OPENROUTER_KEY_ZAI = "key-zai-3usd"; env.OPENROUTER_KEY_DEEPSEEK = "key-ds-2usd"; env.STUDIO_MODEL = "or:z-ai/glm-5.3"; env.OR_CHAT_MODEL = "or:deepseek/deepseek-v4.1-flash-1017";
-    globalThis.__specAI = SP; globalThis.__or = []; let r1 = await chat(g3, "Hacé una página web para mi app de finanzas Nodo", { level: 50 });
+    globalThis.__specAI = SP; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; let r1 = await chat(g3, "Hacé una página web para mi app de finanzas Nodo", { level: 50 });
     t("el diseño de la página se pide a GLM-5.3 por OpenRouter con la clave de Z.ai (tope propio)", globalThis.__or[0]?.auth === "Bearer key-zai-3usd" && globalThis.__or[0].model === "z-ai/glm-5.3" && r1.text.includes("Tus finanzas, claras"), JSON.stringify(globalThis.__or));
-    globalThis.__or = []; r1 = await chat(g3, "explicame qué es el interés compuesto", { level: 50 });
-    t("la charla avanzada va a DeepSeek 4.1 con la clave de DeepSeek (otro tope)", globalThis.__or[0]?.auth === "Bearer key-ds-2usd" && globalThis.__or[0].model === "deepseek/deepseek-v4.1-flash-1017" && globalThis.__or[0].stream && /Respuesta avanzada/.test(r1.text) && r1.model === "Zyra Ultra", JSON.stringify(globalThis.__or) + r1.model);
-    globalThis.__or = []; r1 = await chat(g3, "hola", { level: 10 });
+    globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; r1 = await chat(g3, "explicame qué es el interés compuesto", { level: 50 });
+    t("la charla avanzada va a DeepSeek 4.1 con la clave de DeepSeek (otro tope)", globalThis.__or[0]?.auth === "Bearer key-ds-2usd" && globalThis.__or[0].model === "deepseek/deepseek-v4.1-flash-1017" && globalThis.__or[0].stream && /Respuesta avanzada/.test(r1.text) && r1.model === "Zyra", JSON.stringify(globalThis.__or) + r1.model);
+    globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; r1 = await chat(g3, "hola", { level: 10 });
     t("con esfuerzo Rápido no se gasta saldo de OpenRouter", globalThis.__or.length === 0 && /Hola desde la IA/.test(r1.text));
-    globalThis.__orFail = 402; globalThis.__or = []; globalThis.__specAI = SP; const r2 = await chat(g3, "Hacé una página web para mi app de finanzas Nodo", { level: 50 }), r3 = await chat(g3, "contame algo del ahorro", { level: 50 });
+    globalThis.__orFail = 402; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; globalThis.__specAI = SP; const r2 = await chat(g3, "Hacé una página web para mi app de finanzas Nodo", { level: 50 }), r3 = await chat(g3, "contame algo del ahorro", { level: 50 });
     t("si se acaba el saldo, la página se arma igual con los modelos gratuitos", /<!doctype html>/i.test(r2.text) && !r2.err && globalThis.__or.length >= 1, r2.err);
     t("si se acaba el saldo, la charla también sigue con el modelo gratuito", /Hola desde la IA/.test(r3.text) && !r3.err, r3.text + r3.err);
-    delete globalThis.__orFail; delete env.OPENROUTER_KEY_ZAI; delete env.OPENROUTER_KEY_DEEPSEEK; globalThis.__or = []; const r4 = await chat(g3, "contame otra cosa", { level: 50 });
+    delete globalThis.__orFail; delete env.OPENROUTER_KEY_ZAI; delete env.OPENROUTER_KEY_DEEPSEEK; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; const r4 = await chat(g3, "contame otra cosa", { level: 50 });
     t("sin claves configuradas, Calex funciona solo con Cloudflare y no llama a OpenRouter", globalThis.__or.length === 0 && /Hola desde la IA/.test(r4.text));
-    env.OPENROUTER_KEY_ANTHROPIC = "key-haiku-1usd"; env.OR_CHAT_MODEL = "or:anthropic/claude-haiku-5.5"; globalThis.__or = []; const r5 = await chat(g3, "dame un consejo de ahorro", { level: 50 });
-    t("Claude Haiku se pide con su propia clave (tope de US$ 1)", globalThis.__or[0]?.auth === "Bearer key-haiku-1usd" && globalThis.__or[0].model === "anthropic/claude-haiku-5.5" && r5.model === "Zyra Ultra", JSON.stringify(globalThis.__or)); delete env.OPENROUTER_KEY_ANTHROPIC;
+    env.OPENROUTER_KEY_ANTHROPIC = "key-haiku-1usd"; env.OR_CHAT_MODEL = "or:anthropic/claude-haiku-5.5"; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; const r5 = await chat(g3, "dame un consejo de ahorro", { level: 50 });
+    t("Claude Haiku se pide con su propia clave (tope de US$ 1)", globalThis.__or[0]?.auth === "Bearer key-haiku-1usd" && globalThis.__or[0].model === "anthropic/claude-haiku-5.5" && r5.model === "Zyra", JSON.stringify(globalThis.__or)); delete env.OPENROUTER_KEY_ANTHROPIC;
     delete env.STUDIO_MODEL; delete env.OR_CHAT_MODEL; }
+
+  // ---- Gemini y Groq: gratis, con visión, siempre con el nombre Zyra ----
+  { const g4 = await guest(); await post("/profile", { name: "Sol", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g4);
+    env.GEMINI_KEY = "gm-test-key"; globalThis.__gm = []; globalThis.__gq = [];
+    const mod = env.MODELS; delete env.MODELS; const md = await (await call("/models", {}, g4)).json(); env.MODELS = mod;
+    t("todos los modelos se presentan como Zyra", Object.values(md.labels).every((l) => /^Zyra\b/.test(l)) && md.current === "zyra-3", JSON.stringify(md));
+    let rg = await chat(g4, "explicame qué es la fotosíntesis", { level: 50 });
+    t("la charla normal va a Gemini con su clave y sigue figurando como Zyra", globalThis.__gm[0]?.auth === "Bearer gm-test-key" && globalThis.__gm[0].model === "gemini-3.8-flash" && globalThis.__gm[0].stream && /Respuesta de Gemini/.test(rg.text) && rg.model === "Zyra", JSON.stringify(globalThis.__gm) + " " + rg.text);
+    globalThis.__gm = []; rg = await chat(g4, "qué hay en esta foto", { level: 50, images: ["data:image/jpeg;base64,AAAA"] });
+    t("las imágenes las mira Gemini con visión y sin cambiar el nombre", globalThis.__gm[0]?.img === true && globalThis.__gm[0].model === "gemini-3.8-flash", JSON.stringify(globalThis.__gm));
+    globalThis.__gmFail = 500; let cf = 0; const antesAI = AI.run; AI.run = async (...a) => { cf++; return antesAI(...a); };
+    rg = await chat(g4, "contame otra cosa", { level: 50 }); AI.run = antesAI; delete globalThis.__gmFail;
+    t("si el proveedor gratuito falla, responde Cloudflare sin cortar la charla", cf > 0 && /Hola desde la IA/.test(rg.text) && !rg.err && rg.model === "Zyra", rg.text + " " + rg.err);
+    delete env.GEMINI_KEY; env.GROQ_KEY = "gq-test-key"; globalThis.__gq = []; globalThis.__gm = [];
+    AI.run = async () => { throw new Error("4006: you have used up your daily free allocation"); };
+    rg = await chat(g4, "y ahora", { level: 50 }); AI.run = antesAI;
+    t("si se agota el cupo de Cloudflare, responde Groq (gratis) y sigue siendo Zyra", globalThis.__gq[0]?.auth === "Bearer gq-test-key" && globalThis.__gq[0].model === "openai/gpt-oss-120b" && /Respuesta de Groq/.test(rg.text) && rg.model === "Zyra", JSON.stringify(globalThis.__gq) + " " + rg.text);
+    delete env.GROQ_KEY; globalThis.__gm = []; globalThis.__gq = []; }
 
   // ---- moderación, bloqueo de sesión y anti-abuso ----
   { // [texto, nivel esperado, categoría opcional]
@@ -493,7 +518,7 @@ try {
     t("mirar: la voz llega junto con el texto", cv.respuesta === "ok" && cv.audio.length > 1000, JSON.stringify(cv).slice(0, 120));
     await di("olvidá todo"); t("mirar: olvidar borra la memoria", /Todavía no guardé/.test(await di("qué recordás de mí"))); }
   { db.exec("DELETE FROM hits"); const ck = await guest(), code = "cd".repeat(32); await post("/pc/vincular", { code }, ck);
-    const r = await post("/pc/ia/chat/completions", { model: "zyra-max", messages: [{ role: "user", content: "hola" }] }, null, { Authorization: "Bearer " + code }), tx = await r.text();
+    const r = await post("/pc/ia/chat/completions", { model: "zyra-3", messages: [{ role: "user", content: "hola" }] }, null, { Authorization: "Bearer " + code }), tx = await r.text();
     const sin = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: "hola" }] });
     t("dot: usa los modelos Zyra en formato compatible", r.status === 200 && /"delta":\{"content":"Hola "\}/.test(tx) && /\[DONE\]/.test(tx), r.status + " " + tx.slice(0, 200));
     t("dot: sin autorización no responde", sin.status === 401); }
@@ -501,7 +526,7 @@ try {
 // guía y editor: solo responden
 { db.exec("DELETE FROM hits"); const ck = await guest();
   const tx = await (await post("/chat", { message: "creá una página web para una cafetería", soloTexto: true }, ck)).text();
-  t("editor y guía: no crean páginas por su cuenta", !/Zyra Studio/.test(tx), tx.slice(0, 200));
+  t("editor y guía: no crean páginas por su cuenta", !/<!doctype html>/i.test(tx), tx.slice(0, 200));
   const mala = await post("/tareas", { que: "resumen de noticias", cada: "toString" }, ck);
   t("tareas: rechaza una frecuencia inventada", mala.status === 400, mala.status); }
 // voz: la cara tiene tope diario
@@ -512,7 +537,7 @@ try {
   t("voz: la de hombre tiene tope diario y después usa la económica", caras === 5 && usados.filter((m) => m.includes("melotts")).length === 2, usados.join(" ")); }
 // Dot programa con el modelo de código
 { db.exec("DELETE FROM hits"); const fx = env.MODELS, cm = env.CODER_MODEL; delete env.MODELS; delete env.CODER_MODEL; const ck = await guest(), code = "12".repeat(32); await post("/pc/vincular", { code }, ck);
-  const pide = async (m) => { lastAI = null; const r = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: m }], model: "zyra-max" }, null, { Authorization: "Bearer " + code }); const x = await r.text(); return lastAI?.model || r.status + " " + x.slice(0, 120); };
+  const pide = async (m) => { lastAI = null; const r = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: m }], model: "zyra-3" }, null, { Authorization: "Bearer " + code }); const x = await r.text(); return lastAI?.model || r.status + " " + x.slice(0, 120); };
   const a = await pide("programame una calculadora en python"), b = await pide("hola, como estas");
   t("Dot: programar usa el modelo de código y charlar no", /glm-4\.7-flash/.test(a) && !/glm/.test(b), a + " / " + b); env.MODELS = fx; env.CODER_MODEL = cm; }
 // respaldo gratis cuando se acaba el cupo
@@ -565,5 +590,5 @@ console.log(`\n${pass} correctas, ${bad} fallidas.`); process.exit(bad ? 1 : 0);
 
 // nombres propios de los modelos
 { const src = (await import("node:fs")).readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
-  const ok = src.includes("Built with Llama") && src.includes("zyra-max") && !/label: "[^"]*(Llama|Mistral|Qwen)/.test(src);
+  const ok = src.includes("Built with Llama") && src.includes("zyra-3") && !/label: "[^"]*(Llama|Mistral|Qwen)/.test(src);
   console.log((ok ? "PASS" : "FAIL") + " modelos: nombres de Calex y página de licencias"); if (!ok) process.exitCode = 1; }

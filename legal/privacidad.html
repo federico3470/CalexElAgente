@@ -5,7 +5,7 @@
 <h1>Política de privacidad de Calex</h1>
 <p class="m">Versión {{VERSION}} · Responsable del tratamiento: <b>{{OWNER}}</b> · Contacto: <b>{{EMAIL}}</b></p>
 <p class="note"><b>Aviso:</b> plantilla de partida, no es asesoramiento jurídico. El responsable debe completar sus datos y hacerla revisar por un abogado de su país (RGPD, LGPD, CCPA u otra norma aplicable).</p>
-<h2>1. Idea general</h2><p>Calex es una aplicación web. Tus datos se guardan en tu cuenta de Calex, en la infraestructura de <b>Cloudflare</b> (base de datos D1), y tus mensajes los procesa la IA de Cloudflare (Workers AI). No vendemos tus datos, no los usamos para publicidad ni para entrenar modelos propios.</p>
+<h2>1. Idea general</h2><p>Calex es una aplicación web. Tus datos se guardan en tu cuenta de Calex, en la infraestructura de <b>Cloudflare</b> (base de datos D1), y tus mensajes los procesa una IA de Cloudflare (Workers AI) o, cuando está configurado como respaldo gratuito, Google (Gemini) o Groq. No vendemos tus datos, no los usamos para publicidad ni para entrenar modelos propios.</p>
 <h2>2. Qué datos tratamos</h2>
 <table><tr><th>Dato</th><th>Para qué</th></tr>
 <tr><td>Identificador, nombre y correo que te da Google o Apple al iniciar sesión (o un identificador anónimo si entras como invitado)</td><td>Tu cuenta</td></tr>
@@ -18,6 +18,7 @@
 <h2>4. Con quién se comparte</h2><ul>
 <li><b>Cloudflare</b> (alojamiento, base de datos y modelos de IA), sujeto a su política de privacidad.</li>
 <li><b>OpenRouter</b> y los proveedores de modelos de IA que usa (por ejemplo Anthropic o Z.ai), <b>solo cuando se activan los modelos avanzados o cuando se agota el cupo diario y responde un modelo gratuito de respaldo</b> (los proveedores gratuitos pueden registrar lo enviado y usarlo para mejorar sus modelos: no escriba datos sensibles): el texto que le pides a Calex (por ejemplo, el pedido de una página o tu mensaje) se envía a esos servicios para generar la respuesta. No se envía tu nombre, tu correo ni tus datos de cuenta. Cada uno aplica su propia política.</li>
+<li><b>Google (Gemini)</b> y <b>Groq</b>, como respaldo gratuito cuando están configurados o cuando se agota el cupo diario: reciben el texto o la imagen de esa petición para generar la respuesta, sin tu nombre, tu correo ni tus datos de cuenta. Sus planes gratuitos pueden usar lo enviado para mejorar sus modelos: no escriba datos sensibles. Cada uno aplica su propia política.</li>
 <li><b>Google o Apple</b>, solo si inicias sesión con ellos: reciben tu solicitud de acceso y nos devuelven tu identificador, nombre y correo.</li>
 <li><b>Reconocimiento de voz del navegador:</b> el dictado y el modo Live usan el servicio de voz de tu navegador; en Chrome y Edge el audio puede enviarse a Google o Microsoft para transcribirlo.</li></ul>
 <h2>5. Cookies</h2><p>Solo una cookie técnica de sesión (necesaria para mantenerte conectado) y almacenamiento local para recordar tu tema y preferencias. No usamos cookies de seguimiento ni publicidad.</p>
@@ -25,6 +26,6 @@
 <h2>7. Tus derechos</h2><p>Puedes <b>acceder, rectificar, borrar, exportar (portabilidad) y limitar</b> el tratamiento de tus datos y retirar tu consentimiento. En la aplicación: <b>Configuración → Privacidad y datos → «Descargar mis datos» y «Borrar mis datos y cuenta»</b>. También puedes escribir a <b>{{EMAIL}}</b>. Si crees que se vulneran tus derechos, puedes reclamar ante la autoridad de protección de datos de tu país.</p>
 <h2>8. Menores</h2><p>Calex es para personas de 13 años o más. Los menores de esa edad solo pueden usarlo con la confirmación y supervisión de su padre, madre o tutor, que acepta esta política en su nombre. Si crees que un menor ha dado datos sin permiso, escríbenos y los borraremos.</p>
 <h2>9. Seguridad</h2><p>Conexión cifrada (https), cookies HttpOnly y Secure, protección contra CSRF, límite de intentos y de uso, e inicio de sesión mediante OAuth con protección anti-CSRF y PKCE cuando el proveedor lo admite. Ningún sistema es 100 % seguro.</p>
-<h2>10. Transferencias internacionales</h2><p>Cloudflare, OpenRouter, los proveedores de modelos de IA y los proveedores de inicio de sesión pueden tratar datos fuera de tu país. Consulta sus políticas.</p>
+<h2>10. Transferencias internacionales</h2><p>Cloudflare, OpenRouter, Google (Gemini), Groq, los proveedores de modelos de IA y los proveedores de inicio de sesión pueden tratar datos fuera de tu país. Consulta sus políticas.</p>
 <h2>11. Cambios</h2><p>Si cambiamos esta política de forma relevante, te lo diremos y te pediremos aceptarla de nuevo. Contacto: <b>{{EMAIL}}</b> · Jurisdicción: <b>{{COUNTRY}}</b>.</p>
 <p class="m"><a href="/legal/terminos">Términos y condiciones</a></p></body></html>

@@ -48,5 +48,13 @@ STUDIO_MODEL  = "or:z-ai/glm-5.3"                          # diseña las página
 OR_CHAT_MODEL = "or:anthropic/claude-haiku-5.5"                # charla con esfuerzo Estándar o Profundo
 EYES_MODEL    = "or:anthropic/claude-haiku-5.5"                # el que mira las capturas de las páginas (ve imágenes)
 
+# --- Proveedores gratuitos adicionales: Gemini (Google AI Studio) y Groq ---
+# Son opcionales: sin clave, Calex sigue solo con Cloudflare y OpenRouter.
+# Con clave, la charla normal, las imágenes y el respaldo del cupo diario se piden ahí; siempre se muestran como «Zyra».
+# Clave de Gemini: https://aistudio.google.com/apikey  ->  npx wrangler secret put GEMINI_KEY
+# Clave de Groq:   https://console.groq.com/keys      ->  npx wrangler secret put GROQ_KEY
+# GEMINI_MODEL = "gemini-3.8-flash"
+# GROQ_MODEL = "openai/gpt-oss-120b"
+
 [triggers]
 crons = ["*/15 * * * *"]   # tareas programadas
