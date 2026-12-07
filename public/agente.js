@@ -171,15 +171,20 @@
    ['Componente', 'Un botón animado con CSS y JavaScript, sin dependencias']].forEach(function (a) {
     var b = el('button', { type: 'button' }, a[0]); b.onclick = function () { cq.value = a[1]; cq.focus(); }; chips.appendChild(b); });
   var cgen = el('button', { type: 'button', 'class': 'cxc-pri' }, 'Generar código'), cnew = el('button', { type: 'button' }, 'Nueva sesión');
-  var cm = el('small', {}, 'La vista se abre aislada. Cada sesión queda guardada para retomarla cuando quiera.');
+  var cm = el('small', {}, 'Adjunte archivos y devuelvo el proyecto completo, listo para bajar en .zip. Cada sesión queda guardada para retomarla.');
   var ccount = el('small', { 'class': 'cxc-num' }, '');
   var cgrow = el('div', { 'class': 'cxc-row' }); cgrow.appendChild(cgen); cgrow.appendChild(cnew);
+  var cadj = el('div', { 'class': 'cxc-row' });
+  var cfile = el('input', { type: 'file', multiple: '', style: 'display:none', accept: '.html,.htm,.css,.js,.mjs,.json,.py,.md,.txt,.svg,.ts,.jsx,.tsx,.vue,.php,.rb,.java,.cs,.c,.h,.cpp,.go,.rs,.sh,.sql,.xml,.yml,.yaml,.toml' });
+  var cadd = el('button', { type: 'button' }, 'Adjuntar archivos');
+  cadj.appendChild(cadd); cadj.appendChild(cfile);
+  var cnames = el('div', { 'class': 'cxc-files' });
   var shead = el('div', { 'class': 'cxc-histhead' }), snew = el('button', { type: 'button', 'class': 'cxc-new' }, '+ Nueva');
   shead.appendChild(el('div', { 'class': 'cxc-label' }, 'Sesiones')); shead.appendChild(snew);
   var shist = el('div', { 'class': 'cxc-hist' });
   cleft.appendChild(shead); cleft.appendChild(shist);
   cleft.appendChild(el('div', { 'class': 'cxc-label' }, 'Pedido'));
-  cleft.appendChild(cq); cleft.appendChild(chips); cleft.appendChild(cgrow);
+  cleft.appendChild(cq); cleft.appendChild(chips); cleft.appendChild(cadj); cleft.appendChild(cnames); cleft.appendChild(cgrow);
   cleft.appendChild(el('div', { 'class': 'cxc-sp' })); cleft.appendChild(ccount); cleft.appendChild(cm);
   var ctools = el('div', { 'class': 'cxc-tools' });
   var tabc = el('button', { type: 'button', 'class': 'cxc-tab on' }, 'Código'), tabv = el('button', { type: 'button', 'class': 'cxc-tab' }, 'Vista');
@@ -190,13 +195,24 @@
   var cprev = el('iframe', { 'class': 'cxc-frame', sandbox: 'allow-scripts', title: 'Vista previa' });
   var CODE_MAX = 20, LS_SESS = 'calex-code-sess', LS_ACTIVE = 'calex-code-active';
   var sessionId = null, sessionN = 0, srvCode = '', busy = false;
+  var proyecto = [], adjuntos = [];
   try { cout.value = localStorage.getItem('calex-code') || ''; } catch (e) {}
   function guardarCodigo() { try { localStorage.setItem('calex-code', cout.value); } catch (e) {} }
   cout.oninput = guardarCodigo;
   function avisoC(t) { cm.textContent = t; }
   function tipoCodigo() { var t = cout.value; return /^\s*(<!doctype html|<html)/i.test(t) ? 'html' : /^\s*<svg/i.test(t) ? 'svg' : 'txt'; }
+  function vistaHtml() {
+    var h = cout.value;
+    if (proyecto.length > 1) proyecto.forEach(function (p) {
+      if (!p.name || !p.code) return;
+      var n = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (/css$/i.test(p.name)) h = h.replace(new RegExp('<link[^>]+href=["\']?' + n + '["\']?[^>]*>', 'ig'), function () { return '<style>\n' + p.code + '\n</style>'; });
+      if (/m?js$/i.test(p.name)) h = h.replace(new RegExp('<script[^>]+src=["\']?' + n + '["\']?[^>]*>\\s*</script>', 'ig'), function () { return '<script>\n' + p.code.replace(/<\/script/gi, '<\\/script') + '\n</script>'; });
+    });
+    return h;
+  }
   function setTab(vista) {
-    if (vista) { var t = tipoCodigo(); if ((t !== 'html' && t !== 'svg') || !cout.value.trim()) { avisoC('La vista solo sirve para HTML o SVG generados.'); return; } cprev.srcdoc = cout.value; cprev.style.display = 'block'; cout.style.display = 'none'; }
+    if (vista) { var t = tipoCodigo(); if ((t !== 'html' && t !== 'svg') || !cout.value.trim()) { avisoC('La vista solo sirve para HTML o SVG generados.'); return; } cprev.srcdoc = t === 'html' ? vistaHtml() : cout.value; cprev.style.display = 'block'; cout.style.display = 'none'; }
     else { cprev.style.display = 'none'; cout.style.display = ''; cprev.removeAttribute('srcdoc'); }
     tabc.classList.toggle('on', !vista); tabv.classList.toggle('on', vista);
   }
@@ -228,15 +244,101 @@
       shist.appendChild(b);
     });
   }
+  function extDe(n) { var m = /\.([\w+#.-]{1,10})$/.exec(String(n || '')); return m ? m[1].toLowerCase() : ''; }
+  function pintarAdjuntos() {
+    cnames.textContent = '';
+    adjuntos.forEach(function (a, i) {
+      var c = el('span', { 'class': 'cxc-f' });
+      c.appendChild(el('b', {}, a.name));
+      var x = el('i', { role: 'button', 'aria-label': 'Quitar ' + a.name }, '×');
+      x.onclick = function () { adjuntos.splice(i, 1); pintarAdjuntos(); };
+      c.appendChild(x);
+      cnames.appendChild(c);
+    });
+  }
+  cadd.onclick = function () { cfile.click(); };
+  cfile.onchange = function () {
+    var fs = Array.prototype.slice.call(cfile.files || []).slice(0, 8), pend = fs.length;
+    if (!pend) return;
+    var listo = function () { if (!--pend) cfile.value = ''; };
+    fs.forEach(function (f) {
+      var ext = extDe(f.name);
+      if (!/^(html?|css|js|mjs|cjs|json|py|md|txt|svg|ts|jsx|tsx|vue|php|rb|java|cs|c|h|cpp|hpp|go|rs|sh|sql|xml|ya?ml|toml)$/.test(ext) || f.size > 200000) { avisoC('Solo texto de hasta 200 KB: «' + f.name + '» no sirve.'); return listo(); }
+      f.text().then(function (t) {
+        adjuntos = adjuntos.filter(function (a) { return a.name !== f.name; });
+        adjuntos.push({ name: f.name, text: t.slice(0, 20000) });
+        pintarAdjuntos();
+        avisoC(adjuntos.length + ' archivo(s) listo(s). Genero el proyecto y lo puede bajar en .zip.');
+        listo();
+      }).catch(function () { avisoC('No pude leer «' + f.name + '».'); listo(); });
+    });
+  };
+  function partesDe(t) {
+    var out = [], re = /(?:^|\n)#{2,4}\s*archivo:\s*([^\n\r]+)\r?\n```([\w+#.-]*)[^\n]*\r?\n([\s\S]*?)(?:\r?\n```|$)/g, m;
+    while ((m = re.exec(String(t || '')))) out.push({ name: m[1].trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').slice(0, 80), lang: m[2], code: m[3].replace(/\s+$/, '') });
+    if (!out.length) { var f = /```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/.exec(String(t || '')); if (f) out.push({ name: '', lang: f[1], code: f[2].trim() }); }
+    return out.filter(function (p) { return p.code.trim(); });
+  }
+  var CRCT = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = CRCT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipBlob(files) {
+    var enc = new TextEncoder(), trozos = [], central = [], off = 0, ahora = new Date();
+    var hora = ((ahora.getHours() << 11) | (ahora.getMinutes() << 5) | Math.floor(ahora.getSeconds() / 2)) & 0xFFFF;
+    var fecha = (((ahora.getFullYear() - 1980) << 9) | ((ahora.getMonth() + 1) << 5) | ahora.getDate()) & 0xFFFF;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint16(10, hora, true); h.setUint16(12, fecha, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+      h.setUint16(26, name.length, true);
+      trozos.push(new Uint8Array(h.buffer), name, data);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(12, hora, true); c.setUint16(14, fecha, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    });
+    var tam = 0; central.forEach(function (p) { tam += p.length; });
+    var fin = new DataView(new ArrayBuffer(22));
+    fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, files.length, true); fin.setUint16(10, files.length, true);
+    fin.setUint32(12, tam, true); fin.setUint32(16, off, true);
+    return new Blob([].concat(trozos, central, [new Uint8Array(fin.buffer)]), { type: 'application/zip' });
+  }
   function aplicarCodigo(t, forzar) {
-    var m = /```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/.exec(String(t || ''));
-    if (!m && !forzar) return false;
-    var code = (m ? m[2] : String(t || '')).trim();
-    if (!code) return false;
-    cout.value = code; srvCode = code; guardarCodigo();
-    badge.textContent = ((m && m[1]) || tipoCodigo()).toUpperCase();
+    var ps = partesDe(t);
+    if (!ps.length && forzar) ps = [{ name: '', lang: '', code: String(t || '').trim() }];
+    if (!ps.length || !ps[0].code) return false;
+    proyecto = ps;
+    var principal = ps.filter(function (p) { return /html?/i.test(p.lang || '') || /\.html?$/i.test(p.name); })[0] || ps[0];
+    cout.value = principal.code; srvCode = principal.code; guardarCodigo();
+    badge.textContent = ((principal.lang || extDe(principal.name) || tipoCodigo()) || 'txt').toUpperCase();
+    cdown.textContent = ps.length > 1 ? 'Descargar .zip' : 'Descargar';
     setTab(false);
     return true;
+  }
+  function descargar() {
+    if (!cout.value) { avisoC('Todavía no hay código.'); return; }
+    var ps = proyecto && proyecto.length ? proyecto.slice() : [{ name: '', lang: '', code: cout.value }];
+    if (ps.length > 1) {
+      var usados = [], basura = /[\\/:*?"<>|]/;
+      var lista = ps.map(function (p, i) {
+        var n = p.name && !basura.test(p.name) ? p.name : (i === 0 ? 'index.html' : 'archivo-' + (i + 1) + '.' + (p.lang || 'txt'));
+        var base = n, k = 2;
+        while (usados.indexOf(n) >= 0) n = base.replace(/(\.[^.]*)?$/, function (e) { return '-' + (k++) + (e || ''); });
+        usados.push(n);
+        return { name: n, data: p.code };
+      });
+      var a = el('a', { download: 'proyecto.zip' }); a.href = URL.createObjectURL(zipBlob(lista));
+      document.body.appendChild(a); a.click(); a.remove();
+      avisoC('Proyecto en .zip con ' + lista.length + ' archivos.');
+      return;
+    }
+    var t = tipoCodigo(), b = el('a', { download: 'codigo.' + t });
+    b.href = URL.createObjectURL(new Blob([cout.value], { type: t === 'html' ? 'text/html;charset=utf-8' : t === 'svg' ? 'image/svg+xml' : 'text/plain;charset=utf-8' }));
+    document.body.appendChild(b); b.click(); b.remove();
   }
   function refrescar() {
     cgen.disabled = busy || !!(sessionId && sessionN >= CODE_MAX);
@@ -245,10 +347,10 @@
     ccount.style.color = sessionId && sessionN >= CODE_MAX ? '#ff9d8a' : '';
   }
   function nuevaSesion(silencio) {
-    sessionId = null; sessionN = 0; srvCode = '';
-    cq.value = ''; cout.value = ''; badge.textContent = 'AUTO';
+    sessionId = null; sessionN = 0; srvCode = ''; adjuntos = []; proyecto = [];
+    cq.value = ''; cout.value = ''; badge.textContent = 'AUTO'; cdown.textContent = 'Descargar';
     cq.placeholder = 'Qué quiere programar. Ej: un juego de la serpiente en un solo HTML';
-    guardarCodigo(); setTab(false); activa(''); pintarSesiones(); refrescar();
+    guardarCodigo(); setTab(false); activa(''); pintarSesiones(); refrescar(); pintarAdjuntos();
     if (!silencio) avisoC('Sesión nueva. Describa qué quiere programar.');
   }
   snew.onclick = cnew.onclick = function () { if (!busy) nuevaSesion(); };
@@ -261,7 +363,8 @@
         var ms = (j.messages || []).filter(function (m) { return m && m.content; });
         var us = ms.filter(function (m) { return m.role === 'user'; });
         var last = ms.filter(function (m) { return m.role === 'assistant'; }).pop();
-        sessionId = id; sessionN = us.length; srvCode = '';
+        sessionId = id; sessionN = us.length; srvCode = ''; adjuntos = []; proyecto = []; cdown.textContent = 'Descargar';
+        pintarAdjuntos();
         if (last && aplicarCodigo(last.content, false)) { /* sigue el último código de la sesión */ }
         else if (!cout.value.trim()) { badge.textContent = 'AUTO'; setTab(false); }
         cq.value = ''; cq.placeholder = 'Qué más quiere cambiar. Ej: agregale puntaje y sonido';
@@ -281,7 +384,10 @@
     busy = true; refrescar();
     avisoC(sessionId ? 'Continuando sobre el mismo archivo…' : 'Programando…');
     var fid = null, out = '', err = '', editado = cout.value.trim() && cout.value.trim() !== srvCode.trim();
-    var cuerpo = { message: editado ? q + '\n\nCÓDIGO ACTUAL (lo editó el usuario; úselo como base y devuelva el archivo completo):\n```\n' + cout.value.slice(0, 12000) + '\n```' : q, code: true, mode: 'coder', effort: 'balanced' };
+    var pedido = q;
+    if (editado) pedido += '\n\nCÓDIGO ACTUAL (lo editó el usuario; úselo como base y devuelva el archivo completo):\n```\n' + cout.value.slice(0, 12000) + '\n```';
+    if (adjuntos.length) pedido += '\n\nARCHIVOS DEL PROYECTO (texto completo, úselos como base):\n' + adjuntos.map(function (a) { return '### archivo: ' + a.name + '\n```' + extDe(a.name) + '\n' + a.text + '\n```'; }).join('\n\n') + '\n\nDevuelva TODOS los archivos del proyecto. Para cada uno escriba una línea "### archivo: nombre.ext" y debajo su bloque de código con el contenido final completo; no resuma ni omita archivos.';
+    var cuerpo = { message: pedido, code: true, mode: 'coder', effort: 'balanced' };
     if (sessionId) cuerpo.chatId = sessionId;
     fetch('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       .then(function (r) { return r.text().then(function (t) { if (!r.ok) { var m2 = ''; try { m2 = JSON.parse(t).error; } catch (e) {} throw new Error(m2 || 'error ' + r.status); } return t; }); })
@@ -293,14 +399,14 @@
         if (sessionId) tocarSesion(sessionId, tituloSesion(q));
         pintarSesiones(); refrescar();
         if (sessionN >= CODE_MAX) avisoC('Llegó al límite de esta sesión (' + CODE_MAX + ' pedidos). Empiece una nueva para seguir programando.');
-        else avisoC('Listo. Revise, copie, descargue o abra la vista; pida cambios y sigo sobre el mismo archivo.');
+        else avisoC(proyecto.length > 1 ? 'Listo: ' + proyecto.length + ' archivos. Mírelos en Código o Vista y baje el proyecto en .zip; pida cambios y sigo sobre los mismos archivos.' : 'Listo. Revise, copie, descargue o abra la vista; pida cambios y sigo sobre el mismo archivo.');
       })
       .catch(function (e) { avisoC('No se pudo generar (' + e.message + ').'); })
       .then(function () { busy = false; refrescar(); });
   }
   cgen.onclick = generarCodigo;
   ccopy.onclick = function () { if (!cout.value) { avisoC('Todavía no hay código.'); return; } navigator.clipboard.writeText(cout.value).then(function () { avisoC('Copiado.'); }); };
-  cdown.onclick = function () { if (!cout.value) { avisoC('Todavía no hay código.'); return; } var t = tipoCodigo(), a = el('a', { download: 'codigo.' + t }); a.href = URL.createObjectURL(new Blob([cout.value], { type: t === 'html' ? 'text/html;charset=utf-8' : t === 'svg' ? 'image/svg+xml' : 'text/plain;charset=utf-8' })); document.body.appendChild(a); a.click(); a.remove(); };
+  cdown.onclick = descargar;
   var reduced = false; try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var cbtn = null, timers = [];
   var bh = el('div', { 'class': 'cxc-bh', 'aria-hidden': 'true' }), bdisk = el('div', { 'class': 'cxc-dk' }), bcore = el('div', { 'class': 'cxc-hz' });
