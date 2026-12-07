@@ -30,11 +30,17 @@
     '#tabbar button.on i{color:var(--acc);transform:scale(1)}#tabbar button:active i{transform:scale(.9)}',
     '#tabbar button[data-t="chat"]{--ti:' + IC.chat + '}#tabbar button[data-t="arch"]{--ti:' + IC.arch + '}#tabbar button[data-t="fun"]{--ti:' + IC.fun + '}#tabbar button[data-t="code"]{--ti:' + IC.code + '}#tabbar button[data-t="set"]{--ti:' + IC.set + '}',
     '#tabbar button span{white-space:nowrap}',
-    '@media(max-width:480px){#tabbar{gap:0}' + N + ' #tabbar button{padding:0 9px!important;font-size:12.5px!important;gap:0}#tabbar button i{display:none}}',
+    '#tabbar .tbp{display:flex;align-items:center;gap:2px;height:40px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--txt) 7%,transparent);box-sizing:border-box}',
+    '#tabbar .tbp button{height:34px!important;border-radius:9px!important;padding:0 13px!important}',
+    '#tabbar .tbp button.on{background:color-mix(in srgb,var(--panel) 94%,transparent)!important;box-shadow:0 1px 3px rgba(0,0,0,.16),0 0 0 .5px color-mix(in srgb,var(--txt) 9%,transparent)!important}',
+    '#tabbar .tbd{flex:none;width:1px;height:20px;margin:0 6px;background:color-mix(in srgb,var(--txt) 12%,transparent)}',
+    '@media(max-width:480px){#tabbar{gap:0}' + N + ' #tabbar button{padding:0 9px!important;font-size:12.5px!important;gap:0}' + N + ' #tabbar .tbp button{padding:0 10px!important}#tabbar button i{display:none}}',
     'html.app .cxc-pill{display:none!important}',
     'html[data-ui="material"].app body #tabbar{background:var(--m-s2,var(--panel));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}',
     'html[data-ui="material"].app #tabbar button{font-size:13.5px!important}',
     'html[data-ui="material"].app #tabbar button.on{color:var(--m-osc,var(--txt))!important;background:var(--m-sc,var(--panel))!important}',
+    'html[data-ui="material"].app #tabbar .tbp{background:color-mix(in srgb,var(--m-on,var(--txt)) 10%,transparent);border-radius:8px}',
+    'html[data-ui="material"].app #tabbar .tbp button{border-radius:6px!important}',
     'html[data-ui="atelier"].app body #tabbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 .5px 0 var(--hair)}',
     'html[data-ui="atelier"].app #tabbar button{font-family:var(--serif)!important;font-variant-caps:all-small-caps!important;letter-spacing:.14em!important;font-size:14px!important}',
     'html[data-ui="atelier"].app #tabbar button i{display:none}',
@@ -50,7 +56,7 @@
     var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no');
     var q = function (id) { return document.getElementById(id); };
     var tb = document.createElement('nav'); tb.id = 'tabbar'; tb.setAttribute('aria-label', 'Secciones');
-    tb.innerHTML = '<button type="button" data-t="chat" class="on"><i></i><span>Chat</span></button><button type="button" data-t="arch"><i></i><span>Archivo</span></button><button type="button" data-t="fun"><i></i><span>Funciones</span></button><button type="button" data-t="code"><i></i><span>Code</span></button><button type="button" data-t="set"><i></i><span>Ajustes</span></button>';
+    tb.innerHTML = '<span class="tbp"><button type="button" data-t="chat" class="on"><i></i><span>Chat</span></button><button type="button" data-t="code"><i></i><span>Code</span></button></span><span class="tbd" aria-hidden="true"></span><button type="button" data-t="arch"><i></i><span>Archivo</span></button><button type="button" data-t="fun"><i></i><span>Funciones</span></button><button type="button" data-t="set"><i></i><span>Ajustes</span></button>';
     document.body.appendChild(tb);
     var cur = function () { var b = tb.querySelector('.on'); return b ? b.dataset.t : 'chat'; };
     var on = function (t) { tb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); }); };
