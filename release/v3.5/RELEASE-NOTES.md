@@ -39,3 +39,4 @@ Code ahora es un chat de código a pantalla completa, con los apartados arriba y
 - Google TV y Android TV: Calex-3.5v-GTV.apk
 - Linux: calex_3.5_all.deb (Debian y Ubuntu), calex-3.5-1-any.pkg.tar.zst (Arch) y Calex-3.5-linux.tar.gz
 - iPhone: Calex-iPhone.mobileconfig (abre la web como aplicación)
+- Web completa: Calex-3.5-web.zip (el sitio listo para servir en cualquier hosting)
