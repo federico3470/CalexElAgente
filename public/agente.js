@@ -133,6 +133,11 @@
     + '.cxc-item small{flex:none;font-size:10px!important;color:#7c8196!important}'
     + '.cxc-item .cxc-x{flex:none;width:18px;height:18px;display:grid;place-items:center;border-radius:5px;font-size:13px;line-height:1;color:#7c8196;cursor:pointer}'
     + '.cxc-item .cxc-x:hover{background:#ff5f5733;color:#ffb4ac}'
+    + '.cxc-files{display:flex;flex-wrap:wrap;gap:6px}'
+    + 'html body:not(#_) .cxc-win .cxc-f{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 9px!important;border-radius:999px!important;background:#ffffff0d!important;border:1px solid #ffffff1f!important;font:500 11px ui-monospace,Consolas,monospace!important;color:#c3c7d8!important}'
+    + '.cxc-f b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;font-weight:500}'
+    + '.cxc-f i{font-style:normal;color:#7c8196;cursor:pointer;padding:0 2px}'
+    + '.cxc-f i:hover{color:#ffb4ac}'
     + '.cxc-num{color:#8b90a6!important}'
     /* agujero negro: absorbe la pestaña normal y aparece Code */
     + '.cxc-bh{position:fixed;inset:0;z-index:72;display:none;pointer-events:none;opacity:0;transition:opacity .18s ease;overflow:hidden;background:radial-gradient(circle at var(--bx,50%) var(--by,50%),rgba(2,3,7,0) 6%,rgba(2,3,7,.5) 30%,rgba(2,3,7,.9) 62%,#020307 100%)}'
