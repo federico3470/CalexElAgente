@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
-    s.setUserAgentString(s.getUserAgentString() + " CalexApp/3.4" + (getPackageName().endsWith(".auto") ? " CalexAuto" : ""));
+    s.setUserAgentString(s.getUserAgentString() + " CalexApp/3.5" + (getPackageName().endsWith(".auto") ? " CalexAuto" : ""));
     web.addJavascriptInterface(new Bridge(), "CalexNative");
     web.setWebViewClient(new WebViewClient() {
       @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {

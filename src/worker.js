@@ -745,7 +745,7 @@ async function chatRoute(req, env, user, ctx) {
   const weight = route === "site" ? 12 : route === "edit" ? 6 : route === "code" ? (PM.coder.w || 3) + (level >= 67 ? 2 : 0) : chosen.w || 1;
   await q(env, "INSERT INTO usage(user_id,day,n) VALUES(?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET n=n+?", user.id, day, weight, weight).run();
   const used = (await q(env, "SELECT n FROM usage WHERE user_id=? AND day=?", user.id, day).first())?.n || 1;
-  msgs.push({ role: "user", content: message, ...(b.code === true && { code: true }), ...(docs.length && { docs: docs.map((d) => ({ name: d.name, text: d.text.slice(0, 9000) })) }) });
+  msgs.push({ role: "user", content: message, ts: Date.now(), ...(b.code === true && { code: true }), ...(docs.length && { docs: docs.map((d) => ({ name: d.name, text: d.text.slice(0, 9000) })) }) });
   const cids = (await q(env, "SELECT id FROM connections WHERE user_id=?", user.id).all()).results.map((r) => r.id);
   // memoria de la cuenta: guardar («recordá que…»), ver o borrar; y lo guardado viaja en la consigna
   const mem = route === "chat" && !solo && !b.live && !hasImg && !docs.length ? await pcMemoria(env, user.id, message) : { hechos: [] };
@@ -817,7 +817,7 @@ async function chatRoute(req, env, user, ctx) {
       if (!text) throw new Error("respuesta vacía");
     } catch (e) {
       send({ type: "error", text: e.limit ? `Llegaste al límite diario gratuito. Las páginas y los modelos grandes gastan más cupo: prueba con esfuerzo Rápido o vuelve mañana.` : /license|agree/i.test(e.message) ? "El modelo de imágenes necesita aceptar su licencia una vez en el panel de Cloudflare (AI → Workers AI)." : `La IA no respondió. Puede que se haya agotado el cupo gratuito de hoy.` }); }
-    if (text) { msgs.push({ role: "assistant", content: text, ...(spec && { spec }), ...(sources && { sources }), ...(b.code === true && { code: true }) }); if (b.code === true) msgs.push({ role: "meta", code: true, n: pedidosCode + 1 }); await q(env, "INSERT INTO chats(id,user_id,title,pinned,updated,messages) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET messages=excluded.messages, updated=excluded.updated",
+    if (text) { msgs.push({ role: "assistant", content: text, ts: Date.now(), ...(spec && { spec }), ...(sources && { sources }), ...(b.code === true && { code: true }) }); if (b.code === true) msgs.push({ role: "meta", code: true, n: pedidosCode + 1 }); await q(env, "INSERT INTO chats(id,user_id,title,pinned,updated,messages) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET messages=excluded.messages, updated=excluded.updated",
       id, user.id, title, chat?.pinned || 0, Date.now(), JSON.stringify(msgs.slice(-24))).run(); }
     send({ type: "done" }); ctrl.close(); } });
   return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", ...SEC } });
