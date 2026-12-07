@@ -105,6 +105,15 @@ try {
   await call("/chats/" + c.id, { method: "PATCH", body: JSON.stringify({ title: "Mi charla", pinned: true }), headers: { "Content-Type": "application/json" } }, A);
   const lst = await (await call("/chats", {}, A)).json(); t("renombrar y fijar", lst[0].title === "Mi charla" && lst[0].pinned === true, JSON.stringify(lst[0]));
   const ex = await call("/chats/" + c.id + "/export", {}, A); t("exportar charla a Markdown", /markdown/.test(ex.headers.get("content-type")) && (await ex.text()).includes("**Tú:** explicame"));
+  // 9) Code: sesiones con historial propio y tope por sesión
+  { const C = await guest(); env.CODE_SESSION_LIMIT = "1";
+    const k1 = await chat(C, "haz un juego de snake en html", { code: true });
+    t("code: la sesión no aparece en el historial normal y sí en /chats?kind=code", (await (await call("/chats", {}, C)).json()).length === 0 && (await (await call("/chats?kind=code", {}, C)).json()).some((x) => x.id === k1.id), k1.id);
+    const kd = await (await call("/chats/" + k1.id, {}, C)).json();
+    t("code: los mensajes quedan marcados como código", kd.messages.some((m) => m.role === "user" && m.code === true) && kd.messages.some((m) => m.role === "assistant" && m.code === true), JSON.stringify(kd.messages).slice(0, 160));
+    const k2 = await chat(C, "agregale puntaje y sonido", { code: true, chatId: k1.id });
+    t("code: el tope de la sesión corta el pedido siguiente", /límite de 1 pedidos/.test(k2.err || ""), k2.err);
+    delete env.CODE_SESSION_LIMIT; }
   // 9) inicio de sesión con terceros
   for (const p of ["google"]) {
     const s = await call(`/auth/start/${p}`); const loc = s.headers.get("location") || ""; const u = new URL(loc);

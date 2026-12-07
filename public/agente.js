@@ -93,7 +93,7 @@
 
   /* ---------- Code: ventana de trabajo aparte ---------- */
   var cstyle = el('style');
-  cstyle.textContent = '.cxc-ov{position:fixed;inset:0;z-index:70;display:none;background:rgba(6,7,12,.6)}.cxc-ov.on{display:block}'
+  cstyle.textContent = '.cxc-ov{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,5,10,.84)}.cxc-ov.on{display:block}'
     + 'html body:not(#_) .cxc-win{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:71;display:none;flex-direction:column;width:min(1080px,94vw);height:min(740px,90vh);background:#0e0f16!important;border:1px solid #ffffff24!important;border-radius:18px!important;box-shadow:0 40px 120px rgba(0,0,0,.65)!important;overflow:hidden;color:#eef0f7!important;font:14px/1.5 system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}'
     + 'html body:not(#_) .cxc-win.on{display:flex}'
     + '.cxc-bar{flex:none;display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;background:linear-gradient(180deg,#1a1c27,#14161f);border-bottom:1px solid #ffffff14;cursor:grab;user-select:none}'
@@ -120,8 +120,37 @@
     + 'html body:not(#_) .cxc-win .cxc-chips button{padding:5px 10px!important;font-size:11.5px!important;border-radius:999px!important;color:#b9bed2!important;background:#ffffff0a!important}'
     + '.cxc-frame{display:none;flex:1;min-height:0;width:100%;border:1px solid #ffffff1c;border-radius:10px;background:#fff}'
     + '.cxc-label{font:600 11px system-ui,sans-serif;color:#8b90a6;letter-spacing:.09em;text-transform:uppercase}'
-    + '@media(max-width:760px){.cxc-win{left:8px!important;right:8px!important;top:8px!important;bottom:8px!important;width:auto!important;height:auto!important;transform:none!important}.cxc-body{grid-template-columns:1fr;overflow:auto}.cxc-right{min-height:340px}.cxc-left{border-right:0;border-bottom:1px solid #ffffff12}}'
-    + '@media(max-width:520px){.cxc-tt span{display:none}}';
+    + '@media(max-width:760px){.cxc-win{left:8px!important;right:8px!important;top:8px!important;bottom:8px!important;width:auto!important;height:auto!important;transform:none!important}.cxc-body{grid-template-columns:1fr;overflow:auto}.cxc-right{min-height:340px}.cxc-left{border-right:0;border-bottom:1px solid #ffffff12}.cxc-hist{max-height:120px}}'
+    + '@media(max-width:520px){.cxc-tt span{display:none}}'
+    /* sesiones */
+    + '.cxc-histhead{display:flex;align-items:center;justify-content:space-between;gap:8px}'
+    + 'html body:not(#_) .cxc-win button.cxc-new{padding:4px 10px!important;font-size:11px!important;border-radius:8px!important}'
+    + '.cxc-hist{display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:150px;min-height:0;margin:-2px 0 2px;padding-right:2px}'
+    + 'html body:not(#_) .cxc-win .cxc-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 9px!important;border-radius:8px!important;background:transparent!important;border:1px solid transparent!important;color:#c3c7d8!important;font:500 12px system-ui,sans-serif!important;white-space:nowrap}'
+    + 'html body:not(#_) .cxc-win .cxc-item:hover{background:#ffffff0d!important;color:#fff!important}'
+    + 'html body:not(#_) .cxc-win .cxc-item.on{background:#5c76ff21!important;border-color:#5c76ff5c!important;color:#fff!important}'
+    + '.cxc-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500}'
+    + '.cxc-item small{flex:none;font-size:10px!important;color:#7c8196!important}'
+    + '.cxc-item .cxc-x{flex:none;width:18px;height:18px;display:grid;place-items:center;border-radius:5px;font-size:13px;line-height:1;color:#7c8196;cursor:pointer}'
+    + '.cxc-item .cxc-x:hover{background:#ff5f5733;color:#ffb4ac}'
+    + '.cxc-num{color:#8b90a6!important}'
+    /* agujero negro: absorbe la pestaña normal y aparece Code */
+    + '.cxc-bh{position:fixed;inset:0;z-index:72;display:none;pointer-events:none;opacity:0;transition:opacity .18s ease;overflow:hidden;background:radial-gradient(circle at var(--bx,50%) var(--by,50%),rgba(2,3,7,0) 6%,rgba(2,3,7,.5) 30%,rgba(2,3,7,.9) 62%,#020307 100%)}'
+    + '.cxc-bh.on{display:block}.cxc-bh.go{opacity:1}'
+    + '.cxc-hz{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px;border-radius:50%;background:#000;box-shadow:0 0 0 2px rgba(255,206,140,.92),0 0 26px 6px rgba(255,150,60,.5),0 0 90px 26px rgba(110,80,255,.22);transform:translate(var(--bx,50vw),var(--by,50vh));animation:cxcGrow .8s cubic-bezier(.6,0,.8,.4) forwards}'
+    + '@keyframes cxcGrow{0%{width:12px;height:12px;margin:-6px}55%{width:44vmin;height:44vmin;margin:-22vmin}100%{width:165vmax;height:165vmax;margin:-82.5vmax;box-shadow:0 0 0 2px rgba(255,206,140,0),0 0 50px 8px rgba(0,0,0,0)}}'
+    + '.cxc-dk{position:absolute;left:0;top:0;width:0;height:0;border-radius:50%;transform:translate(var(--bx,50vw),var(--by,50vh));background:conic-gradient(from 0deg,transparent 0 14%,rgba(255,170,80,.85) 26%,rgba(255,238,196,.95) 35%,rgba(140,100,255,.6) 52%,transparent 72%);filter:blur(7px);animation:cxcDisk 1s ease-out forwards}'
+    + '@keyframes cxcDisk{0%{width:20px;height:20px;margin:-10px;opacity:0;transform:translate(var(--bx,50vw),var(--by,50vh)) rotate(0deg) scale(.4)}35%{opacity:1}100%{width:66vmin;height:66vmin;margin:-33vmin;opacity:0;transform:translate(var(--bx,50vw),var(--by,50vh)) rotate(240deg) scale(1.15)}}'
+    + '.cxc-bh i{position:absolute;left:0;top:0;width:2px;height:2px;border-radius:50%;background:#ffd9a0;box-shadow:0 0 6px rgba(255,205,130,.9);transform:translate(var(--bx,50vw),var(--by,50vh)) rotate(var(--a,0deg)) translateX(var(--r,120px));animation:cxcFall .78s cubic-bezier(.5,0,.9,.4) forwards}'
+    + '@keyframes cxcFall{0%{opacity:0}12%{opacity:1}100%{opacity:0;transform:translate(var(--bx,50vw),var(--by,50vh)) rotate(calc(var(--a,0deg) + 160deg)) translateX(1px) scale(.2)}}'
+    + 'body.cxc-suck #side,body.cxc-suck #main{transform-origin:var(--bx,50vw) var(--by,50vh);transform:scale(.05) rotate(5deg)!important;opacity:0!important;filter:blur(4px);transition:transform .5s cubic-bezier(.55,0,.85,.36),opacity .4s ease,filter .45s ease!important;pointer-events:none}'
+    + 'body.cxc-back #side,body.cxc-back #main{animation:cxcBack .5s ease both}'
+    + '@keyframes cxcBack{0%{transform:scale(.05) rotate(5deg);opacity:0;filter:blur(4px)}100%{transform:none;opacity:1;filter:none}}'
+    + 'html body:not(#_) .cxc-win.cxc-in{animation:cxcIn .55s cubic-bezier(.2,.9,.25,1)}'
+    + '@keyframes cxcIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.06);filter:blur(8px)}60%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0)}}'
+    + 'html body:not(#_) .cxc-win.cxc-out{animation:cxcOut .3s cubic-bezier(.6,0,.8,.4) forwards}'
+    + '@keyframes cxcOut{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.07);filter:blur(7px)}}'
+    + '@media(prefers-reduced-motion:reduce){.cxc-hz,.cxc-dk,.cxc-bh i{animation:none!important}html body:not(#_) .cxc-win.cxc-in,html body:not(#_) .cxc-win.cxc-out{animation:none!important}body.cxc-suck #side,body.cxc-suck #main{transition:none!important}}';
   document.head.appendChild(cstyle);
   var cov = el('div', { 'class': 'cxc-ov' }), cwin = el('div', { 'class': 'cxc-win', role: 'dialog', 'aria-label': 'Code' });
   var cbar = el('div', { 'class': 'cxc-bar' });
@@ -129,19 +158,24 @@
   var cclose = el('button', { type: 'button' }, 'Cerrar');
   cbar.appendChild(cclose);
   var cbody = el('div', { 'class': 'cxc-body' }), cleft = el('div', { 'class': 'cxc-left' }), cright = el('div', { 'class': 'cxc-right' });
-  var cq = el('textarea', { id: 'cxx-q', rows: '5', maxlength: '2000', placeholder: 'Qué quiere programar. Ej: un juego de la serpiente en un solo HTML' });
+  var cq = el('textarea', { id: 'cxx-q', rows: '4', maxlength: '2000', placeholder: 'Qué quiere programar. Ej: un juego de la serpiente en un solo HTML' });
   var chips = el('div', { 'class': 'cxc-chips' });
   [['Juego', 'Un juego completo de la serpiente en un solo HTML, con teclado, puntaje y reinicio'],
    ['Página', 'Una página de aterrizaje moderna para una cafetería, en un solo HTML'],
    ['Script', 'Un script de Python que ordena una lista de archivos por fecha'],
    ['Componente', 'Un botón animado con CSS y JavaScript, sin dependencias']].forEach(function (a) {
     var b = el('button', { type: 'button' }, a[0]); b.onclick = function () { cq.value = a[1]; cq.focus(); }; chips.appendChild(b); });
-  var cgen = el('button', { type: 'button', 'class': 'cxc-pri' }, 'Generar código'), climp = el('button', { type: 'button' }, 'Limpiar');
-  var cm = el('small', {}, 'La vista se abre aislada y no toca sus datos.');
-  var cgrow = el('div', { 'class': 'cxc-row' }); cgrow.appendChild(cgen); cgrow.appendChild(climp);
+  var cgen = el('button', { type: 'button', 'class': 'cxc-pri' }, 'Generar código'), cnew = el('button', { type: 'button' }, 'Nueva sesión');
+  var cm = el('small', {}, 'La vista se abre aislada. Cada sesión queda guardada para retomarla cuando quiera.');
+  var ccount = el('small', { 'class': 'cxc-num' }, '');
+  var cgrow = el('div', { 'class': 'cxc-row' }); cgrow.appendChild(cgen); cgrow.appendChild(cnew);
+  var shead = el('div', { 'class': 'cxc-histhead' }), snew = el('button', { type: 'button', 'class': 'cxc-new' }, '+ Nueva');
+  shead.appendChild(el('div', { 'class': 'cxc-label' }, 'Sesiones')); shead.appendChild(snew);
+  var shist = el('div', { 'class': 'cxc-hist' });
+  cleft.appendChild(shead); cleft.appendChild(shist);
   cleft.appendChild(el('div', { 'class': 'cxc-label' }, 'Pedido'));
   cleft.appendChild(cq); cleft.appendChild(chips); cleft.appendChild(cgrow);
-  cleft.appendChild(el('div', { 'class': 'cxc-sp' })); cleft.appendChild(cm);
+  cleft.appendChild(el('div', { 'class': 'cxc-sp' })); cleft.appendChild(ccount); cleft.appendChild(cm);
   var ctools = el('div', { 'class': 'cxc-tools' });
   var tabc = el('button', { type: 'button', 'class': 'cxc-tab on' }, 'Código'), tabv = el('button', { type: 'button', 'class': 'cxc-tab' }, 'Vista');
   var badge = el('span', { 'class': 'cxc-badge' }, 'auto');
@@ -149,6 +183,8 @@
   ctools.appendChild(tabc); ctools.appendChild(tabv); ctools.appendChild(el('div', { 'class': 'cxc-sp' })); ctools.appendChild(badge); ctools.appendChild(ccopy); ctools.appendChild(cdown);
   var cout = el('textarea', { id: 'cxx-out', wrap: 'off', spellcheck: 'false', placeholder: 'El código aparece acá.', style: 'flex:1;min-height:0' });
   var cprev = el('iframe', { 'class': 'cxc-frame', sandbox: 'allow-scripts', title: 'Vista previa' });
+  var CODE_MAX = 20, LS_SESS = 'calex-code-sess', LS_ACTIVE = 'calex-code-active';
+  var sessionId = null, sessionN = 0, srvCode = '', busy = false;
   try { cout.value = localStorage.getItem('calex-code') || ''; } catch (e) {}
   function guardarCodigo() { try { localStorage.setItem('calex-code', cout.value); } catch (e) {} }
   cout.oninput = guardarCodigo;
@@ -160,34 +196,166 @@
     tabc.classList.toggle('on', !vista); tabv.classList.toggle('on', vista);
   }
   tabc.onclick = function () { setTab(false); }; tabv.onclick = function () { setTab(true); };
+  function sesiones() { try { var v = JSON.parse(localStorage.getItem(LS_SESS) || '[]'); return Array.isArray(v) ? v.filter(function (s) { return s && s.id; }) : []; } catch (e) { return []; } }
+  function guardarSesiones(v) { try { localStorage.setItem(LS_SESS, JSON.stringify(v.slice(0, 30))); } catch (e) {} }
+  function haceCuanto(ts) { var d = Date.now() - (+ts || 0); if (d < 6e4) return 'ahora'; if (d < 36e5) return 'hace ' + Math.round(d / 6e4) + ' min'; if (d < 864e5) return 'hace ' + Math.round(d / 36e5) + ' h'; return 'hace ' + Math.round(d / 864e5) + ' d'; }
+  function tituloSesion(q) { return String(q || '').replace(/\s+/g, ' ').trim().slice(0, 44) || 'Sesión'; }
+  function activa(id) { try { if (id) localStorage.setItem(LS_ACTIVE, id); else localStorage.removeItem(LS_ACTIVE); } catch (e) {} }
+  function tocarSesion(id, t) {
+    var h = sesiones(), s = null;
+    h.forEach(function (x) { if (x.id === id) s = x; });
+    if (!s) s = { id: id, title: t || 'Sesión' }; else if (!s.title || s.title === 'Sesión') s.title = t || s.title;
+    s.updated = Date.now();
+    guardarSesiones([s].concat(h.filter(function (x) { return x.id !== id; })));
+  }
+  function pintarSesiones() {
+    var h = sesiones(); shist.textContent = '';
+    if (!h.length) { shist.appendChild(el('small', {}, 'Todavía no hay sesiones.')); return; }
+    h.forEach(function (s) {
+      var b = el('button', { type: 'button', 'class': 'cxc-item' + (s.id === sessionId ? ' on' : '') });
+      b.title = s.title || 'Sesión';
+      b.appendChild(el('b', {}, s.title || 'Sesión'));
+      b.appendChild(el('small', {}, haceCuanto(s.updated)));
+      var x = el('span', { 'class': 'cxc-x', role: 'button', 'aria-label': 'Borrar sesión' }, '×');
+      x.onclick = function (ev) { ev.stopPropagation(); if (busy) return; fetch('/chats/' + encodeURIComponent(s.id), { method: 'DELETE' }).catch(function () {}); guardarSesiones(sesiones().filter(function (o) { return o.id !== s.id; })); if (s.id === sessionId) nuevaSesion(true); else pintarSesiones(); };
+      b.appendChild(x);
+      b.onclick = function () { if (!busy && s.id !== sessionId) abrirSesion(s.id); };
+      shist.appendChild(b);
+    });
+  }
+  function aplicarCodigo(t, forzar) {
+    var m = /```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/.exec(String(t || ''));
+    if (!m && !forzar) return false;
+    var code = (m ? m[2] : String(t || '')).trim();
+    if (!code) return false;
+    cout.value = code; srvCode = code; guardarCodigo();
+    badge.textContent = ((m && m[1]) || tipoCodigo()).toUpperCase();
+    setTab(false);
+    return true;
+  }
+  function refrescar() {
+    cgen.disabled = busy || !!(sessionId && sessionN >= CODE_MAX);
+    cgen.textContent = sessionId ? 'Continuar' : 'Generar código';
+    ccount.textContent = sessionId ? 'Sesión: ' + sessionN + ' de ' + CODE_MAX + ' pedidos' : '';
+    ccount.style.color = sessionId && sessionN >= CODE_MAX ? '#ff9d8a' : '';
+  }
+  function nuevaSesion(silencio) {
+    sessionId = null; sessionN = 0; srvCode = '';
+    cq.value = ''; cout.value = ''; badge.textContent = 'AUTO';
+    cq.placeholder = 'Qué quiere programar. Ej: un juego de la serpiente en un solo HTML';
+    guardarCodigo(); setTab(false); activa(''); pintarSesiones(); refrescar();
+    if (!silencio) avisoC('Sesión nueva. Describa qué quiere programar.');
+  }
+  snew.onclick = cnew.onclick = function () { if (!busy) nuevaSesion(); };
+  function abrirSesion(id) {
+    if (busy) return;
+    avisoC('Abriendo la sesión…');
+    fetch('/chats/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('no está')); })
+      .then(function (j) {
+        var ms = (j.messages || []).filter(function (m) { return m && m.content; });
+        var us = ms.filter(function (m) { return m.role === 'user'; });
+        var last = ms.filter(function (m) { return m.role === 'assistant'; }).pop();
+        sessionId = id; sessionN = us.length; srvCode = '';
+        if (last && aplicarCodigo(last.content, false)) { /* sigue el último código de la sesión */ }
+        else if (!cout.value.trim()) { badge.textContent = 'AUTO'; setTab(false); }
+        cq.value = ''; cq.placeholder = 'Qué más quiere cambiar. Ej: agregale puntaje y sonido';
+        activa(id); pintarSesiones(); refrescar();
+        avisoC(sessionN >= CODE_MAX ? 'Esta sesión llegó al límite de ' + CODE_MAX + ' pedidos. Empiece «Nueva sesión» para seguir programando.' : sessionN + ' pedido(s) en esta sesión. Escriba el siguiente y sigo sobre el mismo archivo.');
+      })
+      .catch(function () {
+        guardarSesiones(sesiones().filter(function (s) { return s.id !== id; })); pintarSesiones();
+        avisoC('No se pudo abrir esa sesión; puede empezar una nueva.');
+      });
+  }
   function generarCodigo() {
-    var q = cq.value.trim(); if (!q) { avisoC('Primero escriba qué quiere programar.'); return; }
-    if (cgen.disabled) return;
-    cgen.disabled = true; avisoC('Programando…'); var chat = null, out = '', err = '';
-    fetch('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q, code: true, mode: 'coder', effort: 'balanced' }) })
-      .then(function (r) { return r.text().then(function (t) { if (!r.ok) { var m = ''; try { m = JSON.parse(t).error; } catch (e) {} throw new Error(m || 'error ' + r.status); } return t; }); })
+    var q = cq.value.trim();
+    if (!q) { avisoC('Primero escriba qué quiere programar.'); return; }
+    if (busy) return;
+    if (sessionId && sessionN >= CODE_MAX) { avisoC('Esta sesión llegó al límite de ' + CODE_MAX + ' pedidos. Empiece «Nueva sesión» para seguir.'); return; }
+    busy = true; refrescar();
+    avisoC(sessionId ? 'Continuando sobre el mismo archivo…' : 'Programando…');
+    var fid = null, out = '', err = '', editado = cout.value.trim() && cout.value.trim() !== srvCode.trim();
+    var cuerpo = { message: editado ? q + '\n\nCÓDIGO ACTUAL (lo editó el usuario; úselo como base y devuelva el archivo completo):\n```\n' + cout.value.slice(0, 12000) + '\n```' : q, code: true, mode: 'coder', effort: 'balanced' };
+    if (sessionId) cuerpo.chatId = sessionId;
+    fetch('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.text().then(function (t) { if (!r.ok) { var m2 = ''; try { m2 = JSON.parse(t).error; } catch (e) {} throw new Error(m2 || 'error ' + r.status); } return t; }); })
       .then(function (t) {
-        t.split('\n').forEach(function (l) { if (l.indexOf('data:')) return; try { var e = JSON.parse(l.slice(5)); if (e.type === 'chat') chat = e.id; else if (e.type === 'token') out += e.text || ''; else if (e.type === 'error') err = e.text || e.error; } catch (x) {} });
+        t.split('\n').forEach(function (l) { if (l.indexOf('data:')) return; try { var e = JSON.parse(l.slice(5)); if (e.type === 'chat') fid = e.id; else if (e.type === 'token') out += e.text || ''; else if (e.type === 'error') err = e.text || e.error; } catch (x) {} });
         if (err || !out.trim()) throw new Error(err || 'sin respuesta');
-        var m = /```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/.exec(out);
-        cout.value = (m ? m[2] : out).trim(); guardarCodigo(); setTab(false);
-        badge.textContent = ((m && m[1]) || tipoCodigo()).toUpperCase();
-        avisoC('Listo. Revise, copie, descargue o abra la vista.');
+        if (!sessionId && fid) { sessionId = fid; sessionN = 0; activa(fid); }
+        if (aplicarCodigo(out, true)) sessionN += 1;
+        if (sessionId) tocarSesion(sessionId, tituloSesion(q));
+        pintarSesiones(); refrescar();
+        if (sessionN >= CODE_MAX) avisoC('Llegó al límite de esta sesión (' + CODE_MAX + ' pedidos). Empiece una nueva para seguir programando.');
+        else avisoC('Listo. Revise, copie, descargue o abra la vista; pida cambios y sigo sobre el mismo archivo.');
       })
       .catch(function (e) { avisoC('No se pudo generar (' + e.message + ').'); })
-      .then(function () { cgen.disabled = false; if (chat) fetch('/chats/' + encodeURIComponent(chat), { method: 'DELETE' }).catch(function () {}); });
+      .then(function () { busy = false; refrescar(); });
   }
   cgen.onclick = generarCodigo;
   ccopy.onclick = function () { if (!cout.value) { avisoC('Todavía no hay código.'); return; } navigator.clipboard.writeText(cout.value).then(function () { avisoC('Copiado.'); }); };
   cdown.onclick = function () { if (!cout.value) { avisoC('Todavía no hay código.'); return; } var t = tipoCodigo(), a = el('a', { download: 'codigo.' + t }); a.href = URL.createObjectURL(new Blob([cout.value], { type: t === 'html' ? 'text/html;charset=utf-8' : t === 'svg' ? 'image/svg+xml' : 'text/plain;charset=utf-8' })); document.body.appendChild(a); a.click(); a.remove(); };
-  climp.onclick = function () { cq.value = ''; cout.value = ''; badge.textContent = 'AUTO'; guardarCodigo(); setTab(false); avisoC('La vista se abre aislada y no toca sus datos.'); };
-  function abrirCode() { cov.classList.add('on'); cwin.classList.add('on'); cq.focus(); }
-  function cerrarCode() { cov.classList.remove('on'); cwin.classList.remove('on'); }
+  var reduced = false; try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var cbtn = null, timers = [];
+  var bh = el('div', { 'class': 'cxc-bh', 'aria-hidden': 'true' }), bdisk = el('div', { 'class': 'cxc-dk' }), bcore = el('div', { 'class': 'cxc-hz' });
+  bh.appendChild(bdisk); bh.appendChild(bcore);
+  for (var bi = 0; bi < 26; bi++) { var bp = el('i'); bp.style.setProperty('--a', (bi * 360 / 26 + Math.random() * 12).toFixed(1) + 'deg'); bp.style.setProperty('--r', Math.round(90 + Math.random() * 170) + 'px'); bp.style.animationDelay = (Math.random() * 0.08).toFixed(2) + 's'; bh.appendChild(bp); }
+  document.body.appendChild(bh);
+  function agujero(x, y) {
+    document.documentElement.style.setProperty('--bx', Math.round(x) + 'px');
+    document.documentElement.style.setProperty('--by', Math.round(y) + 'px');
+    bh.classList.remove('go'); bh.classList.add('on'); void bh.offsetWidth;
+    if (!reduced) bh.classList.add('go');
+  }
+  function cerrarAgujero() {
+    bh.classList.remove('go');
+    timers.push(setTimeout(function () { bh.classList.remove('on'); }, reduced ? 0 : 220));
+  }
+  function liberarApp() {
+    document.body.classList.remove('cxc-suck');
+    if (reduced) return;
+    document.body.classList.add('cxc-back');
+    timers.push(setTimeout(function () { document.body.classList.remove('cxc-back'); }, 620));
+  }
+  function punto(e) { try { var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; } catch (x) { return { x: innerWidth / 2, y: innerHeight - 120 }; } }
+  function autoSesion() {
+    if (sessionId || busy) return;
+    var h = sesiones(), g = '';
+    try { g = localStorage.getItem(LS_ACTIVE) || ''; } catch (e) {}
+    var s = h.filter(function (x) { return x.id === g; })[0] || h[0];
+    if (s) abrirSesion(s.id);
+  }
+  function abrirCode() {
+    if (cwin.classList.contains('on')) return;
+    pintarSesiones(); refrescar();
+    var pt = punto(cbtn);
+    if (reduced) { cov.classList.add('on'); cwin.classList.add('on'); autoSesion(); cq.focus(); return; }
+    document.body.classList.add('cxc-suck');
+    agujero(pt.x, pt.y);
+    timers.push(setTimeout(function () {
+      cov.classList.add('on');
+      cwin.classList.add('on'); cwin.classList.remove('cxc-out'); cwin.classList.add('cxc-in');
+      cerrarAgujero(); autoSesion();
+      timers.push(setTimeout(function () { cwin.classList.remove('cxc-in'); cq.focus(); }, 580));
+    }, 430));
+  }
+  function cerrarCode() {
+    if (!cwin.classList.contains('on')) return;
+    if (reduced) { cwin.classList.remove('on'); cov.classList.remove('on'); liberarApp(); return; }
+    var r = cwin.getBoundingClientRect();
+    agujero(r.left + r.width / 2, r.top + r.height / 2);
+    cwin.classList.add('cxc-out');
+    timers.push(setTimeout(function () {
+      cwin.classList.remove('on'); cwin.classList.remove('cxc-out'); cov.classList.remove('on');
+      liberarApp(); cerrarAgujero();
+    }, 300));
+  }
   cclose.onclick = cerrarCode;
   cov.onclick = function (e) { if (e.target === cov) cerrarCode(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cwin.classList.contains('on')) cerrarCode(); });
   cbar.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('button') || innerWidth < 760) return;
+    if (e.target.closest('button') || innerWidth < 760 || cwin.classList.contains('cxc-in') || cwin.classList.contains('cxc-out')) return;
     var r = cwin.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
     cwin.style.transform = 'none'; cwin.style.left = r.left + 'px'; cwin.style.top = r.top + 'px';
     function mv(ev) { cwin.style.left = Math.max(4, Math.min(innerWidth - cwin.offsetWidth - 4, r.left + ev.clientX - sx)) + 'px'; cwin.style.top = Math.max(4, Math.min(innerHeight - cwin.offsetHeight - 4, r.top + ev.clientY - sy)) + 'px'; }
@@ -197,7 +365,8 @@
   cright.appendChild(ctools); cright.appendChild(cout); cright.appendChild(cprev);
   cbody.appendChild(cleft); cbody.appendChild(cright);
   cwin.appendChild(cbar); cwin.appendChild(cbody); cov.appendChild(cwin); document.body.appendChild(cov);
-  boton('Code', 242, abrirCode);
+  cbtn = boton('Code', 242, abrirCode);
+  pintarSesiones(); refrescar();
 })();
 
 /* los accesos (Guíame, Tareas, Editor) van en una fila propia sobre la caja de texto: flotando tapaban el contenido y el botón Live */
