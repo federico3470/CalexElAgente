@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxdlfftq">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxdqieu3">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -518,7 +518,7 @@ body.tv #tvlrow{display:none}
 #isl .islr{height:4px;border-radius:2px;background:#2b2b31;margin:12px 0 8px;overflow:hidden}#isl .islr i{display:block;height:100%;width:0;background:#fff;border-radius:2px;transition:width 1s linear}
 #isl .islc{display:flex;justify-content:center;gap:10px}#isl .islc button{background:#1c1c21;border:0;color:#fff;border-radius:50%;width:48px;height:48px;font-size:18px;padding:0;display:inline-grid;place-items:center}#isl .islc button:hover{background:#2a2a31;transform:none}
 .rain{position:fixed;inset:0;pointer-events:none;z-index:97;overflow:hidden}.rain span{position:absolute;top:-8%;animation:rainf 2.8s linear forwards}@keyframes rainf{to{transform:translateY(118vh) rotate(380deg)}}
-body.tv #isl,body.tv #bcn,body.tv #bfn,body.tv #cnov{display:none!important}
+body.tv #isl,body.tv #bcn,body.tv #cxbres,body.tv #cxbrec,body.tv #bfn,body.tv #cnov{display:none!important}
 @media(prefers-reduced-motion:reduce){#isl *{animation:none!important}.rain{display:none}}
 @media(max-width:760px){#isl .tt{max-width:80px}#isl .pill{max-width:42vw}}
 /*ORB2*/
@@ -674,7 +674,7 @@ html[data-ui="atelier"] .cnc .cni.logo{border-radius:2px}
   <div class="r"><label>Intensidad del cristal<small>Más desenfoque y transparencia, o más sólido.</small></label><input type="range" id="gls" min="0" max="100" style="width:150px"></div>
   <div class="r"><label>Tamaño del texto</label><select id="fsz"><option value="14">Pequeño</option><option value="15">Normal</option><option value="17">Grande</option><option value="19">Muy grande</option></select></div>
   <div class="r"><label><input type="checkbox" id="anm"> Animaciones y fondo en movimiento</label></div>
-  <div class="r"><label>Novedades<small>Atajos: Ctrl+K nueva charla · Ctrl+/ escribir · Ctrl+, configuración</small></label><button id="wbn">Ver novedades</button></div>
+  <div class="r"><label>Novedades<small>Atajos: Ctrl+K comandos y búsqueda · Ctrl+/ escribir · Ctrl+, configuración</small></label><button id="wbn">Ver novedades</button></div>
   <h4>Actualizaciones</h4>
   <div class="r"><label>Versión<small id="updt">Busca si hay una versión nueva.</small><a id="updl" hidden target="_blank" rel="noopener" style="color:var(--acc);font-size:13px"></a></label><button type="button" id="updb">Buscar actualizaciones</button></div>
   <div class="r" id="strow"><label>Diseño de la interfaz<small>Forma, vidrio y movimiento; los colores salen del tema elegido.</small></label><select id="stsel"><option value="">Predeterminado</option></select></div>
@@ -1143,7 +1143,7 @@ async function renderMem(){const j=await(await fetch('/memory')).json(),b=$('mem
 async function loadModes(){try{const j=await(await fetch('/modes')).json();fill($('sd'),Object.entries(j).map(([k,v])=>[k,v.label]),lsGet('dot-mode2','general'));$('sd').onchange=()=>{if($('sd').value!=='artist')lsSet('dot-mode2',$('sd').value)}}catch{}}
 setInterval(async()=>{if(document.hidden)return;try{const g=(await(await fetch('/gpu')).json()).gpu;$('gpuc').textContent=g?`GPU ${g.util}% · ${(g.used/1024).toFixed(1)}/${(g.total/1024).toFixed(1)} GB · ${g.temp}°C`:''}catch{}},3000);
 $('exp').onclick=()=>{if(chatId)location.href='/chats/'+chatId+'/export';else alert('Aún no hay ninguna charla que exportar: escribe algo primero.')};
-addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='k'){e.preventDefault();newChat()}else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key===','){e.preventDefault();openSet()}});
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='k'){e.preventDefault();if(!(window.CalexUI&&CalexUI.palette&&CalexUI.palette()))newChat()}else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key===','){e.preventDefault();openSet()}});
 
 /* ---------- guía paso a paso con foco: oscurece todo menos lo que explica, con flecha y texto (y voz si se quiere) ---------- */
 const openCfg=async()=>{if(!$('ov').classList.contains('on')){await openSet()}};
@@ -1696,7 +1696,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.remove('on'
 
 init();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-</script><!--/SINEMOJI--><script src="/obligatorio.js" defer></script><script src="/material.js" defer></script><script src="/ios.js" defer></script><script src="/tvskins.js" defer></script><script src="/app.js" defer></script><script src="/atelier.js" defer></script><script src="/estilos-data.js" defer></script><script src="/estilos.js" defer></script><script>addEventListener("load",()=>{const sel=document.getElementById("stsel");if(!sel||!window.CalexStyles)return;const L=CalexStyles.list(),fams=[...new Set(L.map(x=>x.family))];fams.forEach(f=>{const g=document.createElement("optgroup");g.label=f;L.filter(x=>x.family===f).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;g.append(o)});sel.append(g)});let cur="";try{cur=localStorage.getItem("calex-style")||""}catch(e){}sel.value=cur;sel.onchange=()=>CalexStyles.apply(sel.value,true)})</script><script src="/archivos.js" defer></script><script src="/asistente-pc.js" defer></script><script src="/fx.js" defer></script><script src="/purezas.js" defer></script><script src="/completa.js" defer></script><script src="/estudio.js" defer></script><script src="/funciones.js" defer></script><script src="/guia.js" defer></script><script src="/agente.js" defer></script><script>
+</script><!--/SINEMOJI--><script src="/obligatorio.js" defer></script><script src="/material.js" defer></script><script src="/ios.js" defer></script><script src="/tvskins.js" defer></script><script src="/app.js" defer></script><script src="/atelier.js" defer></script><script src="/estilos-data.js" defer></script><script src="/estilos.js" defer></script><script>addEventListener("load",()=>{const sel=document.getElementById("stsel");if(!sel||!window.CalexStyles)return;const L=CalexStyles.list(),fams=[...new Set(L.map(x=>x.family))];fams.forEach(f=>{const g=document.createElement("optgroup");g.label=f;L.filter(x=>x.family===f).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;g.append(o)});sel.append(g)});let cur="";try{cur=localStorage.getItem("calex-style")||""}catch(e){}sel.value=cur;sel.onchange=()=>CalexStyles.apply(sel.value,true)})</script><script src="/archivos.js" defer></script><script src="/asistente-pc.js" defer></script><script src="/fx.js" defer></script><script src="/purezas.js" defer></script><script src="/completa.js" defer></script><script src="/estudio.js" defer></script><script src="/funciones.js" defer></script><script src="/guia.js" defer></script><script src="/agente.js" defer></script><script src="/aplicacion.js" defer></script><script>
 /* Edición web (Cloudflare): oculta lo que solo tiene sentido en el PC */
 (()=>{const stop=n=>!n||n.tagName==='H4'||(n.querySelector&&n.querySelector('#ss'));
  const hide=t=>document.querySelectorAll('#set h4').forEach(h=>{if(h.textContent.trim().startsWith(t)){let n=h;do{n.style.display='none';n=n.nextElementSibling}while(!stop(n))}});

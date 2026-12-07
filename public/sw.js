@@ -1,8 +1,8 @@
 // Service worker de Calex/Dot: la interfaz y las charlas ya vistas se pueden abrir SIN conexión.
 // Interfaz: primero la red (así llegan las actualizaciones) y, si no hay conexión, la copia guardada.
 // Datos (charlas, perfil…): primero la red; sin conexión, lo último que se vio. Nunca se guarda nada de POST ni de otras webs.
-const V = "calex-v2";
-const SHELL = ["/", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+const V = "calex-v4";
+const SHELL = ["/", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon-512.png", "/aplicacion.css", "/aplicacion.js"];
 const API = /^\/(chats(\/[\w-]+)?|profile|models|modes|memory|config|gpu|auth\/status)$/;
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
