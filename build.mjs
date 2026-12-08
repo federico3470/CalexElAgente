@@ -56,7 +56,7 @@ console.log("OK · public/index.html", (h.length / 1024).toFixed(0), "KB · src/
 // --- actualizaciones desde el propio sitio (sin GitHub): public/descargas + version.json ---
 {
   const crypto = await import("node:crypto");
-  const V = "3.10", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
+  const V = "3.11", DIST = path.join(HERE, "apps", "dist"), OUT = path.join(HERE, "public", "descargas");
   const files = { app: ["Calex.apk", `Calex-${V}.apk`], auto: ["Calex-Auto.apk", `Calex-Auto-${V}.apk`], tv: [`Calex-${V}v-GTV.apk`, `Calex-${V}v-GTV.apk`], exe: ["Calex.exe", `Calex-${V}.exe`], deb: [`calex_${V}_all.deb`, `calex_${V}_all.deb`], arch: [`calex-${V}-1-any.pkg.tar.zst`, `calex-${V}-1-any.pkg.tar.zst`], tar: [`Calex-${V}-linux.tar.gz`, `Calex-${V}-linux.tar.gz`] };
   const retener = path.join(DIST, "NO-PUBLICAR"); // mientras exista, la web sigue ofreciendo las descargas guardadas (nombre de la carpeta adentro)
   if (fs.existsSync(retener)) { const g = path.join(DIST, fs.readFileSync(retener, "utf8").trim()); fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(g, OUT, { recursive: true }); console.log("descargas retenidas: " + path.basename(g)); }

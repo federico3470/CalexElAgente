@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
-    String ver = "3.10";
+    String ver = "3.11";
     try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName.replaceAll("[^0-9.].*$", ""); } catch (Exception ignored) {}
     s.setUserAgentString(s.getUserAgentString() + " CalexApp/" + ver + " CalexTV");
     web.addJavascriptInterface(new Bridge(), "CalexNative");

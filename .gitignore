@@ -27,3 +27,7 @@ capturas/tiktok/raw/
 capturas/tiktok/perfil/
 capturas/tiktok/lista.txt
 capturas/*.mp4
+capturas/tiktok/perfil-pc/
+capturas/tiktok/grabacion*.json
+capturas/tiktok/raw-pc/
+capturas/tiktok/lista-pc.txt
