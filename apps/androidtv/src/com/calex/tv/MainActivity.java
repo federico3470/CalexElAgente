@@ -55,7 +55,9 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
-    s.setUserAgentString(s.getUserAgentString() + " CalexApp/3.6 CalexTV");
+    String ver = "3.10";
+    try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName.replaceAll("[^0-9.].*$", ""); } catch (Exception ignored) {}
+    s.setUserAgentString(s.getUserAgentString() + " CalexApp/" + ver + " CalexTV");
     web.addJavascriptInterface(new Bridge(), "CalexNative");
     web.setWebViewClient(new WebViewClient() {
       @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {

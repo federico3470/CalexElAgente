@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxduiq55">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxeunfjt">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -92,10 +92,13 @@ select,input[type=text],input[type=number],input[type=password],textarea{backgro
 header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
 .brand{display:flex;flex-direction:column;line-height:1.15}
 .name{font-weight:700;font-size:18px;letter-spacing:.18em;background:linear-gradient(90deg,#8a919e,#4fc3f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vc{display:inline-block;margin-left:8px;padding:3px 7px;border:1px solid currentColor;border-radius:999px;background:none;font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--mut);-webkit-text-fill-color:var(--mut);vertical-align:2px}
 .tag{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .sp{flex:1}
+html,body{overscroll-behavior:none}
 #log{flex:1;overflow:auto;padding:18px 16px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:860px;margin:0 auto}
-.m{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;word-wrap:break-word}
+.m{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;word-wrap:break-word;contain:layout}
+#hist button{content-visibility:auto;contain-intrinsic-size:auto 44px}
 .u{align-self:flex-end;background:var(--accd);color:var(--onacc,#fff)}
 .a{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
 .a code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:.9em}.a a{color:var(--acc)}
@@ -472,6 +475,45 @@ body.tv .empty,body.tv .empty b,body.tv .empty small{text-align:center}
 body.tv .tile:focus,body.tv #tvrail button:focus,body.tv #tvmain .tvcta button:focus{border-color:var(--acc)!important;transform:scale(1.06);box-shadow:0 .6em 1.6em rgba(0,0,0,.45),0 0 0 .14em var(--acc)!important}
 #tvhint2{margin-top:auto;display:flex;justify-content:center;flex-wrap:wrap;gap:.4em 1.6em;font-size:.48em;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 #tvhint2 b{color:var(--acc);font-weight:600;margin-right:.4em}
+/* ===== TV 3.10: lectura a distancia, foco más claro y menos trabajo de pintura ===== */
+body.tv{--safe:4vw;font-size:clamp(19px,2.45vw,58px)}
+body.tv #tvrail{width:8.6vw;gap:1.8vh;padding:3.4vh 0}
+#tvrail .tvlogo{width:3.5em;height:3.5em;border-radius:1.1em;font-size:1em;margin-bottom:1.4vh;box-shadow:0 .5em 1.4em rgba(0,0,0,.35)}
+#tvrail button{width:88%;border-radius:1.2em;padding:.6em .3em;min-height:5.4em}
+#tvrail button i{font-size:1.7em}
+#tvrail button span{font-size:.54em;letter-spacing:.14em}
+#tvrail button.on{background:color-mix(in srgb,var(--acc) 16%,var(--panel));color:var(--txt);box-shadow:inset .24em 0 0 var(--acc)}
+#tvmain{padding:3.8vh 4.4vw 2.2vh;gap:1.8vh}
+#tvmain .tvtop{font-size:1.25em}
+#tvmain .tvhero h1{font-size:2.75em}
+#tvmain .tvhero .ttl{font-size:.62em;margin-top:.45em}
+#tvmain .tvcta button{font-size:.92em;padding:.8em 1.7em}
+#tvmain .tvcta #tvlink{background:transparent!important;border:2px solid color-mix(in srgb,var(--acc) 45%,transparent)!important;color:var(--acc)!important}
+#tvmain h2{font-size:.58em;margin-top:1.4vh}
+.tvrow{gap:1.5vw;padding:1.6vh .9vw 2.2vh;margin:0 -.9vw}
+.tile{flex:0 0 23vw;min-height:15vh;padding:1.15em 1.35em;border-radius:1.4em;gap:.7em}
+.tile b{font-size:.9em;-webkit-line-clamp:4}
+.tile small{font-size:.55em}
+body.tv .tile:focus,body.tv #tvrail button:focus,body.tv #tvmain .tvcta button:focus{border-color:var(--acc)!important;transform:scale(1.055);box-shadow:0 0 0 .2em var(--acc),0 1em 2.2em rgba(0,0,0,.5)!important}
+body.tv #hm{font-size:1.05em}
+body.tv #log{padding:2.2vh 1vw!important;font-size:1.08em;line-height:1.58}
+body.tv .m{max-width:86%!important;padding:.7em 1.05em!important;border-radius:1.25em}
+body.tv .m.a{font-size:1.06em}
+body.tv .sugs{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6vh 1.6vw;margin-top:2.6vh}
+body.tv .sg{font-size:1em;min-height:4.2em;padding:.85em 1.25em;border-radius:1.2em;border-width:2px}
+body.tv .sg:focus{border-color:var(--acc)!important;box-shadow:inset .22em 0 0 var(--acc),0 0 0 .16em var(--acc)!important}
+body.tv #comp{padding:0 0 1vh!important}
+body.tv #row{border-radius:1.7em;padding:.6em .8em;border-width:2px}
+body.tv #q{font-size:1.06em;min-height:2.6em}
+body.tv #row #go{min-width:3.4em;font-size:1.06em}
+body.tv #tvhint,body.tv #tvhint2{font-size:.46em;opacity:.9}
+/* rendimiento: menos capas caras y menos repintado; las tarjetas se pintan al acercarse */
+body.tv,body.tv *{background-attachment:scroll!important}
+body.tv *,body.tv *::before,body.tv *::after{filter:none!important;text-shadow:none!important}
+body.tv .tile,body.tv #tvrail button{contain:layout paint;content-visibility:auto;contain-intrinsic-size:15vh 23vw}
+body.tv .m{contain:layout paint}
+body.tv #log{overscroll-behavior:contain;scroll-behavior:auto!important}
+body.tv .tvrow{scroll-behavior:auto!important;overscroll-behavior-x:contain}
 body.tv #tvback{display:inline-flex;align-items:center;gap:.4em;padding:.4em 1.2em;font-size:.82em}
 body.tv #log .empty .gav,body.tv #log .empty .sugs{display:none}
 body.tv #log .empty{margin:auto}
@@ -639,7 +681,7 @@ html[data-ui="atelier"] .cnc .cni.logo{border-radius:2px}
 <header>
   <button id="bt" title="Mostrar/ocultar historial" aria-label="Historial">☰</button>
   <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><defs><linearGradient id="brandg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a919e"/><stop offset="1" stop-color="#4fc3f7"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#brandg)"/><circle cx="24" cy="24" r="8" fill="#fff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></svg>
-  <div class="brand"><span class="name">CALEX</span><span class="tag">Powered by Intelligence &nbsp;·&nbsp; Driven by an Engineer</span></div>
+  <div class="brand"><span class="name">CALEX<span class="vc" id="vc" hidden></span></span><span class="tag">Powered by Intelligence &nbsp;·&nbsp; Driven by an Engineer</span></div>
   <span class="sp"></span>
   <button type="button" id="hm" aria-label="Más opciones" aria-expanded="false">⋯</button>
   <button id="hav" class="avb" title="Tu perfil" aria-label="Tu perfil"></button>
@@ -1375,11 +1417,15 @@ window.calexBack=()=>{
    +'<section id="tvmain"><div class="tvtop"><span id="tvclk"></span></div><div class="tvhero"><div><h1 id="tvgreet"></h1><p class="ttl" id="tvttl"></p></div><div class="tvcta"><button type="button" id="tvtalk">Hablar con Calex</button><button type="button" id="tvtype">Escribir</button><button type="button" id="tvlink">Vincular Google</button></div></div><h2>Prueba preguntar</h2><div class="tvrow" id="tvr1"></div><h2>Charlas recientes</h2><div class="tvrow" id="tvr2"></div><div id="tvhint2">'+hint+'</div></section>';
   document.body.append(home);
   const tile=(t,sub,fn,alt)=>{const b=el('button','tile'+(alt?' alt':''),'<b></b><small></small>');b.type='button';b.firstChild.textContent=t;b.lastChild.textContent=sub;b.onclick=fn;return b};
-  const tick=()=>{const t=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});clk.textContent=t;const c=$('tvclk');if(c)c.textContent=t};tick();setInterval(tick,20000);
-  let SUGS=null;
-  window.tvRender=()=>{const nm=P&&P.name?', '+P.name:'';$('tvgreet').textContent=greet()+nm;const au=(typeof AUTH!=='undefined'&&AUTH&&AUTH.user&&AUTH.user.provider!=='guest')?AUTH.user:null;$('tvttl').textContent=[(P&&P.title&&!ONE)?P.title:'',au?('Google: '+(AUTH.user.email||AUTH.user.name||'')):''].filter(Boolean).join(' · ');const tl=$('tvlink');if(tl)tl.style.display=au?'none':'';
+  let lastClock='';
+  const tick=()=>{const t=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});if(t===lastClock)return;lastClock=t;clk.textContent=t;const c=$('tvclk');if(c)c.textContent=t};tick();setInterval(tick,30000);
+  let SUGS=null,SIG='';
+  window.tvRender=()=>{const nm=P&&P.name?', '+P.name:'';const au=(typeof AUTH!=='undefined'&&AUTH&&AUTH.user&&AUTH.user.provider!=='guest')?AUTH.user:null;
     if(!SUGS){const s=[...document.querySelectorAll('#log .sg')].map(x=>x.textContent);if(s.length)SUGS=s}
     const sg=SUGS||['Explíqueme qué es una VPN en dos frases','Proponga una cena con pollo y arroz','Ayúdeme a redactar un correo formal'];
+    const sig=[P&&P.name,P&&P.title,au?au.email:'',sg.join('~'),(HIST||[]).slice(0,12).map(c=>c.id+'|'+(c.title||'')+(c.pinned?1:0)).join('~')].join('§');
+    if(sig===SIG&&$('tvr1').children.length)return;SIG=sig; // no rehacer las filas si nada cambió
+    $('tvgreet').textContent=greet()+nm;$('tvttl').textContent=[(P&&P.title&&!ONE)?P.title:'',au?('Google: '+(AUTH.user.email||AUTH.user.name||'')):''].filter(Boolean).join(' · ');const tl=$('tvlink');if(tl)tl.style.display=au?'none':'';
     const r1=$('tvr1');r1.textContent='';sg.forEach(t=>r1.append(tile(t,'Preguntar',()=>{window.tvShow('chat');newChat();send(t)})));
     const r2=$('tvr2');r2.textContent='';(HIST||[]).slice(0,12).forEach(c=>r2.append(tile(c.title||'Charla','Charla'+(c.pinned?' · fijada':''),()=>{window.tvShow('chat');openChat(c.id)})));
     if(!r2.children.length)r2.append(tile('Aún no hay charlas','Empieza una con «Hablar»',()=>$('tvtalk').click(),true))};

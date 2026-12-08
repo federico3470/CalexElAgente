@@ -620,3 +620,25 @@
     estado: ping
   };
 })();
+
+/* ---------------- versión instalada visible ---------------- */
+(function () {
+  function ver() {
+    var m = /CalexApp\/([0-9.]+)/.exec(navigator.userAgent);
+    if (m) return m[1];
+    try {
+      var p = new URLSearchParams(location.search).get("v");
+      if (p && /^[0-9.]+$/.test(p)) return p;
+      return localStorage.getItem("calex-win") || null;
+    } catch (e) { return null; }
+  }
+  var v = ver(), vc = document.getElementById("vc");
+  if (!vc || !v) return;
+  var ua = navigator.userAgent;
+  var equipo = /CalexTV/.test(ua) ? "Google TV" : /CalexAuto/.test(ua) ? "Android Auto" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  vc.textContent = "v" + v;
+  vc.title = "Versión instalada de Calex";
+  vc.hidden = false;
+  var st = document.getElementById("updt");
+  if (st) st.textContent = "Tiene Calex " + v + (equipo ? " (" + equipo + ")" : "") + ". Busque si hay una versión más nueva.";
+})();

@@ -22,3 +22,8 @@ sitio/descargas/*
 !sitio/descargas/index.html
 sitio/icon.svg
 sitio/icon-180.png
+release/v*/*.zip
+capturas/tiktok/raw/
+capturas/tiktok/perfil/
+capturas/tiktok/lista.txt
+capturas/*.mp4
