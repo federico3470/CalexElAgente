@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxeuz9xh">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxndl2d4">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -676,7 +676,7 @@ html[data-ui="atelier"] .cnc .cni.logo{border-radius:2px}
   <div class="sh" style="padding-bottom:0"><button id="bcn">Conectores</button></div>
   <div class="sh" style="padding-bottom:0"><button id="bfn">Funciones</button></div>
   <div class="sh"><button id="bs">Configuración</button></div>
-  <div id="credit">hecho en casa</div>
+  <div id="credit">hecho por un pequeño ingeniero</div>
 </aside>
 <div id="main">
 <header>
@@ -1478,8 +1478,8 @@ function tip(t){const e=document.createElement('div');e.className='tip';e.textCo
 function trot(m){const d=document.createElement('div');d.className='dog';d.textContent='Guau';document.body.append(d);setTimeout(()=>d.remove(),5200);if(m)tip(m)}
 (()=>{let n=0,t0=0;const nm=document.querySelector('header .name');if(nm)nm.addEventListener('click',()=>{const now=Date.now();if(now-t0>4000)n=0;t0=now;if(++n>=7){n=0;trot('Guau. El guardián del hogar hizo su ronda.')}});
  const K=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];let ki=0;addEventListener('keydown',e=>{ki=(e.key===K[ki]||e.key.toLowerCase()===K[ki])?ki+1:(e.key===K[0]?1:0);if(ki===K.length){ki=0;const on=document.body.classList.toggle('maquina');tip(on?'Modo máquina de escribir':'Vuelves a la letra de siempre')}});
- let c=0,ct=0;const cr=$('credit');if(cr)cr.addEventListener('click',()=>{const now=Date.now();if(now-ct>3000)c=0;ct=now;if(++c>=3){c=0;tip('Programado por Fede. Hecho en casa.')}});
- try{console.log('%cCALEX','font:600 22px Georgia;letter-spacing:.2em','hecho en casa por Fede')}catch{}})();
+ let c=0,ct=0;const cr=$('credit');if(cr)cr.addEventListener('click',()=>{const now=Date.now();if(now-ct>3000)c=0;ct=now;if(++c>=3){c=0;tip('Programado por un pequeño ingeniero.')}});
+ try{console.log('%cCALEX','font:600 22px Georgia;letter-spacing:.2em','hecho por un pequeño ingeniero')}catch{}})();
 
 /* ---------- modo secreto: Configuración → «Código» → 8800 (también se puede teclear 8800 con el teclado con Configuración abierta) ---------- */
 const PROVN={google:'Google',apple:'Apple',guest:'invitado'};
@@ -1510,7 +1510,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function eggReply(t){const s=plain(t);
   if(/^(guau|woof|\/perro)$/.test(s))return{say:'Guau. El guardián del hogar está de ronda.',fx:()=>trot()};
   if(MEMBERS.length&&(s==='/familia'||s==='/integrantes'))return{say:MEMBERS.map(m=>m.name+' — '+m.title).join('\n')};
-  if(/^(quien te (hizo|creo|programo)|\/fede)\??$/.test(s))return{say:'Lo programó Fede, en casa.'};
+  if(/^(quien te (hizo|creo|programo)|\/fede)\??$/.test(s))return{say:'Lo programó un pequeño ingeniero.'};
   if(s==='/asado')return{say:'Asado en marcha: chorizo, morcilla y vacío. Sal gruesa y paciencia: el fuego se cuida, no se apura.',fx:()=>rain(['●','◆','▲','✦'])};
   if(s==='/mate'||s==='mate')return{say:'Cebando… el primero siempre sale amargo. Se comparte y no se revuelve la bombilla.',fx:()=>rain(['●','◆'],18)};
   if(s==='/gol'||s==='gol')return{say:'¡Goooool de Argentina! Dale campeón, dale campeón.',fx:()=>rain(['●','◆','★'])};
@@ -1521,7 +1521,7 @@ function eggReply(t){const s=plain(t);
   if(s==='/truco')return{say:'Truco. … Quiero retruco. … Quiero vale cuatro. Cuidado: acá juega el perro.',fx:()=>trot()};
   if(/^(cual es el sentido de la vida|sentido de la vida)\??$/.test(s))return{say:'Para las computadoras, 42. Para las personas: amar a Dios y al prójimo.'};
   if(s==='/konami')return{say:'Arriba, arriba, abajo, abajo, izquierda, derecha, izquierda, derecha, B, A. Probalo con un teclado.'};
-  if(s==='/calex')return{say:'Calex: hecho en casa, con paciencia y mate.'};
+  if(s==='/calex')return{say:'Calex: hecho por un pequeño ingeniero, con paciencia y mate.'};
   const m=!ONE&&MEMBERS.find(x=>plain(x.name)===s);
   if(m)return{say:m.name+': '+m.title+'.'+(m.id==='fede'?' Quien lo programó. Se le agradece, y se le pide que duerma.':m.id==='perro'?' Guau.':''),fx:m.id==='perro'?()=>trot():null};
   return null}

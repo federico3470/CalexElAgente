@@ -786,12 +786,14 @@ async function chatRoute(req, env, user, ctx) {
     const send = (o) => ctrl.enqueue(sse(o)); let text = "", spec = null, sources = null;
     // transmite una respuesta del modelo; si el modelo elegido falla, vuelve al estándar
     const run = async (mdl, messages, maxTok) => {
-      const payload = { messages, stream: true, max_tokens: maxTok }; let out;
+      // Nemotron gratis razona en silencio y eso demora la primera palabra: en Code se le apaga
+      const payloadDe = (m) => ({ messages, stream: true, max_tokens: maxTok, ...(/nemotron-3-ultra/.test(String(m)) && { reasoning: { enabled: false } }) });
+      const payload = payloadDe(mdl); let out;
       try { out = await aiRun(env, mdl, payload); } catch (e1) {
         if (env.NOFALLBACK || /license|agree/i.test(String(e1.message))) throw e1;
         const fb = images.length ? PM.vis.id : route === "code" && PM.coderFree && mdl !== PM.coderFree.id ? PM.coderFree.id : PM.def.id;
         if (fb === mdl) throw e1;
-        out = await aiRun(env, fb, payload); send({ type: "model", model: "Zyra" });
+        out = await aiRun(env, fb, payloadDe(fb)); send({ type: "model", model: "Zyra" });
       }
       let got = "", fin = "";
       if (out && typeof out.getReader === "function") {

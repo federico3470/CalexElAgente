@@ -46,6 +46,7 @@ static class Nativo
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
   [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr hbm); }
@@ -141,7 +142,64 @@ static class UI
     s.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(desde, 1, TimeSpan.FromMilliseconds(850)) { EasingFunction = x });
     s.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(2 - desde, 1, TimeSpan.FromMilliseconds(950)) { EasingFunction = y });
   }
-  public static void Abrir(Aviso a) { if (a.Aumid.Length > 0 && a.Aumid.IndexOf('"') < 0) try { Process.Start("explorer.exe", "\"shell:AppsFolder\\" + a.Aumid + "\""); } catch { } }
+  public static void Abrir(Aviso a) { AbrirApp.Ir(a); }
+}
+
+// abre la app de la notificación: activación oficial por AUMID, si no, explorer, si no, la ventana abierta y al final el centro nativo de Windows
+[ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IActivador
+{
+  [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [MarshalAs(UnmanagedType.LPWStr)] string argumentos, uint opciones, out uint proceso);
+  [PreserveSig] int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, IntPtr items, [MarshalAs(UnmanagedType.LPWStr)] string verbo, out uint proceso);
+  [PreserveSig] int ActivateForProtocol([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, IntPtr items, out uint proceso);
+}
+[ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+class ActivadorWindows { }
+
+static class AbrirApp
+{
+  public static bool Ir(Aviso a)
+  {
+    string id = a.Aumid ?? "";
+    if (id.Length > 0 && id.IndexOf('"') < 0)
+    {
+      try { IActivador m = (IActivador)new ActivadorWindows(); uint p; if (m.ActivateApplication(id, null, 0, out p) == 0) return true; } catch { }
+      try { Process.Start("explorer.exe", "shell:AppsFolder\\" + id); return true; } catch { }
+    }
+    if (Ventana(a.App)) return true;
+    try { Process.Start("explorer.exe", "ms-actioncenter:"); return true; } catch { }
+    return false;
+  }
+  // trae al frente una ventana de esa app si ya está abierta
+  static bool Ventana(string app)
+  {
+    string x = Llano(app); if (x.Length < 3) return false;
+    foreach (Process p in Process.GetProcesses())
+    {
+      try
+      {
+        if (p.MainWindowHandle == IntPtr.Zero) continue;
+        string n = Llano(p.ProcessName), t = Llano(p.MainWindowTitle);
+        if ((n.Length >= 3 && (x.IndexOf(n) >= 0 || n.IndexOf(x) >= 0)) || (t.Length >= 3 && (t.IndexOf(x) >= 0 || x.IndexOf(t) >= 0)))
+        {
+          Nativo.ShowWindow(p.MainWindowHandle, 9); Nativo.SetForegroundWindow(p.MainWindowHandle); return true;
+        }
+      }
+      catch { }
+    }
+    return false;
+  }
+  static string Llano(string s)
+  {
+    if (s == null) return "";
+    string n = s.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+    System.Text.StringBuilder b = new System.Text.StringBuilder(n.Length);
+    foreach (char c in n)
+    {
+      if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark && (char.IsLetterOrDigit(c) || c == ' ')) b.Append(c);
+    }
+    return b.ToString().Trim();
+  }
 }
 
 // resorte físico: da el rebote de gelatina
@@ -249,6 +307,7 @@ class Globo : Ventana
     ((FrameworkElement)texto.Children[1]).Opacity = 0;
     Canvas lienzo = new Canvas { Width = Ancho, Height = Alto, HorizontalAlignment = HorizontalAlignment.Left, ClipToBounds = false }; Grid caja = new Grid { ClipToBounds = true, Background = UI.B(1, 0, 0, 0) }; caja.Children.Add(texto);
     placa = new Placa(caja, 212) { Width = Chico, Height = Alto, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, M, M, 0), Cursor = Cursors.Hand };
+    placa.ToolTip = "Abrir " + (a.App.Length > 0 ? a.App : "la notificación");
     placa.Usar(guardado); placa.Radio(Alto / 2);
     TranslateTransform tr = new TranslateTransform(Ancho, 0); Grid mueve = new Grid { RenderTransform = tr }; mueve.Children.Add(placa); Content = mueve;
     vida.Interval = TimeSpan.FromSeconds(6.5); vida.Tick += delegate { Cerrar(); };
@@ -322,6 +381,7 @@ class Centro : Ventana
       Aviso a = av; Grid g = new Grid(); g.Children.Add(UI.Contenido(a, 4));
       Button q = Boton("✕", 24); q.HorizontalAlignment = HorizontalAlignment.Left; q.VerticalAlignment = VerticalAlignment.Top; q.Margin = new Thickness(-10, -10, 0, 0); q.Opacity = 0; g.Children.Add(q); q.Click += delegate(object s, RoutedEventArgs e) { e.Handled = true; if (Quitar != null) Quitar(a); };
       Border c = new Border { Background = Estilo.Tarjeta(false), BorderBrush = Estilo.TarjetaBorde, BorderThickness = Estilo.TarjetaLinea, CornerRadius = Estilo.TarjetaRadio, Padding = new Thickness(16, 15, 18, 15), Margin = new Thickness(5, 0, 5, 10), Child = g, Cursor = Cursors.Hand };
+      c.ToolTip = "Abrir " + (a.App.Length > 0 ? a.App : "la notificación");
       c.MouseEnter += delegate { c.Background = Estilo.Tarjeta(true); q.Opacity = 1; UI.Gelatina(c, 1.025); }; c.MouseLeave += delegate { c.Background = Estilo.Tarjeta(false); q.Opacity = 0; };
       c.MouseLeftButtonUp += delegate { UI.Abrir(a); Ocultar(); };
       lista.Children.Add(c);

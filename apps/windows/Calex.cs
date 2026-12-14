@@ -16,8 +16,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("Calex")]
 [assembly: AssemblyProduct("Calex")]
-[assembly: AssemblyVersion("3.11.0.0")]
-[assembly: AssemblyFileVersion("3.11.0.0")]
+[assembly: AssemblyVersion("3.12.0.0")]
+[assembly: AssemblyFileVersion("3.12.0.0")]
 
 class Bandeja : Form
 {
@@ -77,7 +77,7 @@ static class Calex
   const string Home = "https://calex.federicoreta773.workers.dev";
   const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-  public const string Version = "3.11";
+  public const string Version = "3.12";
   public static Mutex Unico;
 
   // Descarga la versión nueva del sitio de Calex, comprueba su huella y reemplaza este programa. Siempre pregunta antes.
