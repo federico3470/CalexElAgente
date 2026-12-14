@@ -26,6 +26,10 @@ Calex estrena el modo **Agent**: una PC en la nube con su propio navegador que h
 - Las apps se pueden desvincular en cualquier momento y cada cuenta de Calex ve solo sus propias apps vinculadas.
 - Se activa con la clave **COMPOSIO_API_KEY** configurada como secreto del Worker (`npx wrangler secret put COMPOSIO_API_KEY`); la clave queda en el servidor y nunca llega al navegador. Si no está configurada, el panel lo avisa sin romper nada.
 
+**GitHub habilitado**
+- Conectores → GitHub ya se puede vincular aunque el servidor no tenga claves OAuth de GitHub: se pega un token personal de GitHub (fine-grained o clásico con permiso `repo`) y queda funcionando al instante. Si el servidor sí tiene claves OAuth de GitHub, el botón abre el permiso normal de GitHub.
+- Con GitHub vinculado, Calex puede mirar sus repositorios e incidencias y crear incidencias (siempre pidiendo confirmación antes de crearlas).
+
 **Límites honestos**
 - La PC en la nube es un navegador Chromium en la infraestructura de Cloudflare, no una máquina Windows completa.
 - El cupo gratuito del navegador en la nube es acotado; si se agota, el agente lo avisa y se puede reintentar más tarde.

@@ -34,7 +34,7 @@ export const CONNECTORS = {
     actions: { "drive.search": { w: 0, d: "busca archivos por nombre", a: '{"q":"texto","max":8}' }, "drive.read": { w: 0, d: "lee el texto de un documento", a: '{"id":"..."}' } } },
   spotify: { name: "Spotify", icon: "Sp", cat: "Música", kind: "oauth", prov: "spotify", scope: "user-read-playback-state user-modify-playback-state user-read-currently-playing", desc: "Controla tu música mientras charlas: pausa, adelanta, sube el volumen o pide una canción. (El control requiere Spotify Premium.)", music: true,
     actions: { "spotify.now": { w: 0, d: "qué suena ahora", a: "{}" }, "spotify.play": { w: 1, d: "reproduce (con query busca esa canción)", a: '{"query":"opcional"}' }, "spotify.pause": { w: 1, d: "pausa", a: "{}" }, "spotify.next": { w: 1, d: "siguiente canción", a: "{}" }, "spotify.prev": { w: 1, d: "canción anterior", a: "{}" }, "spotify.volume": { w: 1, d: "volumen 0-100", a: '{"percent":50}' } } },
-  github: { name: "GitHub", icon: "Gh", cat: "Código", kind: "oauth", prov: "github", scope: "read:user repo", desc: "Mira tus repositorios e incidencias y crea incidencias.",
+  github: { name: "GitHub", icon: "Gh", cat: "Código", kind: "oauth", prov: "github", scope: "read:user repo", tok: true, desc: "Mira tus repositorios e incidencias y crea incidencias.", fields: [{ k: "token", l: "Token de GitHub (Settings → Developer settings → Personal access tokens; permisos repo)", re: /^(gh[pousr]_[A-Za-z0-9]{30,120}|github_pat_[A-Za-z0-9_]{20,200})$/ }],
     actions: { "github.repos": { w: 0, d: "tus repositorios recientes", a: "{}" }, "github.issues": { w: 0, d: "incidencias abiertas de un repo", a: '{"repo":"usuario/nombre"}' }, "github.issue_create": { w: 2, d: "crea una incidencia", a: '{"repo":"usuario/nombre","title":"...","body":"..."}' } } },
   telegram: { name: "Telegram", icon: "Tg", cat: "Mensajes", kind: "token", desc: "Envía mensajes a un chat tuyo mediante un bot de Telegram.", fields: [{ k: "bot_token", l: "Token del bot (de @BotFather)", re: /^\d{6,12}:[\w-]{30,50}$/ }, { k: "chat_id", l: "ID del chat", re: /^-?\d{3,20}$/ }],
     actions: { "telegram.send": { w: 2, d: "envía un mensaje", a: '{"text":"..."}' } } },
@@ -63,10 +63,11 @@ export function promptFor(ids, { music = false, composio = [] } = {}) {
 }
 
 // ---------- OAuth ----------
-const ready = (c, env) => { if (c.kind !== "oauth") return true; const p = PROVIDERS[c.prov]; return !!(env[p.id] && (!p.secret || env[p.secret])); };
+const oauthReady = (c, env) => { const p = PROVIDERS[c.prov]; return !!(env[p.id] && (!p.secret || env[p.secret])); };
+const ready = (c, env) => { if (c.kind !== "oauth") return true; return !!c.tok || oauthReady(c, env); };
 export async function describe(uid, { env, store }) {
   const mine = await store.all(uid);
-  return Object.entries(CONNECTORS).map(([id, c]) => ({ id, name: c.name, icon: c.icon, cat: c.cat, kind: c.kind, desc: c.desc, music: !!c.music, ready: ready(c, env), connected: !!mine[id], at: mine[id]?.at || 0,
+  return Object.entries(CONNECTORS).map(([id, c]) => ({ id, name: c.name, icon: c.icon, cat: c.cat, kind: c.kind === "oauth" && c.tok && !oauthReady(c, env) ? "token" : c.kind, desc: c.desc, music: !!c.music, ready: ready(c, env), connected: !!mine[id], at: mine[id]?.at || 0,
     fields: c.fields?.map((f) => ({ k: f.k, l: f.l })), actions: Object.fromEntries(Object.entries(c.actions).map(([k, v]) => [k, v.w])), need: !ready(c, env) ? PROVIDERS[c.prov].id : "" }));
 }
 export const connectedIds = async (uid, ctx) => Object.keys(await ctx.store.all(uid));
@@ -76,7 +77,7 @@ const DE_GOOGLE = () => Object.entries(CONNECTORS).filter(([, c]) => c.kind === 
 const conector = (id) => (id === "google" ? { name: "Google", kind: "oauth", prov: "google", scope: [...new Set(DE_GOOGLE().flatMap(([, c]) => c.scope.split(" ")))].join(" ") } : CONNECTORS[id]);
 export async function begin(id, { env, uid, store, base, app }) {
   const c = conector(id); if (!c || c.kind !== "oauth") throw new Error("Conector desconocido");
-  if (!ready(c, env)) throw new Error("Este conector aún no está activado en el servidor (falta " + PROVIDERS[c.prov].id + ")");
+  if (!oauthReady(c, env)) throw new Error(c.tok ? "Vincula " + c.name + " con tu token personal desde Configuración → Conectores" : "Este conector aún no está activado en el servidor (falta " + PROVIDERS[c.prov].id + ")");
   const p = PROVIDERS[c.prov], state = rnd(18), verifier = p.pkce ? rnd(32) : null;
   const qs = new URLSearchParams({ client_id: env[p.id], redirect_uri: base + "/connectors/callback", response_type: "code", scope: c.scope, state, ...p.extra });
   if (verifier) { qs.set("code_challenge", b64u(await crypto.subtle.digest("SHA-256", enc.encode(verifier)))); qs.set("code_challenge_method", "S256"); }
@@ -103,7 +104,7 @@ export async function finish(params, { env, store, base }) {
   return { id: st.id === "google" ? ids[0] : st.id, app: st.app };
 }
 export async function saveToken(id, fields, { uid, store }) {
-  const c = CONNECTORS[id]; if (!c || c.kind !== "token") throw new Error("Conector desconocido");
+  const c = CONNECTORS[id]; if (!c || (c.kind !== "token" && !c.tok)) throw new Error("Conector desconocido");
   const d = {}; for (const f of c.fields) { const v = String(fields?.[f.k] ?? "").trim(); if (!f.re.test(v)) throw new Error("Revisa el campo «" + f.l + "»"); d[f.k] = v; }
   await store.put(uid, id, { ...d, at: Date.now() }); return true;
 }
@@ -177,8 +178,9 @@ export async function run(action, args, { env, uid, store, confirm, limit }) {
   const info = actionInfo(action); if (!info || !IMPL[action]) throw new Error("Acción desconocida");
   if (info.w === 2 && !confirm) throw new Error("Esta acción necesita tu confirmación");
   let d = (await store.all(uid))[info.connector]; if (!d) throw new Error(CONNECTORS[info.connector].name + " no está vinculado. Vincúlalo en Configuración → Conectores.");
-  const oauth = CONNECTORS[info.connector].kind === "oauth"; if (oauth) d = await freshToken(info.connector, d, { env, uid, store });
-  const auth = oauth ? { Authorization: "Bearer " + d.access, Accept: "application/json", ...(info.connector === "github" && { "User-Agent": "Calex", "X-GitHub-Api-Version": "2022-11-28" }) } : info.connector === "todoist" ? { Authorization: "Bearer " + d.token } : {};
+  const cdef = CONNECTORS[info.connector], oauth = cdef.kind === "oauth" && !d.token; if (oauth) d = await freshToken(info.connector, d, { env, uid, store });
+  const ghH = info.connector === "github" ? { "User-Agent": "Calex", "X-GitHub-Api-Version": "2022-11-28" } : {};
+  const auth = oauth ? { Authorization: "Bearer " + d.access, Accept: "application/json", ...ghH } : (info.connector === "github" || info.connector === "todoist") ? { Authorization: "Bearer " + d.token, Accept: "application/json", ...ghH } : {};
   const raw = (url, o = {}) => fetch(url, { ...o, headers: { ...auth, ...(o.body && { "Content-Type": "application/json" }), ...o.headers }, body: o.body ? JSON.stringify(o.body) : undefined });
   const c = { data: d,
     raw,

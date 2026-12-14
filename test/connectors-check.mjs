@@ -30,6 +30,7 @@ globalThis.fetch = async (u, o = {}) => { const s = String(u), url = new URL(s),
   if (url.host === "api.spotify.com") {
     if (url.pathname === "/v1/me/player" && (o.method || "GET") === "GET") return J({ is_playing: true, progress_ms: 5000, item: { name: "Canción", duration_ms: 200000, artists: [{ name: "Artista" }], album: { name: "Disco", images: [{ url: "https://i.scdn.co/a" }, { url: "https://i.scdn.co/b" }] } }, device: { name: "Cel", volume_percent: 40 } });
     if (!spotifyPremium) return J({ error: { status: 403, message: "Premium", reason: "PREMIUM_REQUIRED" } }, 403); return new Response(null, { status: 204 }); }
+  if (url.host === "api.github.com") { if (url.pathname === "/user/repos") return J([{ full_name: "fede/calex", private: true, description: "Calex", updated_at: "2026-12-14" }]); if (url.pathname === "/repos/fede/calex/issues" && o.method === "POST") return J({ number: 7, html_url: "https://github.com/fede/calex/issues/7" }, 201); if (url.pathname === "/repos/fede/calex/issues") return J([{ number: 1, title: "Falla", user: { login: "ana" } }]); return J({ message: "Not Found" }, 404); }
   if (url.host === "api.telegram.org") return J({ ok: true }); if (url.host === "ntfy.sh") return new Response("ok");
   if (url.host === "backend.composio.dev") {
     if (o.headers?.["x-api-key"] !== "ck-prueba") return J({ error: { message: "Unauthorized" } }, 401);
@@ -87,7 +88,7 @@ try {
   const a = await guest(), b = await guest();
   t("sin sesión no hay conectores", (await call("/connectors")).status === 401);
   let r = await call("/connectors", {}, a), j = await r.json();
-  t("catálogo con 10 conectores y 'listo' según lo configurado", j.list.length === 10 && j.list.find((c) => c.id === "gmail").ready && j.list.find((c) => c.id === "spotify").ready && !j.list.find((c) => c.id === "github").ready && j.list.find((c) => c.id === "telegram").ready, JSON.stringify(j.list.map((c) => [c.id, c.ready])));
+  t("catálogo con 10 conectores y 'listo' según lo configurado", j.list.length === 10 && j.list.find((c) => c.id === "gmail").ready && j.list.find((c) => c.id === "spotify").ready && j.list.find((c) => c.id === "github").ready && j.list.find((c) => c.id === "telegram").ready, JSON.stringify(j.list.map((c) => [c.id, c.ready])));
   t("sin clave de Composio el servidor avisa que no está activado", j.composio && j.composio.ready === false && j.composio.conectados.length === 0 && (await (await call("/connectors/composio/catalogo", {}, a)).json()).ready === false && !(await (await post("/connectors/composio/connect", { slug: "gmail" }, a)).json()).ok);
   // Gmail (OAuth con PKCE y cliente secreto)
   let c = await connect(a, "gmail", "G-OK"); const u = new URL(c.j.url);
@@ -113,6 +114,18 @@ try {
   r = await (await post("/connectors/run", { action: "telegram.send", confirm: true, args: { text: "Hola desde Calex" } }, a)).json();
   t("telegram.send llama al bot con el chat correcto", r.ok && seen.some((x) => x.s.includes("api.telegram.org/bot123456789:") && /98765/.test(x.body)), JSON.stringify(r));
   t("las acciones de escritura no se ejecutan por GET ni sin sesión", (await call("/connectors/run")).status === 401);
+  // GitHub (token personal: funciona aunque el servidor no tenga claves OAuth de GitHub)
+  r = await call("/connectors", {}, a); j = await r.json(); const gh = j.list.find((x) => x.id === "github");
+  t("GitHub queda habilitado para vincular con token personal", gh.ready && gh.kind === "token" && gh.fields && gh.fields[0].k === "token", JSON.stringify(gh));
+  t("GitHub OAuth sin claves del servidor no inicia redirección", /token personal/.test((await (await post("/connectors/connect", { id: "github" }, a)).json()).error || ""));
+  r = await (await post("/connectors/save", { id: "github", fields: { token: "malo" } }, a)).json(); t("un token de GitHub inválido se rechaza", !r.ok);
+  r = await (await post("/connectors/save", { id: "github", fields: { token: "ghp_" + "A".repeat(36) } }, a)).json(); t("se guarda un token de GitHub válido", r.ok);
+  r = await (await post("/connectors/run", { action: "github.repos", args: {} }, a)).json();
+  t("github.repos usa el token personal y devuelve los repos", r.ok && r.data[0].repo === "fede/calex" && seen.some((x) => x.s.startsWith("https://api.github.com/user/repos") && x.auth === "Bearer ghp_" + "A".repeat(36)), JSON.stringify(r));
+  r = await (await post("/connectors/run", { action: "github.issue_create", args: { repo: "fede/calex", title: "Bug" } }, a)).json();
+  t("github.issue_create pide confirmación", !r.ok && /confirmación/.test(r.error), JSON.stringify(r));
+  r = await (await post("/connectors/run", { action: "github.issue_create", confirm: true, args: { repo: "fede/calex", title: "Bug" } }, a)).json();
+  t("github.issue_create confirmada crea la incidencia", r.ok && r.data.creada && r.data.n === 7 && seen.some((x) => x.method === "POST" && x.s.endsWith("/repos/fede/calex/issues") && /"title":"Bug"/.test(x.body)), JSON.stringify(r));
   // Spotify (PKCE sin secreto)
   c = await connect(a, "spotify", "S-OK"); t("Spotify se vincula con PKCE sin secreto", c.r.headers.get("location") === "/?conn=ok&c=spotify" && !new URL(c.j.url).searchParams.has("client_secret"));
   r = await (await call("/connectors/music", {}, a)).json();
