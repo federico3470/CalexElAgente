@@ -51,11 +51,14 @@ export const actionInfo = (name) => { const [c] = String(name).split("."); const
 
 // ---------- ayuda para el prompt de la IA ----------
 const MUSIC_LINES = ['- music.now {}: qué canción suena ahora', '- music.play {"query":"opcional, solo con Spotify"}: reproduce o continúa', "- music.pause {}: pausa", "- music.next {}: siguiente canción", "- music.prev {}: canción anterior", '- music.volume {"percent":50}: volumen 0-100 (solo con Spotify)'];
-export function promptFor(ids, { music = false } = {}) {
-  const on = ids.filter((i) => CONNECTORS[i]), mus = music || on.includes("spotify"); if (!on.length && !mus) return "";
-  const rest = on.filter((i) => i !== "spotify"), lines = rest.flatMap((i) => Object.entries(CONNECTORS[i].actions).map(([n, a]) => "- " + n + " " + a.a + ": " + a.d + (a.w === 2 ? " (pide confirmación al usuario)" : ""))).concat(mus ? MUSIC_LINES : []);
-  const names = rest.map((i) => CONNECTORS[i].name).concat(mus ? ["Música"] : []), fence = "```";
+const CX_LINES = ['- composio.tools {"toolkit":"notion","q":"opcional"}: lista las herramientas de una app de Composio vinculada (para saber el nombre exacto y qué datos pide)', '- composio.call {"tool":"NOTION_SEARCH_PAGES","args":{...}}: ejecuta una herramienta de Composio; las de lectura ("LIST", "GET", "FETCH", "SEARCH"…) se ejecutan solas y las que envían, crean, borran o modifican (SEND, CREATE, DELETE, UPDATE, POST…) piden confirmación al usuario'];
+export function promptFor(ids, { music = false, composio = [] } = {}) {
+  const on = ids.filter((i) => CONNECTORS[i]), mus = music || on.includes("spotify"), cx = Array.isArray(composio) ? composio.filter((s) => /^[a-z0-9_]{1,60}$/.test(s)) : [];
+  if (!on.length && !mus && !cx.length) return "";
+  const rest = on.filter((i) => i !== "spotify"), lines = rest.flatMap((i) => Object.entries(CONNECTORS[i].actions).map(([n, a]) => "- " + n + " " + a.a + ": " + a.d + (a.w === 2 ? " (pide confirmación al usuario)" : ""))).concat(mus ? MUSIC_LINES : []).concat(cx.length ? CX_LINES : []);
+  const names = rest.map((i) => CONNECTORS[i].name).concat(mus ? ["Música"] : []).concat(cx.length ? ["Composio (" + cx.join(", ") + ")"] : []), fence = "```";
   return "\n\nCONECTORES VINCULADOS por el usuario: " + names.join(", ") + ". Para usarlos, responde con una frase breve y UN bloque " + fence + "calex-action que contenga solo este JSON: {\"action\":\"nombre\",\"args\":{...}}. Acciones:\n" + lines.join("\n")
+    + (cx.length ? "\nComposio: las apps vinculadas son " + cx.join(", ") + ". Los nombres de herramienta de Composio son MAYÚSCULAS con guiones bajos; si no sabés el nombre exacto o qué argumentos pide, primero usa composio.tools con el toolkit (ej. {\"toolkit\":\"" + cx[0] + "\",\"q\":\"lo que buscas\"}) y después composio.call con la herramienta y sus args. Nunca inventes herramientas." : "")
     + "\nReglas: usa un conector solo cuando el usuario lo pida o sea claramente lo que necesita; nunca inventes correos, eventos ni resultados; tras una acción de lectura recibirás un mensaje que empieza con ⟦resultado⟧ con los datos: úsalos para responder (no muestres el JSON crudo); si falta un dato (destinatario, hora…), pregúntalo en vez de adivinar. Las fechas van como AAAA-MM-DDTHH:MM en hora de Argentina; hoy es " + new Date().toISOString().slice(0, 10) + ".";
 }
 
@@ -160,7 +163,17 @@ async function freshToken(id, d, { env, uid, store }) {
   catch { throw new Error("La vinculación caducó: vuelve a vincular " + CONNECTORS[id].name); }
 }
 
-export async function run(action, args, { env, uid, store, confirm }) {
+export async function run(action, args, { env, uid, store, confirm, limit }) {
+  const a0 = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+  if (action === "composio.tools" || action === "composio.call") {
+    if (!env.COMPOSIO_API_KEY) throw new Error("Composio no está activado en este servidor (falta COMPOSIO_API_KEY)");
+    if (limit && !(await limit("comp-run:" + uid, 40, 60))) throw new Error("Demasiadas acciones seguidas, espera un momento");
+    if (action === "composio.tools") return cxToolSearch(a0, { env, uid, store });
+    const tool = String(a0.tool || "").trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9_]{2,80}$/.test(tool)) throw new Error("Herramienta de Composio no válida");
+    if (composioToolWeight(tool) === 2 && !confirm) throw new Error("Esta acción necesita tu confirmación");
+    return cxRunCall(tool, a0.args, { env, uid, store });
+  }
   const info = actionInfo(action); if (!info || !IMPL[action]) throw new Error("Acción desconocida");
   if (info.w === 2 && !confirm) throw new Error("Esta acción necesita tu confirmación");
   let d = (await store.all(uid))[info.connector]; if (!d) throw new Error(CONNECTORS[info.connector].name + " no está vinculado. Vincúlalo en Configuración → Conectores.");
@@ -174,6 +187,140 @@ export async function run(action, args, { env, uid, store, confirm }) {
     async spot(method, url, body) { const r = await raw(url, { method, body }); if (r.ok || r.status === 204) return; const j = await r.json().catch(() => ({})); const m = String(j.error?.reason || ""); throw new Error(m === "PREMIUM_REQUIRED" ? "Spotify solo deja controlar la música con Premium. En el celular puedes usar el control de la app (Configuración → Música del celular)." : m === "NO_ACTIVE_DEVICE" || r.status === 404 ? "No hay ningún Spotify abierto: abre la app y reproduce algo." : j.error?.message || "Spotify respondió " + r.status); } };
   const out = await IMPL[action](args && typeof args === "object" ? args : {}, c);
   return out;
+}
+
+// ---------- Composio: miles de apps (Notion, Slack, Sheets, Jira, Stripe…) ----------
+// Se activa solo si el Worker tiene el secreto COMPOSIO_API_KEY. La clave vive en el servidor y nunca llega al navegador.
+const CXB = "https://backend.composio.dev/api/v3.1";
+const CX_TTL = 300000, CX_CACHE = new Map(), CX_AUTH = new Map();
+const CX_READ = new Set(["GET", "LIST", "FETCH", "SEARCH", "RETRIEVE", "READ", "DESCRIBE", "FIND", "LOOKUP", "CHECK", "QUERY", "COUNT", "BROWSE", "VIEW", "DOWNLOAD", "RESOLVE", "VALIDATE", "INSPECT", "SHOW", "EXTRACT", "PARSE", "ANALYZE", "COMPARE", "SUMMARIZE", "EXPLAIN", "PREVIEW", "STATUS", "INFO"]);
+const CX_WRITE = new Set(["SEND", "CREATE", "DELETE", "UPDATE", "POST", "ADD", "REMOVE", "INSERT", "UPLOAD", "WRITE", "EDIT", "MODIFY", "SET", "PUBLISH", "COMMENT", "REPLY", "FORWARD", "ARCHIVE", "TRASH", "MOVE", "RENAME", "SHARE", "INVITE", "ASSIGN", "CLOSE", "MERGE", "MARK", "SCHEDULE", "CANCEL", "START", "STOP", "RUN", "EXECUTE", "CALL", "PAY", "BUY", "ORDER", "SUBMIT", "APPROVE", "REJECT", "ENABLE", "DISABLE", "FOLLOW", "UNFOLLOW", "LIKE", "UNLIKE", "SUBSCRIBE", "UNSUBSCRIBE", "REVOKE", "GRANT", "TRANSFER", "DRAFT", "SAVE", "CLEAR", "PURGE", "RESET", "RESTART", "LOGOUT", "SIGN", "ACCEPT", "DECLINE", "BLOCK", "UNBLOCK", "PIN", "UNPIN", "REACT", "BOOK", "RESERVE", "REFUND", "CHARGE", "APPLY", "CONNECT", "ATTACH", "DETACH", "COPY", "DUPLICATE", "IMPORT", "SYNC", "TRIGGER", "PAUSE", "RESUME", "LOCK", "UNLOCK", "ACTIVATE", "DEACTIVATE", "VERIFY", "CONFIRM"]);
+export function composioToolWeight(slug) {
+  const parts = String(slug || "").toUpperCase().split("_").slice(1);
+  if (!parts.length) return 2; if (parts.some((p) => CX_WRITE.has(p))) return 2; if (parts.some((p) => CX_READ.has(p))) return 0; return 2;
+}
+const cxUser = (uid) => "calex_" + String(uid).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+const cxUrl = (u) => { const s = String(u || ""); return /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]*)?$/.test(s) ? s : ""; };
+const cxHit = (k) => { const v = CX_CACHE.get(k); if (v && v.exp > Date.now()) return v.v; if (v) CX_CACHE.delete(k); return null; };
+const cxPut = (k, v, ttl = CX_TTL) => { if (CX_CACHE.size > 80) CX_CACHE.delete(CX_CACHE.keys().next().value); CX_CACHE.set(k, { v, exp: Date.now() + ttl }); };
+const cxKey = (env) => String(env.COMPOSIO_API_KEY || "").slice(-10);
+
+async function cxFetch(env, path, { method = "GET", body } = {}) {
+  const key = String(env.COMPOSIO_API_KEY || ""); if (!key) throw new Error("Composio no está activado en este servidor (falta COMPOSIO_API_KEY)");
+  const r = await fetch(CXB + path, { method, headers: { "x-api-key": key, Accept: "application/json", ...(body && { "Content-Type": "application/json" }) }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch { }
+  if (!r.ok) {
+    let m = j?.error?.message || j?.message || (typeof j?.error === "string" ? j.error : "") || "";
+    if (r.status === 402) m = "Se agotó el cupo o saldo de Composio"; else if (r.status === 401) m = "La clave de Composio no es válida"; else if (r.status === 429) m = "Composio pidió esperar un momento (demasiadas consultas)";
+    throw Object.assign(new Error(String(m || ("Composio respondió " + r.status)).slice(0, 200)), { status: r.status });
+  }
+  return j;
+}
+async function cxMeta(uid, { store }) { try { const d = (await store.all(uid))?.composio; return d && typeof d === "object" ? { accounts: d.accounts && typeof d.accounts === "object" ? d.accounts : {} } : { accounts: {} }; } catch { return { accounts: {} }; } }
+export async function composioApps(uid, { store }) {
+  try { const d = (await store.all(uid)).composio, a = d && d.accounts ? d.accounts : {}; return Object.keys(a).filter((s) => a[s] && (a[s].status === "ACTIVE" || a[s].no_auth)); } catch { return []; }
+}
+async function cxInfo(env, slug) {
+  const ck = cxKey(env) + "|info|" + slug, c = cxHit(ck); if (c) return c;
+  const j = await cxFetch(env, "/toolkits/" + encodeURIComponent(slug)), t = j.toolkit && j.toolkit.slug ? j.toolkit : (j.slug ? j : { slug }), m = t.meta || {};
+  const out = { slug: t.slug || slug, name: clip(t.name || slug, 60), logo: cxUrl(m.logo), no_auth: !!t.no_auth, desc: clip(m.description || "", 150) };
+  cxPut(ck, out); return out;
+}
+async function cxAuthConfig(env, slug) {
+  if (!env.COMPOSIO_API_KEY) throw new Error("Composio no está activado en este servidor (falta COMPOSIO_API_KEY)");
+  const ck = cxKey(env) + "|auth|" + slug, c = CX_AUTH.get(ck); if (c && c.exp > Date.now()) return c.id;
+  const lista = async () => { try { const j = await cxFetch(env, "/auth_configs?" + new URLSearchParams({ toolkit_slug: slug, is_composio_managed: "true", limit: "10" })); return (j.items || []).find((x) => x && x.id && (x.status === "ENABLED" || !x.status))?.id || ""; } catch { return ""; } };
+  let id = await lista();
+  if (!id) {
+    try { const j = await cxFetch(env, "/auth_configs", { method: "POST", body: { toolkit: { slug }, auth_config: { type: "use_composio_managed_auth" } } }); id = j.auth_config?.id || j.id || ""; }
+    catch (e) { id = await lista(); if (!id) throw e; }
+  }
+  if (!id) throw new Error("No se pudo preparar la vinculación de " + slug + " en Composio");
+  CX_AUTH.set(ck, { id, exp: Date.now() + 36e5 }); return id;
+}
+async function cxSync(uid, { env, store }, onlySlug) {
+  const meta = await cxMeta(uid, { store }); if (!env.COMPOSIO_API_KEY) return meta;
+  const qs = new URLSearchParams({ user_ids: cxUser(uid), limit: "100" }); if (onlySlug) qs.set("toolkit_slugs", onlySlug);
+  const j = await cxFetch(env, "/connected_accounts?" + qs), best = {};
+  for (const it of j.items || []) {
+    const s = it?.toolkit?.slug; if (!s) continue;
+    const st = String(it.status || "").toUpperCase() || "INITIATED", ts = Date.parse(it.updated_at || it.created_at || "") || Date.now(), prev = best[s], cur = meta.accounts[s];
+    if (prev && prev.st === "ACTIVE" && st !== "ACTIVE") continue;
+    if (cur && cur.status === "ACTIVE" && st !== "ACTIVE" && !onlySlug) continue;
+    if (st === "ACTIVE" || !prev || ts >= (prev.ts || 0)) best[s] = { id: it.id || "", st, ts, why: st !== "ACTIVE" && it.status_reason ? clip(it.status_reason, 100) : "" };
+  }
+  let changed = false;
+  for (const [s, x] of Object.entries(best)) {
+    const cur = meta.accounts[s] || {}, nx = { ...cur, id: x.id || cur.id || "", status: x.st, at: cur.at || Date.now(), ts: x.ts, why: x.why || "" };
+    if (cur.status !== nx.status || cur.id !== nx.id || (cur.why || "") !== nx.why) { meta.accounts[s] = nx; changed = true; }
+  }
+  if (changed) await store.put(uid, "composio", meta); return meta;
+}
+const cxLista = (meta) => Object.entries(meta.accounts || {}).map(([slug, a]) => ({ slug, status: a.status || "", at: a.at || 0, name: a.name || slug, logo: a.logo || "", why: a.why || "" }));
+async function composioSummary(ctx) {
+  const out = { ready: !!ctx.env.COMPOSIO_API_KEY, conectados: [] }; if (!out.ready) return out;
+  let meta = await cxMeta(ctx.uid, ctx);
+  if (Object.values(meta.accounts).some((a) => a && a.status !== "ACTIVE" && a.status !== "FAILED")) { try { meta = await cxSync(ctx.uid, ctx); } catch { } }
+  out.conectados = cxLista(meta); return out;
+}
+export async function composioCatalog(q, cursor, ctx) {
+  const env = ctx.env; if (!env.COMPOSIO_API_KEY) return { ready: false, items: [], next: null, total: 0 };
+  const query = clip(String(q || "").trim(), 60), cur = clip(String(cursor || ""), 300), ck = cxKey(env) + "|cat|" + cur + "|" + query.toLowerCase(), cached = cxHit(ck); if (cached) return cached;
+  const qs = new URLSearchParams({ limit: "24", sort_by: "usage" }); if (query) qs.set("search", query); if (cur) qs.set("cursor", cur);
+  const j = await cxFetch(env, "/toolkits?" + qs);
+  const items = (j.items || []).filter((x) => x && /^[a-z0-9_]{1,60}$/.test(String(x.slug || ""))).map((x) => { const m = x.meta || {}; return { slug: x.slug, name: clip(x.name || x.slug, 60), desc: clip(m.description || "", 150), logo: cxUrl(m.logo), tools: Math.max(0, +m.tools_count || 0), cats: Array.isArray(m.categories) ? m.categories.slice(0, 3).map((c) => clip(typeof c === "string" ? c : c?.name || "", 24)).filter(Boolean) : [], no_auth: !!x.no_auth }; });
+  const out = { ready: true, items, next: j.next_cursor || null, total: Math.max(0, +j.total_items || items.length) };
+  cxPut(ck, out); return out;
+}
+async function cxConnect(slug, { env, uid, store }) {
+  if (!/^[a-z0-9_]{1,60}$/.test(slug)) throw new Error("App de Composio no válida");
+  if (!env.COMPOSIO_API_KEY) throw new Error("Composio no está activado en este servidor (falta COMPOSIO_API_KEY)");
+  const meta = await cxMeta(uid, { store });
+  if (meta.accounts[slug] && (meta.accounts[slug].status === "ACTIVE" || meta.accounts[slug].no_auth)) return { slug, ya: true, url: "" };
+  const info = await cxInfo(env, slug), auth_config_id = await cxAuthConfig(env, slug);
+  let link;
+  try { link = await cxFetch(env, "/connected_accounts/link", { method: "POST", body: { auth_config_id, user_id: cxUser(uid) } }); }
+  catch (e) { if (info.no_auth) { meta.accounts[slug] = { ...(meta.accounts[slug] || {}), status: "ACTIVE", no_auth: true, at: Date.now(), name: info.name, logo: info.logo }; await store.put(uid, "composio", meta); return { slug, ya: true, url: "" }; } throw e; }
+  if (!link.redirect_url) throw new Error("Composio no devolvió el enlace de vinculación");
+  meta.accounts[slug] = { ...(meta.accounts[slug] || {}), id: link.connected_account_id || "", status: "INITIATED", at: Date.now(), name: info.name, logo: info.logo, why: "" };
+  await store.put(uid, "composio", meta);
+  return { slug, url: String(link.redirect_url).slice(0, 1500) };
+}
+async function cxDisconnect(slug, { env, uid, store }) {
+  if (!/^[a-z0-9_]{1,60}$/.test(slug)) throw new Error("App de Composio no válida");
+  const meta = await cxMeta(uid, { store }), acc = meta.accounts[slug];
+  if (env.COMPOSIO_API_KEY) {
+    let id = acc?.id || "";
+    if (!id) { try { const m = await cxSync(uid, { env, store }, slug); id = m.accounts[slug]?.id || ""; } catch { } }
+    if (id) { try { await cxFetch(env, "/connected_accounts/" + encodeURIComponent(id), { method: "DELETE" }); } catch { } }
+  }
+  delete meta.accounts[slug];
+  if (Object.keys(meta.accounts).length) await store.put(uid, "composio", meta); else await store.del(uid, "composio");
+  return true;
+}
+async function cxToolSearch(a, { env, uid, store }) {
+  if (!env.COMPOSIO_API_KEY) throw new Error("Composio no está activado en este servidor (falta COMPOSIO_API_KEY)");
+  const tk = String(a.toolkit || "").trim().toLowerCase(); if (!/^[a-z0-9_]{1,60}$/.test(tk)) throw new Error("App de Composio no válida");
+  const meta = await cxMeta(uid, { store }); if (!meta.accounts[tk]) throw new Error("Primero vinculá " + tk + " en Configuración → Conectores.");
+  const q = clip(typeof a.q === "string" ? a.q : "", 80), ck = cxKey(env) + "|tools|" + tk + "|" + q.toLowerCase(), cached = cxHit(ck); if (cached) return cached;
+  const qs = new URLSearchParams({ toolkit_slug: tk, limit: "12" }); if (q) qs.set("query", q);
+  const j = await cxFetch(env, "/tools?" + qs), out = (j.items || []).filter((t) => t && t.slug).map((t) => ({ tool: String(t.slug), desc: clip(t.description || t.human_description || t.name || "", 160), args: Object.keys(t.input_parameters?.properties || {}).slice(0, 14), ...(t.is_deprecated ? { deprecada: true } : {}) }));
+  cxPut(ck, out); return out;
+}
+async function cxRunCall(tool, rawArgs, { env, uid, store }) {
+  if (!env.COMPOSIO_API_KEY) throw new Error("Composio no está activado en este servidor (falta COMPOSIO_API_KEY)");
+  const a = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? rawArgs : {}, s = JSON.stringify(a); if (s.length > 20000) throw new Error("Los argumentos son demasiado largos");
+  const meta = await cxMeta(uid, { store }), accounts = meta.accounts || {};
+  let tk = Object.keys(accounts).find((k) => { const u = k.toUpperCase(); return tool.startsWith(u + "_") || tool.startsWith(u.replace(/_/g, "") + "_"); }) || "";
+  let info = null;
+  if (!tk) { try { const j = await cxFetch(env, "/tools?" + new URLSearchParams({ tool_slugs: tool, limit: "1" })); info = (j.items || [])[0]; tk = info?.toolkit?.slug || ""; } catch { } }
+  const acc = tk ? accounts[tk] : null;
+  if (!tk || (!acc && !(info && info.no_auth))) throw new Error("Esa herramienta no pertenece a una app de Composio vinculada. Vincúlala en Configuración → Conectores.");
+  if (acc && acc.status !== "ACTIVE" && !acc.no_auth) throw new Error("La vinculación de " + tk + " todavía no está activa. Termina de conectarla en Configuración → Conectores.");
+  const body = { user_id: cxUser(uid), arguments: a, ...(acc && acc.id && !acc.no_auth ? { connected_account_id: acc.id } : {}) };
+  const j = await cxFetch(env, "/tools/execute/" + encodeURIComponent(tool), { method: "POST", body });
+  if (j.successful === false || j.error) { const m = typeof j.error === "string" ? j.error : (j.error?.message || j.message || "Composio no pudo ejecutar la herramienta"); throw new Error(String(m).slice(0, 240)); }
+  const out = j.data ?? j, os = JSON.stringify(out); return os && os.length > 20000 ? { recortado: true, texto: os.slice(0, 12000) } : out;
 }
 
 // ---------- rutas HTTP (las mismas en Calex y en Dot) ----------
@@ -190,7 +337,12 @@ export async function handle(req, url, ctx, sec = {}) {
       return new Response(null, { status: 302, headers: { Location: "/?conn=err&msg=" + encodeURIComponent(msg) } }); }
   }
   if (!ctx.uid) return J({ error: "Inicia sesión" }, 401);
-  if (req.method === "GET" && P === "/connectors") return J({ list: await describe(ctx.uid, ctx) });
+  if (req.method === "GET" && P === "/connectors") return J({ list: await describe(ctx.uid, ctx), composio: await composioSummary(ctx) });
+  if (req.method === "GET" && P === "/connectors/composio/catalogo") {
+    if (ctx.limit && !(await ctx.limit("comp-cat:" + ctx.uid, 90, 60))) return J({ error: "Demasiadas consultas" }, 429);
+    try { return J(await composioCatalog(url.searchParams.get("q") || "", url.searchParams.get("cursor") || "", ctx)); }
+    catch (e) { return J({ error: String(e.message || e).slice(0, 240) }, 400); }
+  }
   if (req.method === "GET" && P === "/connectors/music") { const ids = await connectedIds(ctx.uid, ctx); if (!ids.includes("spotify")) return J({ provider: null });
     if (ctx.limit && !(await ctx.limit("conn-music:" + ctx.uid, 40, 60))) return J({ error: "Demasiadas consultas" }, 429);
     try { const n = await run("spotify.now", {}, ctx); return J({ provider: "spotify", ...n }); } catch (e) { return J({ provider: "spotify", activo: false, error: e.message }); } }
@@ -199,6 +351,13 @@ export async function handle(req, url, ctx, sec = {}) {
   const b = await req.json().catch(() => ({}));
   try {
     if (P === "/connectors/connect") return J({ url: await begin(String(b.id), { ...ctx, app: !!b.app }) });
+    if (P === "/connectors/composio/connect") return J({ ok: true, ...(await cxConnect(String(b.slug || "").trim().toLowerCase(), ctx)) });
+    if (P === "/connectors/composio/sync") {
+      if (!ctx.env.COMPOSIO_API_KEY) return J({ ok: false, error: "Composio no está activado en este servidor (falta COMPOSIO_API_KEY)" }, 400);
+      const slug = String(b.slug || "").trim().toLowerCase(), meta = await cxSync(ctx.uid, ctx, /^[a-z0-9_]{1,60}$/.test(slug) ? slug : "");
+      return J({ ok: true, accounts: cxLista(meta) });
+    }
+    if (P === "/connectors/composio/disconnect") { await cxDisconnect(String(b.slug || "").trim().toLowerCase(), ctx); return J({ ok: true }); }
     if (P === "/connectors/save") { await saveToken(String(b.id), b.fields, ctx); return J({ ok: true }); }
     if (P === "/connectors/disconnect") { await disconnect(String(b.id), ctx); return J({ ok: true }); }
     if (P === "/connectors/run") { const out = await run(String(b.action), b.args, { ...ctx, confirm: b.confirm === true }); return J({ ok: true, data: out }); }

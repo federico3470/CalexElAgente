@@ -586,6 +586,186 @@
   cwin.appendChild(cbar); cwin.appendChild(cbody); cov.appendChild(cwin); document.body.appendChild(cov);
   cbtn = boton('Code', 242, abrirCode); cbtn.classList.add('cxc-pill'); window.abrirCode = abrirCode; window.cerrarCode = cerrarCode;
   vacio(); pintarSesiones(); refrescar();
+
+  /* ---------- Agent: PC en la nube con su propio navegador (se ve distinto de Code) ---------- */
+  var nstyle = el('style');
+  nstyle.textContent = '.cxn-ov{position:fixed;inset:0;z-index:70;display:none;background:rgba(3,6,10,.88)}.cxn-ov.on{display:block}'
+    + 'html body:not(#_) .cxn-win{color-scheme:dark;position:fixed;left:12px;right:12px;top:12px;bottom:12px;z-index:71;display:none;flex-direction:column;background:#0d141d!important;border:1px solid #7fd4ff24!important;border-radius:14px!important;box-shadow:0 24px 80px rgba(0,0,0,.6)!important;overflow:hidden;color:#e6f0f8!important;font:14px/1.55 system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}'
+    + 'html body:not(#_) .cxn-win.on{display:flex}'
+    + '.cxn-bar{flex:none;display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;background:#0b1119;border-bottom:1px solid #7fd4ff18;user-select:none}'
+    + '.cxn-tt{display:flex;flex-direction:column;line-height:1.2}.cxn-tt b{font:600 14px system-ui,sans-serif;color:#fff!important}.cxn-tt span{font:500 11px system-ui,sans-serif;color:#8fb0c8!important;letter-spacing:0!important;text-transform:none!important}'
+    + '.cxn-live{display:none;align-items:center;gap:6px;font:600 10px ui-monospace,Consolas,monospace;color:#7fe0a8;letter-spacing:.08em}.cxn-live.on{display:inline-flex}.cxn-live i{width:6px;height:6px;border-radius:50%;background:#5ce39a;animation:cxnPulse 1.2s ease-in-out infinite}'
+    + '@keyframes cxnPulse{0%,100%{opacity:.35}50%{opacity:1}}'
+    + '.cxn-sp{flex:1}'
+    + 'html body:not(#_) .cxn-win button{color:#dbe9f5!important;background:#ffffff0e!important;border:1px solid #ffffff24!important;border-radius:10px!important;padding:8px 14px!important;font:600 12.5px system-ui,sans-serif!important;font-variant-caps:normal!important;letter-spacing:0!important;text-transform:none!important;box-shadow:none!important;transform:none!important;cursor:pointer}'
+    + 'html body:not(#_) .cxn-win button:hover{background:#ffffff1c!important;border-color:#7fd4ff55!important;color:#fff!important}'
+    + 'html body:not(#_) .cxn-win button:focus-visible,html body:not(#_) .cxn-win input:focus-visible,html body:not(#_) .cxn-win textarea:focus-visible{outline:2px solid #5cc8ff99!important;outline-offset:1px}'
+    + 'html body:not(#_) .cxn-win button:disabled{opacity:.45!important;cursor:default}'
+    + 'html body:not(#_) .cxn-win input,html body:not(#_) .cxn-win textarea{background:#0a1119!important;color:#e6f0f8!important;border:1px solid #ffffff1f!important;border-radius:10px!important;padding:10px 11px!important;font:13.5px/1.5 system-ui,sans-serif!important;font-variant-caps:normal!important;letter-spacing:0!important}'
+    + 'html body:not(#_) .cxn-win ::placeholder{color:#738fa6!important;font-style:normal!important;font-family:system-ui,sans-serif!important}'
+    + 'html body:not(#_) .cxn-win small{color:#8fb0c8!important;font-size:11.5px!important;letter-spacing:0!important;text-transform:none!important;font-variant-caps:normal!important}'
+    + '.cxn-body{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr);min-height:0}'
+    + '.cxn-side{display:flex;flex-direction:column;gap:8px;padding:12px 10px;background:#0a1018;border-right:1px solid #7fd4ff14;min-height:0}'
+    + '.cxn-slabel{font:600 10.5px ui-monospace,Consolas,monospace;color:#7f9cb3;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px}'
+    + '.cxn-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;padding:0 2px}'
+    + '.cxn-vacio{color:#6f8aa0;font-size:12px;padding:6px 4px}'
+    + '.cxn-line{font:500 12px/1.45 system-ui,sans-serif;color:#b9cfe0;padding:6px 8px;border-left:2px solid #2c4357;background:#ffffff06;border-radius:0 8px 8px 0;overflow-wrap:anywhere}'
+    + '.cxn-line.u{border-color:#5cc8ff;color:#e8f4ff;background:#5cc8ff14}.cxn-line.ask{border-color:#f0c36a;color:#ffe7b8;background:#f0c36a12}.cxn-line.pc{border-color:#b79bff;color:#e4dbff;background:#b79bff12}.cxn-line.ok{border-color:#5ce39a;color:#c9f5dc;background:#5ce39a0f}.cxn-line.w{border-color:#ff9d8a;color:#ffd4c9;background:#ff9d8a10}'
+    + '.cxn-pcinfo{font:11.5px/1.5 system-ui,sans-serif;color:#7f9cb3;border-top:1px solid #ffffff0f;padding:10px 4px 2px}'
+    + '.cxn-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#0d141d}'
+    + '.cxn-screen{position:relative;flex:1;min-height:0;margin:12px 14px 0;border-radius:12px;overflow:hidden;background:#060a10;border:1px solid #7fd4ff22;box-shadow:inset 0 0 0 1px #0008}'
+    + '.cxn-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;color:#a9c3d7;font:500 16px/1.4 system-ui,sans-serif}'
+    + '.cxn-ph small{max-width:430px;line-height:1.55}'
+    + '.cxn-shot{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:top center;background:#060a10}'
+    + '.cxn-url{display:none;position:absolute;left:8px;bottom:8px;right:8px;padding:4px 9px;border-radius:7px;background:#060a10cc;border:1px solid #ffffff1a;color:#9fd4f5;font:500 11px ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.cxn-url.on{display:block}'
+    + '.cxn-ask{display:none;margin:10px 14px 0;padding:11px 12px;border:1px solid #f0c36a66;background:#f0c36a12;border-radius:12px}'
+    + '.cxn-ask.on{display:block}'
+    + '.cxn-askq{color:#ffe7b8;font:600 13.5px/1.5 system-ui,sans-serif;white-space:pre-wrap;margin-bottom:8px}'
+    + '.cxn-askrow{display:flex;gap:8px}.cxn-askrow input{flex:1;min-width:0}'
+    + 'html body:not(#_) .cxn-win .cxn-oksend{background:#f0c36a!important;border-color:transparent!important;color:#20180a!important}'
+    + '.cxn-res{display:none;margin:10px 14px 0;padding:11px 13px;border-radius:12px;background:#12202e;border:1px solid #5cc8ff33;color:#eaf5ff;font:13.5px/1.6 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}'
+    + '.cxn-res.on{display:block}.cxn-res.err{border-color:#ff9d8a55;background:#2a1714;color:#ffd9d0}'
+    + '.cxn-comp{flex:none;padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}'
+    + '.cxn-chips{display:flex;gap:8px;flex-wrap:wrap}'
+    + 'html body:not(#_) .cxn-win .cxn-chips button{padding:6px 11px!important;font-size:12px!important;font-weight:500!important;border-radius:999px!important;color:#a9c3d7!important;background:#ffffff0a!important;border:1px solid #ffffff16!important}'
+    + 'html body:not(#_) .cxn-win .cxn-chips button:hover{color:#fff!important;border-color:#7fd4ff44!important}'
+    + '.cxn-cbox{display:flex;align-items:flex-end;gap:6px;background:#0a1119;border:1px solid #ffffff1f;border-radius:14px;padding:6px 7px}'
+    + '.cxn-cbox:focus-within{border-color:#5cc8ff77}'
+    + 'html body:not(#_) .cxn-win .cxn-q{flex:1;min-width:0;width:auto;background:transparent!important;border:0!important;padding:6px 4px!important;resize:none;max-height:120px;min-height:24px;outline:none!important;font-size:14px!important}'
+    + 'html body:not(#_) .cxn-win .cxn-send{flex:none;width:34px;height:34px;padding:0!important;display:grid;place-items:center;border-radius:10px!important;background:#5cc8ff!important;border:0!important;color:#06131e!important}'
+    + 'html body:not(#_) .cxn-win .cxn-send:hover{filter:brightness(1.1)}'
+    + '.cxn-cfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;min-height:14px}'
+    + '.cxn-foot{display:inline-flex;align-items:center;gap:7px}.cxn-foot i{width:6px;height:6px;border-radius:50%;background:#5ce39a;display:inline-block}.cxn-foot.busy i{background:#f0c36a;animation:cxnPulse 1s ease-in-out infinite}'
+    + '@media(max-width:760px){.cxn-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}.cxn-side{display:none}.cxn-screen{margin:8px 8px 0}.cxn-comp{padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}.cxn-ask,.cxn-res{margin-left:8px;margin-right:8px}.cxn-bar{padding-top:env(safe-area-inset-top,0px);height:calc(52px + env(safe-area-inset-top,0px))}html body:not(#_) .cxn-win{left:0!important;right:0!important;top:0!important;bottom:0!important;border:0!important;border-radius:0!important}}'
+    + 'html body:not(#_) .cxn-win.on{animation:cxnIn .18s ease both}@keyframes cxnIn{from{opacity:0}to{opacity:1}}'
+    + 'html body:not(#_) .cxn-win.cxn-out{animation:cxnOut .12s ease forwards}@keyframes cxnOut{to{opacity:0}}';
+  document.head.appendChild(nstyle);
+  var ncov = el('div', { 'class': 'cxn-ov' }), nwin = el('div', { 'class': 'cxn-win', role: 'dialog', 'aria-label': 'Agent' });
+  var nbar = el('div', { 'class': 'cxn-bar' });
+  nbar.innerHTML = '<div class="cxn-tt"><b>Agent</b><span>PC en la nube</span></div><span class="cxn-live"><i></i>EN VIVO</span><div class="cxn-sp"></div>';
+  var nlive = nbar.querySelector('.cxn-live'), nnew = el('button', { type: 'button' }, 'Nueva'), nclose = el('button', { type: 'button' }, 'Cerrar');
+  nbar.appendChild(nnew); nbar.appendChild(nclose);
+  var nbody = el('div', { 'class': 'cxn-body' }), nside = el('aside', { 'class': 'cxn-side' }), nmain = el('section', { 'class': 'cxn-main' });
+  nside.appendChild(el('div', { 'class': 'cxn-slabel' }, 'Actividad'));
+  var nlog = el('div', { 'class': 'cxn-log' });
+  nside.appendChild(nlog);
+  nside.appendChild(el('div', { 'class': 'cxn-pcinfo' }, 'Si el agente necesita abrir una app en su PC (por ejemplo WhatsApp) o escribir un código, usted lo confirma en su computadora. Nunca se hace nada en su PC sin su permiso.'));
+  var nscreen = el('div', { 'class': 'cxn-screen' });
+  var nph = el('div', { 'class': 'cxn-ph' }); nph.innerHTML = 'La PC en la nube está lista.<br><small>Escriba abajo qué quiere que haga: navegar, buscar, completar algo, averiguar un dato…</small>';
+  var nshot = el('img', { 'class': 'cxn-shot', alt: 'Pantalla de la PC en la nube' });
+  var nurl = el('div', { 'class': 'cxn-url' });
+  nscreen.appendChild(nph); nscreen.appendChild(nshot); nscreen.appendChild(nurl);
+  var nask = el('div', { 'class': 'cxn-ask' }), naskq = el('div', { 'class': 'cxn-askq' }), naskrow = el('div', { 'class': 'cxn-askrow' });
+  var nans = el('input', { type: 'text', maxlength: '600', placeholder: 'Escriba su respuesta…', 'aria-label': 'Respuesta para el agente' }), noksend = el('button', { type: 'button', 'class': 'cxn-oksend' }, 'Responder');
+  naskrow.appendChild(nans); naskrow.appendChild(noksend); nask.appendChild(naskq); nask.appendChild(naskrow);
+  var nres = el('div', { 'class': 'cxn-res' });
+  var ncomp = el('div', { 'class': 'cxn-comp' }), nchips = el('div', { 'class': 'cxn-chips' });
+  [['Precio', 'Entrá a la tienda oficial de Apple y decime cuánto cuesta el iPhone más barato'],
+   ['Clima', 'Mirá el pronóstico del tiempo para Buenos Aires hoy y decime si va a llover'],
+   ['Noticia', 'Buscá la noticia más reciente sobre inteligencia artificial y resumila en dos líneas']].forEach(function (a) {
+    var b = el('button', { type: 'button' }, a[0]); b.onclick = function () { nq.value = a[1]; nalto(); nq.focus(); }; nchips.appendChild(b); });
+  var nbox = el('div', { 'class': 'cxn-cbox' });
+  var nq = el('textarea', { 'class': 'cxn-q', rows: '1', maxlength: '1500', placeholder: 'Pida una tarea en la web. Ej: entrá a la tienda oficial y decime el precio…', 'aria-label': 'Tarea para el agente' });
+  var nsend = el('button', { type: 'button', 'class': 'cxn-send', title: 'Enviar', 'aria-label': 'Enviar' });
+  nsend.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  nbox.appendChild(nq); nbox.appendChild(nsend);
+  var nfoot = el('div', { 'class': 'cxn-cfoot' }), nfootL = el('div', { 'class': 'cxn-foot' }), nmsg = el('small', {}, 'Navega por usted y le pregunta antes de hacer algo importante.'), nhint = el('small', {}, 'Enter envía · Shift+Enter salta de línea');
+  nfootL.innerHTML = '<i></i>'; nfootL.appendChild(nmsg); nfoot.appendChild(nfootL); nfoot.appendChild(nhint);
+  ncomp.appendChild(nchips); ncomp.appendChild(nbox); ncomp.appendChild(nfoot);
+  nmain.appendChild(nscreen); nmain.appendChild(nask); nmain.appendChild(nres); nmain.appendChild(ncomp);
+  nbody.appendChild(nside); nbody.appendChild(nmain); nwin.appendChild(nbar); nwin.appendChild(nbody); ncov.appendChild(nwin); document.body.appendChild(ncov);
+  var nbusy = false, nctl = null, naskId = null, nlibre = false;
+  function nalto() { nq.style.height = 'auto'; nq.style.height = Math.min(120, nq.scrollHeight) + 'px'; }
+  function nlinea(t, tipo) { nlog.appendChild(el('div', { 'class': 'cxn-line' + (tipo ? ' ' + tipo : '') }, t)); nlog.scrollTop = nlog.scrollHeight; }
+  function npantalla(foto) { if (!foto) return; nshot.src = foto; nshot.style.display = 'block'; nph.style.display = 'none'; }
+  function nurlTag(t) { if (!t) return; nurl.textContent = t; nurl.classList.add('on'); }
+  function naskOcultar() { nask.classList.remove('on'); }
+  function nresultado(t, tipo) { nres.textContent = t; nres.className = 'cxn-res on' + (tipo === 'err' ? ' err' : ''); }
+  function nrefrescar() { nsend.disabled = nbusy; nq.disabled = nbusy; noksend.disabled = nbusy; nnew.disabled = nbusy; nfootL.className = 'cxn-foot' + (nbusy ? ' busy' : ''); nlibre = false; }
+  function nrecibir(e) {
+    if (!e || !e.type) return;
+    if (e.type === 'step') {
+      var t = String(e.texto || '');
+      if (e.accion === 'abrir' && /^PC en la nube lista|^Abriendo/.test(t)) nurlTag(t);
+      nlinea((e.n ? 'Paso ' + e.n + ' · ' : '') + t, e.accion === 'pc' ? 'pc' : (e.accion === 'preguntar' ? 'ask' : ''));
+    }
+    else if (e.type === 'shot') npantalla(e.foto);
+    else if (e.type === 'ask') { naskId = e.id; naskq.textContent = String(e.texto || ''); nans.value = ''; nask.classList.add('on'); nlinea('Calex pregunta: ' + String(e.texto || ''), 'ask'); try { nans.focus(); } catch (x) {} }
+    else if (e.type === 'ask_ok') { naskOcultar(); naskId = null; nlinea('Respuesta enviada: ' + String(e.texto || '').slice(0, 90), 'ok'); }
+    else if (e.type === 'ask_timeout') { naskOcultar(); naskId = null; nlinea('No llegó su respuesta a tiempo.', 'w'); }
+    else if (e.type === 'pc') {
+      if (e.estado === 'sin-pc') nlinea('Su PC no está autorizada para recibir encargos. Abra «Calex en su PC» en Windows y toque «Autorizar esta computadora».', 'w');
+      else nlinea('Pedido a su PC: ' + (e.app ? 'abrir ' + e.app : '') + (e.app && e.texto ? ' y ' : '') + (e.texto ? 'escribir «' + e.texto + '»' : '') + '. Confirme en la ventana de su PC.', 'pc');
+    }
+    else if (e.type === 'pc_estado') {
+      if (e.estado === 'listo') nlinea('Su PC lo hizo' + (e.resultado ? ': ' + e.resultado : '') + '.', 'ok');
+      else if (e.estado === 'rechazado') nlinea('Usted no lo permitió en su PC; no se hizo.', 'w');
+      else nlinea('No se confirmó a tiempo en su PC; no se hizo.', 'w');
+    }
+    else if (e.type === 'token') nresultado(String(e.text || ''), '');
+    else if (e.type === 'error') nresultado(String(e.text || 'Hubo un problema.'), 'err');
+    else if (e.type === 'done') nlinea('Tarea terminada.', 'ok');
+  }
+  function nevento(bloque) { bloque.split('\n').forEach(function (l) { if (l.indexOf('data:') !== 0) return; var e; try { e = JSON.parse(l.slice(5)); } catch (x) { return; } nrecibir(e); }); }
+  function nlimpiar() { nlog.textContent = ''; nlog.appendChild(el('div', { 'class': 'cxn-vacio' }, 'Sin pasos todavía.')); nshot.style.display = 'none'; nshot.removeAttribute('src'); nph.style.display = 'flex'; nurl.classList.remove('on'); naskOcultar(); naskId = null; nres.className = 'cxn-res'; nres.textContent = ''; }
+  function nenviar() {
+    var texto = nq.value.trim(); if (!texto || nbusy) return;
+    nbusy = true; nrefrescar(); nq.value = ''; nalto(); nlimpiar(); nlog.textContent = '';
+    nlinea('Usted: ' + texto, 'u'); nlive.classList.add('on'); nresultado('', ''); nres.className = 'cxn-res';
+    var ini = Date.now();
+    nctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    fetch('/agente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: texto }), signal: nctl ? nctl.signal : undefined })
+      .then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || ('error ' + r.status)); });
+        var rd = r.body.getReader(), dec = new TextDecoder(), buf = '';
+        function paso() {
+          return rd.read().then(function (x) {
+            if (x.done) { if (buf.indexOf('data:') === 0) nevento(buf); return; }
+            buf += dec.decode(x.value, { stream: true });
+            var i; while ((i = buf.indexOf('\n\n')) >= 0) { nevento(buf.slice(0, i)); buf = buf.slice(i + 2); }
+            if (!nlibre) { nlibre = true; nmsg.textContent = 'Trabajando en la PC en la nube…'; }
+            return paso();
+          });
+        }
+        return paso();
+      })
+      .catch(function (e) {
+        if (e && e.name === 'AbortError') nlinea('Tarea detenida.', 'w');
+        else nresultado('No se pudo iniciar el agente (' + ((e && e.message) || 'error') + ').', 'err');
+      })
+      .then(function () { nbusy = false; nctl = null; naskOcultar(); naskId = null; nmsg.textContent = 'Navega por usted y le pregunta antes de hacer algo importante.'; nlive.classList.remove('on'); nrefrescar(); });
+  }
+  function nresponder() {
+    var t = nans.value.trim(); if (!t || !naskId) return;
+    noksend.disabled = true;
+    api('/agente/responder', 'POST', { id: naskId, texto: t }).then(function () { nans.value = ''; naskOcultar(); naskId = null; noksend.disabled = false; nans.focus(); })
+      .catch(function (e) { noksend.disabled = false; nlinea('No se pudo enviar la respuesta: ' + e.message, 'w'); });
+  }
+  function abrirAgente() {
+    if (cwin.classList.contains('on')) cerrarCode();
+    ncov.classList.add('on'); nwin.classList.add('on'); nwin.classList.remove('cxn-out');
+    if (!nlog.firstChild) nlimpiar();
+    nrefrescar();
+    try { nq.focus(); } catch (e) {}
+  }
+  function cerrarAgente() {
+    if (!nwin.classList.contains('on')) return;
+    if (nctl) { try { nctl.abort(); } catch (e) {} }
+    nwin.classList.add('cxn-out');
+    setTimeout(function () { nwin.classList.remove('on'); nwin.classList.remove('cxn-out'); ncov.classList.remove('on'); nlive.classList.remove('on'); }, 120);
+  }
+  nsend.onclick = nenviar; noksend.onclick = nresponder;
+  nnew.onclick = function () { if (!nbusy) { nlimpiar(); nlinea('Nueva tarea. ¿Qué quiere que haga?', ''); } };
+  nq.oninput = nalto;
+  nq.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); nenviar(); } };
+  nans.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); nresponder(); } };
+  nclose.onclick = cerrarAgente;
+  ncov.onclick = function (e) { if (e.target === ncov) cerrarAgente(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nwin.classList.contains('on')) cerrarAgente(); });
+  var nbtn = boton('Agent', 286, abrirAgente); nbtn.classList.add('cxn-pill');
+  window.abrirAgente = abrirAgente; window.cerrarAgente = cerrarAgente;
+  nlimpiar();
 })();
 
 /* los accesos (Guíame, Tareas, Editor) van en una fila propia sobre la caja de texto: flotando tapaban el contenido y el botón Live */

@@ -522,6 +522,31 @@ try {
     const sin = await post("/pc/ia/chat/completions", { messages: [{ role: "user", content: "hola" }] });
     t("dot: usa los modelos Zyra en formato compatible", r.status === 200 && /"delta":\{"content":"Hola "\}/.test(tx) && /\[DONE\]/.test(tx), r.status + " " + tx.slice(0, 200));
     t("dot: sin autorización no responde", sin.status === 401); }
+  // Agente: PC en la nube, respuestas del usuario y encargos a la PC vinculada
+  { db.exec("DELETE FROM hits"); const ck = await guest(), token = ck.replace(/^dot_session=/, "").split(";")[0];
+    const uid = db.prepare("SELECT user_id FROM sessions WHERE h=?").get((await import("node:crypto")).createHash("sha256").update(token).digest("hex")).user_id;
+    t("agente: pide sesión", (await post("/agente", { message: "entrá a example.com" })).status === 401);
+    t("agente: pide qué hacer", (await post("/agente", { message: " " }, ck)).status === 400);
+    const r = await post("/agente", { message: "entrá a example.com y decime qué hay" }, ck), tx = await r.text(), ev = tx.split("\n\n").filter(Boolean).map((l) => JSON.parse(l.slice(5)));
+    t("agente: sin navegador en la nube avisa con claridad y no rompe", r.status === 200 && ev.some((e) => e.type === "error" && /PC en la nube no está disponible/.test(e.text)) && ev.at(-1).type === "done", tx.slice(0, 200));
+    const rid = "ab".repeat(16); db.prepare("INSERT INTO agente_resp(id,user_id,texto,ts) VALUES(?,?,?,?)").run(rid, uid, "", 0);
+    const otro = await guest(), m = await post("/agente/responder", { id: rid, texto: "123456" }, ck), ajeno = await post("/agente/responder", { id: rid, texto: "999" }, otro), malo = await post("/agente/responder", { id: "x", texto: "1" }, ck);
+    t("agente: el usuario responde y queda guardado solo para su cuenta", m.status === 200 && ajeno.status === 404 && malo.status === 400 && db.prepare("SELECT texto FROM agente_resp WHERE id=?").get(rid).texto === "123456", m.status + " " + ajeno.status + " " + malo.status);
+    // encargos a la PC: la PC vinculada retira uno por vez, el usuario decide en su PC y la nube se entera
+    const ck2 = await guest(), code = "9f".repeat(32), token2 = ck2.replace(/^dot_session=/, "").split(";")[0];
+    const uid2 = db.prepare("SELECT user_id FROM sessions WHERE h=?").get((await import("node:crypto")).createHash("sha256").update(token2).digest("hex")).user_id;
+    await post("/pc/vincular", { code }, ck2);
+    const cid = "cd".repeat(16); db.prepare("INSERT INTO pc_cmds(id,user_id,tipo,app,texto,estado,creado) VALUES(?,?,?,?,?,?,?)").run(cid, uid2, "abrir", "WhatsApp", "", "pendiente", Date.now());
+    const sinPc = await post("/pc/cmd/pedir", {}), ajenoPc = await post("/pc/cmd/pedir", {}, null, { Authorization: "Bearer " + "00".repeat(32) });
+    const p1 = await (await post("/pc/cmd/pedir", {}, null, { Authorization: "Bearer " + code })).json(), p2 = await (await post("/pc/cmd/pedir", {}, null, { Authorization: "Bearer " + code })).json();
+    t("encargos: pide autorización de la PC y entrega cada encargo una sola vez", sinPc.status === 401 && ajenoPc.status === 401 && p1.id === cid && p1.tipo === "abrir" && p1.app === "WhatsApp" && p2.id === null, JSON.stringify([p1, p2]));
+    const l1 = await post("/pc/cmd/listo", { id: cid, ok: true, resultado: "Se abrió WhatsApp" }, null, { Authorization: "Bearer " + code }), est = db.prepare("SELECT estado, resultado FROM pc_cmds WHERE id=?").get(cid);
+    t("encargos: la PC informa el resultado y queda registrado", l1.status === 200 && est.estado === "listo" && /WhatsApp/.test(est.resultado), JSON.stringify(est));
+    // el agente (simulado) usa la PC vinculada: crea el encargo y espera; aquí se responde como si la PC lo hubiera hecho
+    const cmdId = "ef".repeat(16); db.prepare("INSERT INTO pc_cmds(id,user_id,tipo,app,texto,estado,creado) VALUES(?,?,?,?,?,?,?)").run(cmdId, uid2, "escribir", "", "hola", "pendiente", Date.now());
+    db.prepare("UPDATE pc_cmds SET estado='listo', resultado='Escrito' WHERE id=?").run(cmdId);
+    const pl = await (await post("/pc/cmd/pedir", {}, null, { Authorization: "Bearer " + code })).json();
+    t("encargos: lo ya resuelto no se vuelve a entregar", pl.id === null, JSON.stringify(pl)); }
 } catch (e) { t("excepción", false, e.stack); }
 // guía y editor: solo responden
 { db.exec("DELETE FROM hits"); const ck = await guest();

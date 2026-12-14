@@ -58,6 +58,7 @@ static class Ventanas
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   public static void AlFrente(IntPtr h) { SetForegroundWindow(h); }
   public static bool EstaAlFrente(IntPtr h) { return GetForegroundWindow() == h; }
+  public static IntPtr AlfrenteActual() { return GetForegroundWindow(); }
   // foto de esa ventana solamente, aunque esté tapada
   public static byte[] Foto(IntPtr h)
   {
@@ -343,5 +344,129 @@ class ControlPC : Window
       if (!primero) return;
       new Application().Run(new ControlPC());
     }
+  }
+}
+
+// Encargos del agente de la nube a esta PC: pide abrir una aplicación o escribir un texto, y aquí SIEMPRE se le pregunta al usuario.
+// Nada se hace solo: cada encargo se muestra con lo que haría y la persona decide. Las aplicaciones y ventanas prohibidas siguen bloqueadas.
+static class Encargos
+{
+  const string Casa = "https://calex.federicoreta773.workers.dev";
+  static Thread hilo;
+  public static void Iniciar() { if (hilo != null) return; hilo = new Thread(Bucle) { IsBackground = true }; hilo.Start(); }
+  static string S(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v != null ? v.ToString() : ""; }
+  static Dictionary<string, object> Llamar(string ruta, string codigo, object cuerpo, int espera)
+  {
+    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+    JavaScriptSerializer js = new JavaScriptSerializer();
+    HttpWebRequest r = (HttpWebRequest)WebRequest.Create(Casa + ruta); r.Method = "POST"; r.ContentType = "application/json"; r.Headers["Authorization"] = "Bearer " + codigo; r.Timeout = espera; r.AllowAutoRedirect = false;
+    byte[] b = Encoding.UTF8.GetBytes(js.Serialize(cuerpo)); using (Stream s = r.GetRequestStream()) s.Write(b, 0, b.Length);
+    try { using (var p = r.GetResponse()) using (var l = new StreamReader(p.GetResponseStream(), Encoding.UTF8)) return js.Deserialize<Dictionary<string, object>>(l.ReadToEnd()); }
+    catch (WebException e) { var p = e.Response as HttpWebResponse; if (p != null) { using (p) using (var l = new StreamReader(p.GetResponseStream(), Encoding.UTF8)) { try { return js.Deserialize<Dictionary<string, object>>(l.ReadToEnd()); } catch { } } } return null; }
+  }
+  static void Bucle()
+  {
+    while (true)
+    {
+      try
+      {
+        string codigo = null; try { codigo = ControlPC.Codigo(false); } catch { }
+        if (codigo == null) { Thread.Sleep(12000); continue; }
+        var j = Llamar("/pc/cmd/pedir", codigo, new { }, 20000);
+        string id = S(j, "id");
+        if (id.Length == 0) { Thread.Sleep(3500); continue; }
+        string tipo = S(j, "tipo"), app = S(j, "app"), texto = S(j, "texto"), res = ""; bool ok = false;
+        if (tipo != "abrir" && tipo != "escribir" && tipo != "abrir_escribir") res = "No entiendo ese encargo.";
+        else
+        {
+          string detalle = "Calex (desde la nube) le pide:\n\n"
+            + (app.Length > 0 && tipo != "escribir" ? "• Abrir la aplicación «" + app + "» en esta PC.\n" : "")
+            + (texto.Length > 0 ? "• Escribir en su ventana, tal cual: «" + texto + "»\n" : "")
+            + "\nNo se escribe ninguna contraseña ni se toca dinero, bancos o ajustes del sistema. Si no quiere, elija No.";
+          bool si = Confirmar("Calex quiere usar esta PC", detalle);
+          if (!si) res = "El usuario no lo permitió.";
+          else { try { res = Ejecutar(tipo, app, texto); ok = true; } catch (Exception e) { res = e.Message; } }
+        }
+        Llamar("/pc/cmd/listo", codigo, new { id = id, ok = ok, resultado = res }, 15000);
+      }
+      catch { Thread.Sleep(8000); }
+    }
+  }
+  static bool Confirmar(string titulo, string detalle)
+  {
+    bool? r = null;
+    Thread th = new Thread(delegate () { try { var w = new VentanaEncargo(titulo, detalle); r = w.ShowDialog(); } catch { r = false; } });
+    th.SetApartmentState(ApartmentState.STA); th.IsBackground = true; th.Start(); th.Join();
+    return r == true;
+  }
+  static string Llano(string s) { return new string((s ?? "").ToLowerInvariant().Normalize(NormalizationForm.FormD).Where(c => char.IsLetterOrDigit(c) || c == ' ').ToArray()).Trim(); }
+  static string Ejecutar(string tipo, string app, string texto)
+  {
+    string res = "";
+    Thread th = new Thread(delegate ()
+    {
+      try
+      {
+        if (tipo == "abrir" || tipo == "abrir_escribir")
+        {
+          var encontrada = Ventanas.BuscarApp(app);
+          if (encontrada.Value == null) { res = "No encontré una aplicación que pueda abrir llamada «" + app + "»."; return; }
+          var antes = Ventanas.Lista();
+          Ventanas.AbrirApp(encontrada.Value);
+          res = "Se abrió «" + encontrada.Key + "».";
+          Thread.Sleep(3800);
+          if (texto.Length > 0)
+          {
+            Destino nueva = Ventanas.Nueva(antes);
+            if (nueva == null) { res += " No apareció una ventana nueva donde escribir."; return; }
+            EscribirEn(nueva.H, texto); res += " Se escribió el texto en «" + nueva.Titulo + "».";
+          }
+          return;
+        }
+        // escribir en una ventana que ya está abierta: la que coincida con la aplicación pedida o, si no, la que está al frente
+        IntPtr h = IntPtr.Zero;
+        foreach (var d in Ventanas.Lista()) if (app.Length == 0 || Llano(d.Titulo).Contains(Llano(app))) { h = d.H; break; }
+        if (h == IntPtr.Zero) h = Ventanas.AlfrenteActual();
+        if (h == IntPtr.Zero || !Ventanas.Permitida(h)) { res = "No encontré una ventana permitida donde escribir."; return; }
+        EscribirEn(h, texto); res = "Se escribió el texto.";
+      }
+      catch (Exception e) { res = "Falló: " + e.Message; }
+    });
+    th.SetApartmentState(ApartmentState.STA); th.IsBackground = true; th.Start(); th.Join();
+    return res;
+  }
+  static void EscribirEn(IntPtr h, string texto)
+  {
+    Ventanas.AlFrente(h); Thread.Sleep(650);
+    if (!Ventanas.EstaAlFrente(h)) throw new Exception("No pude traer la ventana al frente.");
+    System.Windows.Forms.Clipboard.SetText(texto);
+    System.Windows.Forms.SendKeys.SendWait("^v");
+    Thread.Sleep(450);
+  }
+}
+
+class VentanaEncargo : Window
+{
+  public VentanaEncargo(string titulo, string detalle)
+  {
+    Title = titulo; Width = 450; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.CenterScreen; Topmost = true; ResizeMode = ResizeMode.NoResize;
+    Background = UI.B(255, 14, 17, 28); Foreground = Brushes.White; FontFamily = UI.Letra;
+    StackPanel s = new StackPanel { Margin = new Thickness(22) };
+    s.Children.Add(UI.T(titulo, 19, Brushes.White, FontWeights.Bold));
+    TextBlock d = UI.T(detalle, 13.5, UI.B(230, 255, 255, 255), FontWeights.Normal); d.TextWrapping = TextWrapping.Wrap; d.LineHeight = 20; d.TextTrimming = TextTrimming.None; d.Margin = new Thickness(0, 10, 0, 6); s.Children.Add(d);
+    s.Children.Add(UI.T("Si no responde, esta ventana se cierra sola a los 70 segundos y no se hace nada.", 11.5, UI.B(170, 255, 255, 255), FontWeights.Normal));
+    StackPanel bs = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+    Button no = Boton("No", false), si = Boton("Permitir", true); si.Margin = new Thickness(10, 0, 0, 0);
+    no.Click += delegate { DialogResult = false; }; si.Click += delegate { DialogResult = true; };
+    bs.Children.Add(no); bs.Children.Add(si); s.Children.Add(bs); Content = s;
+    System.Windows.Threading.DispatcherTimer t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(70) };
+    t.Tick += delegate { t.Stop(); try { DialogResult = false; } catch { Close(); } }; t.Start();
+    Loaded += delegate { Activate(); si.Focus(); };
+  }
+  static Button Boton(string t, bool fuerte)
+  {
+    Button b = new Button { Content = t, Foreground = Brushes.White, FontSize = 13.5, Cursor = Cursors.Hand };
+    FrameworkElementFactory f = new FrameworkElementFactory(typeof(Border)); f.SetValue(Border.CornerRadiusProperty, new CornerRadius(18)); f.SetValue(Border.BackgroundProperty, fuerte ? UI.B(255, 56, 108, 240) : UI.B(48, 255, 255, 255)); f.SetValue(Border.PaddingProperty, new Thickness(18, 9, 18, 9));
+    f.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter))); b.Template = new ControlTemplate(typeof(Button)) { VisualTree = f }; return b;
   }
 }

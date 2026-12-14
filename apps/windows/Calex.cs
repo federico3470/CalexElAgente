@@ -16,8 +16,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("Calex")]
 [assembly: AssemblyProduct("Calex")]
-[assembly: AssemblyVersion("3.12.0.0")]
-[assembly: AssemblyFileVersion("3.12.0.0")]
+[assembly: AssemblyVersion("3.13.0.0")]
+[assembly: AssemblyFileVersion("3.13.0.0")]
 
 class Bandeja : Form
 {
@@ -77,7 +77,7 @@ static class Calex
   const string Home = "https://calex.federicoreta773.workers.dev";
   const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-  public const string Version = "3.12";
+  public const string Version = "3.13";
   public static Mutex Unico;
 
   // Descarga la versión nueva del sitio de Calex, comprueba su huella y reemplaza este programa. Siempre pregunta antes.
@@ -187,6 +187,7 @@ static class Calex
       if (!primero) return; // ya hay un Calex junto al reloj
       Application.EnableVisualStyles();
       Calex.Unico = unico;
+      Encargos.Iniciar(); // si esta PC está autorizada, atiende los encargos del agente (siempre con confirmación en pantalla)
       using (Bandeja b = new Bandeja())
       {
         System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(); t.Interval = 8000;
