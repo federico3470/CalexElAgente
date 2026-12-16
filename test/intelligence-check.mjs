@@ -1,0 +1,15 @@
+import {eligible,freeId,guard,discover} from "../src/intelligence.mjs";
+import assert from "node:assert/strict";
+const id="org/model:free",pricing={prompt:"0",completion:"0.00"};
+assert.ok(eligible({id,pricing}));
+for(const p of [undefined,{}, {...pricing,image:"0.1"},{...pricing,prompt:null},{...pricing,request:"-1"}])assert.ok(!eligible({id,pricing:p}));
+assert.ok(!freeId("org/model"));
+await assert.rejects(guard("org/model",{}));
+await assert.rejects(discover(async()=>({ok:false})));
+let calls=0;
+const mock=async()=>({ok:true,json:async()=>{calls++;return {data:[{id,pricing}]}}});
+await Promise.all([discover(mock),discover(mock)]);
+assert.equal(calls,1);
+await guard(id,{messages:[]});
+await assert.rejects(guard(id,{messages:[],tools:[{}]}));
+console.log("PASS precio, costo desconocido, catálogo caído, caché concurrente, herramientas");

@@ -2,7 +2,7 @@
 // Interfaz: primero la red (así llegan las actualizaciones) y, si no hay conexión, la copia guardada.
 // Recursos: se guardan una vez por versión y se sirven al instante; al cambiar V se renuevan solos.
 // Datos (charlas, perfil…): primero la red; sin conexión, lo último que se vio. Nunca se guarda nada de POST ni de otras webs.
-const V = "calex-v15";
+const V = "calex-v18";
 const SHELL = [
   "/", "/manifest.json", "/icon.svg", "/icon-180.png", "/icon-192.png", "/icon-512.png",
   "/aplicacion.css", "/aplicacion.js", "/obligatorio.js", "/material.js", "/ios.js", "/tvskins.js",

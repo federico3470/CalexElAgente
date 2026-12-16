@@ -6,7 +6,7 @@ Integración de Calex dentro de **Auralis OS 1.0 «Aurora»** (Arch Linux; sesio
 
 | Nivel | Qué agrega |
 | --- | --- |
-| **Ligera** | Ventana de Calex (`/`) y entrada «Calex» en aplicaciones. Recomendada para VM con pocos recursos. |
+| **Ligera** | Ventana de Calex (`/`) y entrada «Calex» en aplicaciones. Abre la conversación con navegación integrada. Recomendada para VM con pocos recursos. |
 | **Moderada** | Lo anterior + **Calex Asistente** (`/?assist=1&style=siri`), atajo `Super+Espacio` en GNOME y línea lista para `binds` de Niri. |
 | **Completa** | Lo anterior + **Calex Agent** (`/agente`), **Calex Tareas** (`/tareas`) y atajos `Super+Alt+A` / `Super+Alt+T` en GNOME (en Niri, las líneas del archivo KDL). |
 
@@ -57,6 +57,6 @@ No interactivo; ejecutar con `sudo`:
 
 - **Auth:** cookie de sesión `dot_session` de Calex; el perfil propio la conserva entre reinicios. El invitado se crea con «Entrar como invitado» en la propia app.
 - **Sin CORS:** Auralis OS no debe llamar a `/chat` desde otro origen; use siempre la ventana de Calex (mismo origen) o un proxy local.
-- **URLs usadas:** `/` (chat), `/?assist=1&style=siri` (asistente de voz), `/agente` (Agent), `/tareas` (tareas). Base configurable con `CALEX_URL=...`.
+- **URLs usadas:** `/` (conversación con navegación integrada), `/?assist=1&style=siri` (asistente de voz), `/agente` (misma conversación, acceso compatible) y `/tareas` (panel de tareas). Las dos últimas son páginas reales (responden HTML al navegador) además de la API. Base configurable con `CALEX_URL=...`.
 - **Límites de Calex:** chat 40 mensajes/min por usuario; Agent 12 tareas/hora y 10 pasos; conectores Composio 90 catálogo/min y 60 acciones/min.
 - Los atajos de GNOME por usuario se cargan con `gsettings` solo si el esquema `org.gnome.settings-daemon.plugins.media-keys` existe; si no, se omiten sin error.

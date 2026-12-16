@@ -75,7 +75,7 @@
     var vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no');
     var q = function (id) { return document.getElementById(id); };
     var tb = document.createElement('nav'); tb.id = 'tabbar'; tb.setAttribute('aria-label', 'Secciones');
-    tb.innerHTML = '<span class="tbp"><button type="button" data-t="chat" class="on"><i></i><span>Chat</span></button><button type="button" data-t="code"><i></i><span>Code</span></button><button type="button" data-t="agent"><i></i><span>Agent</span></button></span><span class="tbd" aria-hidden="true"></span><button type="button" data-t="arch"><i></i><span>Archivo</span></button><button type="button" data-t="fun"><i></i><span>Funciones</span></button><button type="button" data-t="set"><i></i><span>Ajustes</span></button>';
+    tb.innerHTML = '<span class="tbp"><button type="button" data-t="chat" class="on"><i></i><span>Chat</span></button><button type="button" data-t="code"><i></i><span>Code</span></button></span><span class="tbd" aria-hidden="true"></span><button type="button" data-t="arch"><i></i><span>Archivo</span></button><button type="button" data-t="fun"><i></i><span>Funciones</span></button><button type="button" data-t="set"><i></i><span>Ajustes</span></button>';
     document.body.appendChild(tb);
     var cur = function () { var b = tb.querySelector('.on'); return b ? b.dataset.t : 'chat'; };
     var on = function (t) { tb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); }); };
@@ -83,16 +83,16 @@
     tb.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var t = b.dataset.t, side = q('side');
       if (t !== 'code' && window.cerrarCode) window.cerrarCode();
-      if (t !== 'agent' && window.cerrarAgente) window.cerrarAgente();
+
       root.classList.toggle('code-on', t === 'code');
       if (t === 'chat') { if (side) side.classList.add('hide'); var ov = q('ov'); if (ov) ov.classList.remove('on'); var cn = q('cnov'); if (cn) cn.classList.remove('on'); if (window.closeFunciones) closeFunciones(); on('chat'); }
       else if (t === 'arch') { if (side) side.classList.toggle('hide'); on(side && !side.classList.contains('hide') ? 'arch' : 'chat'); }
       else if (t === 'fun') { if (side) side.classList.add('hide'); if (window.openFunciones) openFunciones(); on('fun'); }
       else if (t === 'code') { if (side) side.classList.add('hide'); var o2 = q('ov'); if (o2) o2.classList.remove('on'); if (window.closeFunciones) closeFunciones(); if (window.abrirCode) window.abrirCode(); on('code'); }
-      else if (t === 'agent') { if (side) side.classList.add('hide'); var o3 = q('ov'); if (o3) o3.classList.remove('on'); if (window.closeFunciones) closeFunciones(); if (window.abrirAgente) window.abrirAgente(); on('agent'); }
+
       else if (t === 'set') { if (side) side.classList.add('hide'); var bs = q('bs'); if (bs) bs.click(); on('set'); }
     });
-    setInterval(function () { var ov = q('ov'), side = q('side'), t = cur(), open = (ov && ov.classList.contains('on')) || dlg(), cw = document.querySelector('.cxc-win.on'), aw = document.querySelector('.cxn-win.on'); if (cw || aw) { root.classList.add('code-on'); root.classList.toggle('agent-on', !!aw && !cw); if (!open && t !== (aw && !cw ? 'agent' : 'code')) on(aw && !cw ? 'agent' : 'code'); return; } root.classList.remove('code-on', 'agent-on'); if (open) return; if (t === 'code' || t === 'agent') on('chat'); else if (t === 'set' || t === 'fun') on('chat'); else if (t === 'arch' && side && side.classList.contains('hide')) on('chat'); else if (t === 'chat' && side && !side.classList.contains('hide') && innerWidth < 900) on('arch'); }, 500);
+    setInterval(function () { var ov = q('ov'), side = q('side'), t = cur(), open = (ov && ov.classList.contains('on')) || dlg(), cw = document.querySelector('.cxc-win.on'); if (cw) { root.classList.add('code-on'); if (!open && t !== 'code') on('code'); return; } root.classList.remove('code-on', 'agent-on'); if (open) return; if (t === 'code' || t === 'agent') on('chat'); else if (t === 'set' || t === 'fun') on('chat'); else if (t === 'arch' && side && side.classList.contains('hide')) on('chat'); else if (t === 'chat' && side && !side.classList.contains('hide') && innerWidth < 900) on('arch'); }, 500);
     if (window.visualViewport) { var base = visualViewport.height; visualViewport.addEventListener('resize', function () { var kb = visualViewport.height < base * .75; root.classList.toggle('kb', kb); if (!kb) base = Math.max(base, visualViewport.height); }); }
     var sp = document.createElement('div'); sp.id = 'appsplash'; sp.innerHTML = '<img src="/icon-192.png" alt=""><b>CALEX</b>'; document.body.appendChild(sp);
     var hide = function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 700); };

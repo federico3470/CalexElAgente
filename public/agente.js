@@ -54,7 +54,8 @@
     var hm = ($('cxa-h').value || '08:00').split(':'), d = new Date(); d.setHours(+hm[0], +hm[1], 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1);
     api('/tareas', 'POST', { que: $('cxa-q').value, cada: $('cxa-c').value, proxima: d.getTime() }).then(function () { $('cxa-q').value = ''; aviso('Programada para ' + cuando(d.getTime()) + '.'); cargar(); }, function (e) { aviso(e.message); });
   };
-  boton('Tareas', 154, function () { pt.classList.add('on'); cargar(); });
+  function abrirTareas() { pt.classList.add('on'); cargar(); }
+  boton('Tareas', 154, abrirTareas);
 
   /* ---------- editor al costado ---------- */
   var pe = panel('Editor'), antes = [];
@@ -641,18 +642,19 @@
     + 'html body:not(#_) .cxn-win.on{animation:cxnIn .18s ease both}@keyframes cxnIn{from{opacity:0}to{opacity:1}}'
     + 'html body:not(#_) .cxn-win.cxn-out{animation:cxnOut .12s ease forwards}@keyframes cxnOut{to{opacity:0}}';
   document.head.appendChild(nstyle);
-  var ncov = el('div', { 'class': 'cxn-ov' }), nwin = el('div', { 'class': 'cxn-win', role: 'dialog', 'aria-label': 'Agent' });
+  var nwin = el('section', { 'class': 'cxn-win', 'aria-label': 'Navegación web' });
   var nbar = el('div', { 'class': 'cxn-bar' });
-  nbar.innerHTML = '<div class="cxn-tt"><b>Agent</b><span>PC en la nube</span></div><span class="cxn-live"><i></i>EN VIVO</span><div class="cxn-sp"></div>';
-  var nlive = nbar.querySelector('.cxn-live'), nnew = el('button', { type: 'button' }, 'Nueva'), nclose = el('button', { type: 'button' }, 'Cerrar');
-  nbar.appendChild(nnew); nbar.appendChild(nclose);
+  var nlive = el('span', { 'class':'cxn-live' }, 'En curso');
+  var nnew = el('button', {type:'button'}, 'Detener'), nclose = el('button', {type:'button'}, 'Minimizar');
+  var expand = el('button', {type:'button'}, 'Ampliar');
+  nbar.append(nlive,el('div',{'class':'cxn-sp'}),nnew,expand,nclose);
   var nbody = el('div', { 'class': 'cxn-body' }), nside = el('aside', { 'class': 'cxn-side' }), nmain = el('section', { 'class': 'cxn-main' });
   nside.appendChild(el('div', { 'class': 'cxn-slabel' }, 'Actividad'));
   var nlog = el('div', { 'class': 'cxn-log' });
   nside.appendChild(nlog);
   nside.appendChild(el('div', { 'class': 'cxn-pcinfo' }, 'Si el agente necesita abrir una app en su PC (por ejemplo WhatsApp) o escribir un código, usted lo confirma en su computadora. Nunca se hace nada en su PC sin su permiso.'));
   var nscreen = el('div', { 'class': 'cxn-screen' });
-  var nph = el('div', { 'class': 'cxn-ph' }); nph.innerHTML = 'La PC en la nube está lista.<br><small>Escriba abajo qué quiere que haga: navegar, buscar, completar algo, averiguar un dato…</small>';
+  var nph = el('div', { 'class': 'cxn-ph' });
   var nshot = el('img', { 'class': 'cxn-shot', alt: 'Pantalla de la PC en la nube' });
   var nurl = el('div', { 'class': 'cxn-url' });
   nscreen.appendChild(nph); nscreen.appendChild(nshot); nscreen.appendChild(nurl);
@@ -674,24 +676,54 @@
   nfootL.innerHTML = '<i></i>'; nfootL.appendChild(nmsg); nfoot.appendChild(nfootL); nfoot.appendChild(nhint);
   ncomp.appendChild(nchips); ncomp.appendChild(nbox); ncomp.appendChild(nfoot);
   nmain.appendChild(nscreen); nmain.appendChild(nask); nmain.appendChild(nres); nmain.appendChild(ncomp);
-  nbody.appendChild(nside); nbody.appendChild(nmain); nwin.appendChild(nbar); nwin.appendChild(nbody); ncov.appendChild(nwin); document.body.appendChild(ncov);
-  var nbusy = false, nctl = null, naskId = null, nlibre = false;
+  nbody.appendChild(nside); nbody.appendChild(nmain); nwin.appendChild(nbar); nwin.appendChild(nbody);
+  nstyle.textContent += 'html body:not(#_) #log .cxn-win{position:relative;inset:auto;display:flex;flex:none;z-index:auto;width:100%;max-width:850px;height:clamp(280px,50vh,520px);margin:12px auto;box-sizing:border-box;border-radius:16px;animation:none}#log .cxn-comp,#log .cxn-pcinfo{display:none!important}html body:not(#_) #log .cxn-win.folded{height:auto}#log .folded .cxn-body{display:none}html body:not(#_) #log .cxn-win.wide{position:fixed;inset:2vh 2vw;width:96vw;height:96vh;max-width:none;margin:0;z-index:100}#log .cxn-bar{flex-wrap:wrap}#log .cxn-bar button{font-size:12px}';
+  nph.textContent = 'Esperando la primera captura…';
+  var inlineReply;
+  function displayTask(text) {
+    var host = $('log');
+    if(host.querySelector('.empty')) host.textContent='';
+    var line = el('div',{'class':'m u'},text); line.dataset.raw=text;
+    inlineReply=el('div',{'class':'m a','aria-live':'polite'});
+    nwin.classList.remove('folded','wide'); nclose.textContent='Minimizar'; expand.textContent='Ampliar';
+    host.append(line,nwin,inlineReply); host.scrollTop=host.scrollHeight;
+  }
+
+  var nbusy = false, nctl = null, naskId = null, nlibre = false, ncloseT = 0;
+  var nctx = [], npregunta = '', nrespuesta = '';
+  function ctxClave() { try { return 'calex-agent-ctx:' + ((typeof AUTH !== 'undefined' && AUTH && AUTH.user && AUTH.user.id) || ''); } catch (e) { return 'calex-agent-ctx'; } }
+  function ctxLeer() { try { var g = JSON.parse(sessionStorage.getItem(ctxClave()) || '[]'); return Array.isArray(g) ? g.filter(function (x) { return x && typeof x.content === 'string' && x.content && (x.role === 'user' || x.role === 'assistant'); }).slice(-4) : []; } catch (e) { return []; } }
+  function ctxGuardar() { try { sessionStorage.setItem(ctxClave(), JSON.stringify(nctx.slice(-4))); } catch (e) {} }
+  // lo que se habló antes (chat o tareas anteriores del agente) para entender «eso», «ahí», «lo mismo»
+  function contextoChat() {
+    var arr = window.calexConversation ? [] : ctxLeer().slice(-4);
+    try {
+      var nodos = document.querySelectorAll('#log .m');
+      Array.prototype.slice.call(nodos).slice(-6).forEach(function (n) {
+        var t = String((n.dataset && n.dataset.raw) || n.innerText || '').replace(/\s+/g, ' ').trim();
+        if (t) arr.push({ role: n.classList.contains('u') ? 'user' : 'assistant', content: t.slice(0, 600) });
+      });
+    } catch (e) {}
+    return arr.slice(-8);
+  }
   function nalto() { nq.style.height = 'auto'; nq.style.height = Math.min(120, nq.scrollHeight) + 'px'; }
   function nlinea(t, tipo) { nlog.appendChild(el('div', { 'class': 'cxn-line' + (tipo ? ' ' + tipo : '') }, t)); nlog.scrollTop = nlog.scrollHeight; }
   function npantalla(foto) { if (!foto) return; nshot.src = foto; nshot.style.display = 'block'; nph.style.display = 'none'; }
   function nurlTag(t) { if (!t) return; nurl.textContent = t; nurl.classList.add('on'); }
   function naskOcultar() { nask.classList.remove('on'); }
   function nresultado(t, tipo) { nres.textContent = t; nres.className = 'cxn-res on' + (tipo === 'err' ? ' err' : ''); }
-  function nrefrescar() { nsend.disabled = nbusy; nq.disabled = nbusy; noksend.disabled = nbusy; nnew.disabled = nbusy; nfootL.className = 'cxn-foot' + (nbusy ? ' busy' : ''); nlibre = false; }
+  function nrefrescar() { nsend.disabled = nbusy; nq.disabled = nbusy; noksend.disabled = !naskId; nnew.hidden = !nbusy; nfootL.className = 'cxn-foot' + (nbusy ? ' busy' : ''); nlibre = false; }
   function nrecibir(e) {
     if (!e || !e.type) return;
-    if (e.type === 'step') {
+    if (e.type === 'chat' && inlineReply && inlineReply.isConnected && window.calexConversation) window.calexConversation.saved(e.id);
+    else if (e.type === 'history_error') nlinea('No se pudo guardar este resultado en el historial.', 'w');
+    else if (e.type === 'step') {
       var t = String(e.texto || '');
-      if (e.accion === 'abrir' && /^PC en la nube lista|^Abriendo/.test(t)) nurlTag(t);
+      if (e.accion === 'abrir' && /^PC en la nube lista|^Abriendo/.test(t)) nurlTag(t.replace(/^PC en la nube lista · |^Abriendo /,''));
       nlinea((e.n ? 'Paso ' + e.n + ' · ' : '') + t, e.accion === 'pc' ? 'pc' : (e.accion === 'preguntar' ? 'ask' : ''));
     }
     else if (e.type === 'shot') npantalla(e.foto);
-    else if (e.type === 'ask') { naskId = e.id; naskq.textContent = String(e.texto || ''); nans.value = ''; nask.classList.add('on'); nlinea('Calex pregunta: ' + String(e.texto || ''), 'ask'); try { nans.focus(); } catch (x) {} }
+    else if (e.type === 'ask') { nwin.classList.remove('folded'); nclose.textContent='Minimizar'; naskId = e.id; noksend.disabled = false; naskq.textContent = String(e.texto || ''); nans.value = ''; nask.classList.add('on'); nlinea('Calex pregunta: ' + String(e.texto || ''), 'ask'); try { nans.focus(); } catch (x) {} }
     else if (e.type === 'ask_ok') { naskOcultar(); naskId = null; nlinea('Respuesta enviada: ' + String(e.texto || '').slice(0, 90), 'ok'); }
     else if (e.type === 'ask_timeout') { naskOcultar(); naskId = null; nlinea('No llegó su respuesta a tiempo.', 'w'); }
     else if (e.type === 'pc') {
@@ -703,19 +735,21 @@
       else if (e.estado === 'rechazado') nlinea('Usted no lo permitió en su PC; no se hizo.', 'w');
       else nlinea('No se confirmó a tiempo en su PC; no se hizo.', 'w');
     }
-    else if (e.type === 'token') nresultado(String(e.text || ''), '');
+    else if (e.type === 'token') { nrespuesta = String(e.text || ''); nresultado(nrespuesta, ''); }
     else if (e.type === 'error') nresultado(String(e.text || 'Hubo un problema.'), 'err');
-    else if (e.type === 'done') nlinea('Tarea terminada.', 'ok');
+    else if (e.type === 'done') nlive.classList.remove('on');
   }
   function nevento(bloque) { bloque.split('\n').forEach(function (l) { if (l.indexOf('data:') !== 0) return; var e; try { e = JSON.parse(l.slice(5)); } catch (x) { return; } nrecibir(e); }); }
-  function nlimpiar() { nlog.textContent = ''; nlog.appendChild(el('div', { 'class': 'cxn-vacio' }, 'Sin pasos todavía.')); nshot.style.display = 'none'; nshot.removeAttribute('src'); nph.style.display = 'flex'; nurl.classList.remove('on'); naskOcultar(); naskId = null; nres.className = 'cxn-res'; nres.textContent = ''; }
-  function nenviar() {
-    var texto = nq.value.trim(); if (!texto || nbusy) return;
-    nbusy = true; nrefrescar(); nq.value = ''; nalto(); nlimpiar(); nlog.textContent = '';
+  function nlimpiar() { nlog.textContent = ''; nlog.appendChild(el('div', { 'class': 'cxn-vacio' }, 'Sin pasos todavía.')); nshot.style.display = 'none'; nshot.removeAttribute('src'); nph.textContent='Esperando la primera captura…'; nph.style.display = 'flex'; nurl.classList.remove('on'); naskOcultar(); naskId = null; nres.className = 'cxn-res'; nres.textContent = ''; }
+  function nenviar(textoForzado) {
+    var texto = String(textoForzado || nq.value || '').trim(); if (!texto || nbusy) return;
+    nbusy = true; nrefrescar(); if (!textoForzado) { nq.value = ''; nalto(); } nlimpiar(); nlog.textContent = '';
+    npregunta = texto; nrespuesta = '';
     nlinea('Usted: ' + texto, 'u'); nlive.classList.add('on'); nresultado('', ''); nres.className = 'cxn-res';
     var ini = Date.now();
     nctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    fetch('/agente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: texto }), signal: nctl ? nctl.signal : undefined })
+    var owner = ctxClave(), previous = contextoChat(); displayTask(texto);
+    fetch('/agente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: texto, contexto: previous, integrated: !!window.calexConversation, chatId: window.calexConversation?.current() }), signal: nctl ? nctl.signal : undefined })
       .then(function (r) {
         if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || ('error ' + r.status)); });
         var rd = r.body.getReader(), dec = new TextDecoder(), buf = '';
@@ -734,7 +768,17 @@
         if (e && e.name === 'AbortError') nlinea('Tarea detenida.', 'w');
         else nresultado('No se pudo iniciar el agente (' + ((e && e.message) || 'error') + ').', 'err');
       })
-      .then(function () { nbusy = false; nctl = null; naskOcultar(); naskId = null; nmsg.textContent = 'Navega por usted y le pregunta antes de hacer algo importante.'; nlive.classList.remove('on'); nrefrescar(); });
+      .then(function () {
+        if (!nshot.hasAttribute('src')) { nph.textContent='Sin captura disponible.'; if (!nwin.classList.contains('folded')) nclose.click(); }
+        if (inlineReply) {
+          inlineReply.textContent = nrespuesta || nres.textContent || 'La tarea se interrumpió sin un resultado confirmado.';
+          inlineReply.dataset.raw = inlineReply.textContent;
+          nres.classList.remove('on');
+          if(inlineReply.isConnected) inlineReply.scrollIntoView({block:'nearest'});
+        }
+        if (!window.calexConversation && ctxClave() === owner && npregunta && nrespuesta.trim()) { nctx = ctxLeer().concat([{ role: 'user', content: npregunta.slice(0, 600) }, { role: 'assistant', content: nrespuesta.trim().slice(0, 800) }]).slice(-4); ctxGuardar(); }
+        nbusy = false; nctl = null; naskOcultar(); naskId = null; nmsg.textContent = 'Navega por usted y le pregunta antes de hacer algo importante.'; nlive.classList.remove('on'); nrefrescar();
+      });
   }
   function nresponder() {
     var t = nans.value.trim(); if (!t || !naskId) return;
@@ -742,29 +786,46 @@
     api('/agente/responder', 'POST', { id: naskId, texto: t }).then(function () { nans.value = ''; naskOcultar(); naskId = null; noksend.disabled = false; nans.focus(); })
       .catch(function (e) { noksend.disabled = false; nlinea('No se pudo enviar la respuesta: ' + e.message, 'w'); });
   }
-  function abrirAgente() {
-    if (cwin.classList.contains('on')) cerrarCode();
-    ncov.classList.add('on'); nwin.classList.add('on'); nwin.classList.remove('cxn-out');
-    if (!nlog.firstChild) nlimpiar();
-    nrefrescar();
-    try { nq.focus(); } catch (e) {}
+  nnew.onclick = function(){ if(nctl) nctl.abort(); };
+  nclose.onclick = function(){
+    nwin.classList.remove('wide'); expand.textContent='Ampliar';
+    nclose.textContent=nwin.classList.toggle('folded')?'Mostrar':'Minimizar';
+  };
+  expand.onclick = function(){
+    nwin.classList.remove('folded'); nclose.textContent='Minimizar';
+    expand.textContent=nwin.classList.toggle('wide')?'Reducir':'Ampliar';
+  };
+  document.addEventListener('keydown',function(e){if(e.key==='Escape' && nwin.classList.contains('wide')) expand.click();});
+  noksend.onclick=nresponder;
+  nans.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();nresponder();}};
+  window.abrirTareas=abrirTareas;
+  var RUTA = location.pathname.replace(/\/+$/, '') || '/';
+  var EMBEBIDO = /[?&](assist|auto|tv)=/.test(location.search) || /CalexTV|CalexAuto/.test(navigator.userAgent) || document.body.classList.contains('tv') || document.body.classList.contains('assist');
+  var NAV_RE = /(?:^|[\s,.;:])(?:abr[ií]|abre|abr[ií]me|entr[aá]|entra|entr[aá]me|naveg[aá]|navega|and[aá]\s+a|ve\s+a|ve\s+al)(?=\s|$)/iu;
+  var DEST_RE = /(?:chrome|google|facebook|marketplace|mercado\s*libre|youtube|instagram|tiktok|whatsapp|amazon|wikipedia|twitter|x\.com|netflix|spotify|linkedin|github|gmail|p[aá]gina|sitio|web|navegador|https?:\/\/|www\.|[a-z0-9-]+\.(?:com|ar|net|org|gob|edu|io|app|tv)\b)/iu;
+  window.calexNavigationBusy = function(){ return nbusy; };
+  window.calexAgenteDirecto = function (texto) {
+    var t = String(texto || '').trim();
+    if (EMBEBIDO || !t || !(NAV_RE.test(t) || /(?:^|\s)(?:busc[aá]|busque|buscame|buscáme|visit[aá]|consult[aá])(?=\s)/iu.test(t)) || !DEST_RE.test(t)) return false;
+    if(nbusy) { nwin.scrollIntoView({block:'nearest'}); return false; } nenviar(t); return true;
+  };
+  function tapaAbierta() { var ids = ['lg', 'ob', 'wb', 'ov', 'cnov']; for (var i = 0; i < ids.length; i++) { var n = $(ids[i]); if (n && n.classList.contains('on')) return true; } return false; }
+  function listoParaAbrir() {
+    if (EMBEBIDO || tapaAbierta()) return false;
+    try {
+      if (typeof AUTH === 'undefined' || !AUTH || !AUTH.user) return false;
+      if (typeof nextMissing === 'function' && nextMissing()) return false;
+      if (typeof P === 'undefined' || !P || !P.name) return false;
+    } catch (e) { return false; }
+    return true;
   }
-  function cerrarAgente() {
-    if (!nwin.classList.contains('on')) return;
-    if (nctl) { try { nctl.abort(); } catch (e) {} }
-    nwin.classList.add('cxn-out');
-    setTimeout(function () { nwin.classList.remove('on'); nwin.classList.remove('cxn-out'); ncov.classList.remove('on'); nlive.classList.remove('on'); }, 120);
+  if (!EMBEBIDO && RUTA === '/tareas') {
+    var autoHecho = false, autoT = setInterval(function () {
+      if (autoHecho || !listoParaAbrir()) return;
+      autoHecho = true; clearInterval(autoT);
+      abrirTareas();
+    }, 350);
   }
-  nsend.onclick = nenviar; noksend.onclick = nresponder;
-  nnew.onclick = function () { if (!nbusy) { nlimpiar(); nlinea('Nueva tarea. ¿Qué quiere que haga?', ''); } };
-  nq.oninput = nalto;
-  nq.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); nenviar(); } };
-  nans.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); nresponder(); } };
-  nclose.onclick = cerrarAgente;
-  ncov.onclick = function (e) { if (e.target === ncov) cerrarAgente(); };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nwin.classList.contains('on')) cerrarAgente(); });
-  var nbtn = boton('Agent', 286, abrirAgente); nbtn.classList.add('cxn-pill');
-  window.abrirAgente = abrirAgente; window.cerrarAgente = cerrarAgente;
   nlimpiar();
 })();
 

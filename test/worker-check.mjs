@@ -30,6 +30,8 @@ const env = { DB, AI, ASSETS, DAILY_LIMIT: "5", WEB_SEARCH: "off", LEGAL_OWNER: 
 const realFetch = globalThis.fetch, chal = new Map(); const jwt = (p) => ["e30", btoa(JSON.stringify(p)).replace(/=+$/, ""), "s"].join(".");
 globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = [];
 globalThis.fetch = async (u, o = {}) => { const s = String(u);
+  // Tarifas ficticias para probar la selección de claves, sin contactar al proveedor.
+  if (s === "https://openrouter.ai/api/v1/models") return Response.json({data:["nvidia/nemotron-3.5-lightning:free","z-ai/glm-5.3:free","deepseek/deepseek-v4.1-flash-1017:free","anthropic/claude-haiku-5.5:free"].map(id=>({id,pricing:{prompt:"0",completion:"0"},supported_parameters:["tools"]}))});
   if (s.startsWith("https://openrouter.ai/")) { const b = JSON.parse(o.body); globalThis.__or.push({ auth: o.headers?.Authorization, model: b.model, stream: b.stream, max: b.max_tokens });
     if (globalThis.__orFail) return new Response(JSON.stringify({ error: { message: "Insufficient credits" } }), { status: globalThis.__orFail });
     if (b.stream) return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: "Respuesta " } }] }) + "\n\n: OPENROUTER PROCESSING\n\ndata: " + JSON.stringify({ choices: [{ delta: { content: "avanzada" } }] }) + "\n\ndata: [DONE]\n\n");
@@ -252,11 +254,15 @@ try {
   // ---- OpenRouter: una clave por proveedor, respaldo automático y el esfuerzo Rápido no gasta saldo ----
   { const g3 = await guest(); await post("/profile", { name: "Lu", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g3);
     const SP = JSON.stringify({ title: "Nodo", theme: { preset: "ocean", font: "sans", shader: "aurora" }, hero: { headline: "Tus finanzas, claras", sub: "x", cta: "Empezar" }, sections: [{ type: "features", title: "Todo en un lugar", items: [{ icon: "💳", title: "Gastos", text: "Sin planillas" }] }, { type: "contact", title: "Hablemos", lines: ["hola@nodo.example"] }] });
-    env.OPENROUTER_KEY_ZAI = "key-zai-3usd"; env.OPENROUTER_KEY_DEEPSEEK = "key-ds-2usd"; env.STUDIO_MODEL = "or:z-ai/glm-5.3"; env.OR_CHAT_MODEL = "or:deepseek/deepseek-v4.1-flash-1017";
+    env.OR_CHAT_MODEL="or:anthropic/claude-haiku-5.5"; env.OPENROUTER_KEY="test"; globalThis.__or=[];
+    await chat(g3,"explicame qué es el interés simple",{level:50});
+    t("un modelo pago configurado no recibe la conversación",globalThis.__or.length===0);
+    delete env.OPENROUTER_KEY;
+    env.OPENROUTER_KEY_ZAI = "key-zai-3usd"; env.OPENROUTER_KEY_DEEPSEEK = "key-ds-2usd"; env.STUDIO_MODEL = "or:z-ai/glm-5.3:free"; env.OR_CHAT_MODEL = "or:deepseek/deepseek-v4.1-flash-1017:free";
     globalThis.__specAI = SP; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; let r1 = await chat(g3, "Hacé una página web para mi app de finanzas Nodo", { level: 50 });
-    t("el diseño de la página se pide a GLM-5.3 por OpenRouter con la clave de Z.ai (tope propio)", globalThis.__or[0]?.auth === "Bearer key-zai-3usd" && globalThis.__or[0].model === "z-ai/glm-5.3" && r1.text.includes("Tus finanzas, claras"), JSON.stringify(globalThis.__or));
+    t("el diseño de la página se pide a GLM-5.3 por OpenRouter con la clave de Z.ai (tope propio)", globalThis.__or[0]?.auth === "Bearer key-zai-3usd" && globalThis.__or[0].model === "z-ai/glm-5.3:free" && r1.text.includes("Tus finanzas, claras"), JSON.stringify(globalThis.__or));
     globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; r1 = await chat(g3, "explicame qué es el interés compuesto", { level: 50 });
-    t("la charla avanzada va a DeepSeek 4.1 con la clave de DeepSeek (otro tope)", globalThis.__or[0]?.auth === "Bearer key-ds-2usd" && globalThis.__or[0].model === "deepseek/deepseek-v4.1-flash-1017" && globalThis.__or[0].stream && /Respuesta avanzada/.test(r1.text) && r1.model === "Zyra", JSON.stringify(globalThis.__or) + r1.model);
+    t("la charla avanzada va a DeepSeek 4.1 con la clave de DeepSeek (otro tope)", globalThis.__or[0]?.auth === "Bearer key-ds-2usd" && globalThis.__or[0].model === "deepseek/deepseek-v4.1-flash-1017:free" && globalThis.__or[0].stream && /Respuesta avanzada/.test(r1.text) && r1.model === "Zyra", JSON.stringify(globalThis.__or) + r1.model);
     globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; r1 = await chat(g3, "hola", { level: 10 });
     t("con esfuerzo Rápido no se gasta saldo de OpenRouter", globalThis.__or.length === 0 && /Hola desde la IA/.test(r1.text));
     globalThis.__orFail = 402; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; globalThis.__specAI = SP; const r2 = await chat(g3, "Hacé una página web para mi app de finanzas Nodo", { level: 50 }), r3 = await chat(g3, "contame algo del ahorro", { level: 50 });
@@ -264,13 +270,13 @@ try {
     t("si se acaba el saldo, la charla también sigue con el modelo gratuito", /Hola desde la IA/.test(r3.text) && !r3.err, r3.text + r3.err);
     delete globalThis.__orFail; delete env.OPENROUTER_KEY_ZAI; delete env.OPENROUTER_KEY_DEEPSEEK; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; const r4 = await chat(g3, "contame otra cosa", { level: 50 });
     t("sin claves configuradas, Calex funciona solo con Cloudflare y no llama a OpenRouter", globalThis.__or.length === 0 && /Hola desde la IA/.test(r4.text));
-    env.OPENROUTER_KEY_ANTHROPIC = "key-haiku-1usd"; env.OR_CHAT_MODEL = "or:anthropic/claude-haiku-5.5"; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; const r5 = await chat(g3, "dame un consejo de ahorro", { level: 50 });
-    t("Claude Haiku se pide con su propia clave (tope de US$ 1)", globalThis.__or[0]?.auth === "Bearer key-haiku-1usd" && globalThis.__or[0].model === "anthropic/claude-haiku-5.5" && r5.model === "Zyra", JSON.stringify(globalThis.__or)); delete env.OPENROUTER_KEY_ANTHROPIC;
+    env.OPENROUTER_KEY_ANTHROPIC = "key-haiku-1usd"; env.OR_CHAT_MODEL = "or:anthropic/claude-haiku-5.5:free"; globalThis.__or = []; globalThis.__gm = []; globalThis.__gq = []; const r5 = await chat(g3, "dame un consejo de ahorro", { level: 50 });
+    t("Claude Haiku se pide con su propia clave (tope de US$ 1)", globalThis.__or[0]?.auth === "Bearer key-haiku-1usd" && globalThis.__or[0].model === "anthropic/claude-haiku-5.5:free" && r5.model === "Zyra", JSON.stringify(globalThis.__or)); delete env.OPENROUTER_KEY_ANTHROPIC;
     delete env.STUDIO_MODEL; delete env.OR_CHAT_MODEL; }
 
   // ---- Gemini y Groq: gratis, con visión, siempre con el nombre Zyra ----
   { const g4 = await guest(); await post("/profile", { name: "Sol", tone: "friendly", avatar: { kind: "mateo" }, consent: { terms: "2026-11", over13: true } }, g4);
-    env.GEMINI_KEY = "gm-test-key"; globalThis.__gm = []; globalThis.__gq = [];
+    env.GEMINI_FREE_MODEL="gemini-3.8-flash"; env.GEMINI_KEY = "gm-test-key"; globalThis.__gm = []; globalThis.__gq = [];
     const mod = env.MODELS; delete env.MODELS; const md = await (await call("/models", {}, g4)).json(); env.MODELS = mod;
     t("todos los modelos se presentan como Zyra", Object.values(md.labels).every((l) => /^Zyra\b/.test(l)) && md.current === "zyra-3", JSON.stringify(md));
     let rg = await chat(g4, "explicame qué es la fotosíntesis", { level: 50 });
@@ -280,7 +286,7 @@ try {
     globalThis.__gmFail = 500; let cf = 0; const antesAI = AI.run; AI.run = async (...a) => { cf++; return antesAI(...a); };
     rg = await chat(g4, "contame otra cosa", { level: 50 }); AI.run = antesAI; delete globalThis.__gmFail;
     t("si el proveedor gratuito falla, responde Cloudflare sin cortar la charla", cf > 0 && /Hola desde la IA/.test(rg.text) && !rg.err && rg.model === "Zyra", rg.text + " " + rg.err);
-    delete env.GEMINI_KEY; env.GROQ_KEY = "gq-test-key"; globalThis.__gq = []; globalThis.__gm = [];
+    delete env.GEMINI_KEY; env.GROQ_FREE_MODEL="openai/gpt-oss-120b"; env.GROQ_KEY = "gq-test-key"; globalThis.__gq = []; globalThis.__gm = [];
     AI.run = async () => { throw new Error("4006: you have used up your daily free allocation"); };
     rg = await chat(g4, "y ahora", { level: 50 }); AI.run = antesAI;
     t("si se agota el cupo de Cloudflare, responde Groq (gratis) y sigue siendo Zyra", globalThis.__gq[0]?.auth === "Bearer gq-test-key" && globalThis.__gq[0].model === "openai/gpt-oss-120b" && /Respuesta de Groq/.test(rg.text) && rg.model === "Zyra", JSON.stringify(globalThis.__gq) + " " + rg.text);
@@ -546,7 +552,24 @@ try {
     const cmdId = "ef".repeat(16); db.prepare("INSERT INTO pc_cmds(id,user_id,tipo,app,texto,estado,creado) VALUES(?,?,?,?,?,?,?)").run(cmdId, uid2, "escribir", "", "hola", "pendiente", Date.now());
     db.prepare("UPDATE pc_cmds SET estado='listo', resultado='Escrito' WHERE id=?").run(cmdId);
     const pl = await (await post("/pc/cmd/pedir", {}, null, { Authorization: "Bearer " + code })).json();
-    t("encargos: lo ya resuelto no se vuelve a entregar", pl.id === null, JSON.stringify(pl)); }
+    t("encargos: lo ya resuelto no se vuelve a entregar", pl.id === null, JSON.stringify(pl));
+    // el agente entiende pedidos naturales: no es literal con «entrá a Google Chrome» ni con «buscá eso»
+    const { urlInicialAgente: ui, contextoAgente: ca } = await import("../src/worker.js");
+    const ej = "entra a google chrome y entra a facebook marketplace y busca eso en la barra";
+    t("agente natural: «entrá a Chrome, Facebook Marketplace, buscá eso» va directo a Marketplace", ui(ej) === "https://www.facebook.com/marketplace/", ui(ej));
+    t("agente natural: solo abrir el navegador no busca la frase entera", ui("abrí Google Chrome") === "https://www.bing.com/" && ui("entrá a chrome") === "https://www.bing.com/", ui("abrí Google Chrome") + " " + ui("entrá a chrome"));
+    t("agente natural: busca solo el tema, sin verbos ni «en la barra»", ui("entrá a chrome y buscá bicicletas rodado 29 en la barra") === "https://www.bing.com/search?q=bicicletas%20rodado%2029", ui("entrá a chrome y buscá bicicletas rodado 29 en la barra"));
+    t("agente natural: «buscá eso» sin tema abre el buscador para usar el contexto", ui("buscá eso en la barra") === "https://www.bing.com/" && ui("buscá eso") === "https://www.bing.com/", ui("buscá eso en la barra"));
+    t("agente natural: sitios por nombre y dominios pedidos", ui("entrá a YouTube a ver videos") === "https://www.youtube.com/" && ui("entrá a lanacion.com.ar y resumí") === "https://lanacion.com.ar/", ui("entrá a YouTube a ver videos") + " " + ui("entrá a lanacion.com.ar y resumí"));
+    const ctxt = ca([{ role: "user", content: "busco un iphone 15 usado" }, { role: "assistant", content: "¿En qué zona?" }, null, { role: "user", content: "  " }]);
+    t("agente natural: la conversación previa se resume para entender «eso»", /Usuario: busco un iphone 15 usado/.test(ctxt) && /Calex: ¿En qué zona\?/.test(ctxt) && !/null|undefined/.test(ctxt), ctxt);
+    // /agente y /tareas son páginas reales para el navegador (lanzador de Auralis) sin romper la API
+    const pg = await call("/agente", { headers: { Accept: "text/html,application/xhtml+xml" } }), pgx = await pg.text();
+    const pgt = await call("/tareas", { headers: { Accept: "text/html" } }), pgtx = await pgt.text();
+    t("páginas: /agente y /tareas sirven la interfaz al navegador (no 404 ni JSON)", pg.status === 200 && pgx.includes("/agente.js") && pgx.includes("Entrar como invitado") && pgt.status === 200 && pgtx.includes("/agente.js") && !/max-age=3600/.test(pg.headers.get("cache-control") || ""), pg.status + " " + pgt.status);
+    const apiT = await call("/tareas", {}, ck), apiA = await call("/agente", {}, ck);
+    t("páginas: la API de /tareas y /agente sigue igual para fetch", apiT.status === 200 && Array.isArray(await apiT.json()) && apiA.status === 404, apiT.status + " " + apiA.status);
+  }
 } catch (e) { t("excepción", false, e.stack); }
 // guía y editor: solo responden
 { db.exec("DELETE FROM hits"); const ck = await guest();
@@ -588,32 +611,45 @@ try {
   const ajeno = await call("/tareas/" + id, { method: "DELETE" }, otro), sin = await call("/tareas");
   t("tareas: solo su dueño las ve o borra", ajeno.status === 404 && sin.status === 401, ajeno.status + " " + sin.status);
 }
-console.log(`\n${pass} correctas, ${bad} fallidas.`); process.exit(bad ? 1 : 0);
+
 
 
 // Calex en la PC: la acción propuesta por la IA se valida
 { const { pcAction } = await import("../src/worker.js"); const ids = new Set([1, 2]);
   const ok = pcAction({ accion: "pulsar", id: 2 }, ids).accion === "pulsar" && pcAction({ accion: "pulsar", id: 9 }, ids).accion === "no_puedo" && pcAction({ accion: "ejecutar", id: 1 }, ids).accion === "no_puedo" && pcAction(null, ids).accion === "no_puedo";
-  console.log((ok ? "PASS" : "FAIL") + " pc: solo acciones y controles permitidos"); if (!ok) process.exitCode = 1; }
+  console.log((ok ? "PASS" : "FAIL") + " pc: solo acciones y controles permitidos"); if (ok) pass++; else bad++; }
 
 // enlaces pegados: solo páginas públicas
 { const { enlaces } = await import("../src/worker.js");
   const ok = JSON.stringify(enlaces("mirá https://example.com/a, y https://example.com/a")) === '["https://example.com/a"]' && ["https://127.0.0.1/x", "https://localhost/x", "https://10.0.0.1", "http://example.com", "https://router.local/", "https://[::1]/", "https://user:p@example.com/", "https://example.com:8443/", "https://intranet/"].every((u) => !enlaces(u).length);
-  console.log((ok ? "PASS" : "FAIL") + " enlaces: solo direcciones públicas por https"); if (!ok) process.exitCode = 1; }
+  console.log((ok ? "PASS" : "FAIL") + " enlaces: solo direcciones públicas por https"); if (ok) pass++; else bad++; }
 
 { const { sitiosPedidos: s } = await import("../src/worker.js");
   const ok = s("entrá a lanacion.com.ar y resumí")[0] === "https://lanacion.com.ar/" && !s("abrí localhost.local ya").length && !s("entra a router.lan").length && !s("hola, qué tal").length;
-  console.log((ok ? "PASS" : "FAIL") + " navegador: solo sitios públicos pedidos"); if (!ok) process.exitCode = 1; }
+  console.log((ok ? "PASS" : "FAIL") + " navegador: solo sitios públicos pedidos"); if (ok) pass++; else bad++; }
 
 { const { sacarHtml: h } = await import("../src/worker.js"); const p = "<!doctype html><html><body>" + "x".repeat(300) + "</body></html>";
   const ok = h("acá va\n```html\n" + p + "\n```") === p && h(p) === p && !h("```html\n<!doctype html><html><body>cortada```") && !h("nada");
-  console.log((ok ? "PASS" : "FAIL") + " tareas: solo páginas completas"); if (!ok) process.exitCode = 1; }
+  console.log((ok ? "PASS" : "FAIL") + " tareas: solo páginas completas"); if (ok) pass++; else bad++; }
 
 { const { IMAGEN_VEDADA: v } = await import("../src/worker.js");
   const ok = v.test("una mujer desnuda") && v.test("porn") && !v.test("un faro al atardecer") && !v.test("logo para una panadería") && !v.test("retrato de un anciano sonriendo");
-  console.log((ok ? "PASS" : "FAIL") + " imagen: filtro de contenido"); if (!ok) process.exitCode = 1; }
+  console.log((ok ? "PASS" : "FAIL") + " imagen: filtro de contenido"); if (ok) pass++; else bad++; }
 
 // nombres propios de los modelos
 { const src = (await import("node:fs")).readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
   const ok = src.includes("Built with Llama") && src.includes("zyra-3") && !/label: "[^"]*(Llama|Mistral|Qwen)/.test(src);
-  console.log((ok ? "PASS" : "FAIL") + " modelos: nombres de Calex y página de licencias"); if (!ok) process.exitCode = 1; }
+  console.log((ok ? "PASS" : "FAIL") + " modelos: nombres de Calex y página de licencias"); if (ok) pass++; else bad++; }
+
+{
+  const {saveAgentTurn}=await import("../src/worker.js");
+  const isolated = new DatabaseSync(":memory:");
+  isolated.exec("CREATE TABLE chats(id TEXT PRIMARY KEY,user_id TEXT,title TEXT,pinned INTEGER,updated INTEGER,messages TEXT)");
+  const E={DB:{prepare(sql){return {bind(...args){const st=isolated.prepare(sql);return {first:()=>st.get(...args),run:()=>({meta:st.run(...args)})}}}}}};
+  const id=await saveAgentTurn(E,"a",null,"Buscar","Primero");
+  t("navegación: otro usuario no puede anexar al historial",await saveAgentTurn(E,"b",id,"Otro","No")===null);
+  t("navegación: conserva el mismo chat",await saveAgentTurn(E,"a",id,"Seguir","Segundo")===id);
+  t("navegación: conserva ambos turnos sin mezclar usuarios",JSON.parse(isolated.prepare("SELECT messages FROM chats").get().messages).map(m=>m.content).join("|")==="Buscar|Primero|Seguir|Segundo");
+  isolated.close();
+}
+console.log({pass,bad}); process.exitCode = bad ? 1 : 0;

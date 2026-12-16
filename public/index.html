@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calex</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxpeoc9p">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/aplicacion.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Calex"><meta name="theme-color" content="#15140f"><meta name="build" content="mxpgzdh0">
 <script>/*SINEMOJI*/
 /* Temas de color precargados (solo colores). Se aplican antes de pintar para que no haya parpadeo. */
 /* App Android: el WebView no trae dictado por voz; la app lo ofrece con su reconocedor nativo (CalexNative) */
@@ -1709,7 +1709,11 @@ async function send(text,o={}){
   setMood(/(ja){2,}|jeje|haha|😂|🤣|😆|chiste/i.test(raw+' '+text)?'funny':'normal',3500);
   if(raw&&ACTRE.test(raw))await connAct(raw,o.depth||0);
 }
-$('row').onsubmit=e=>{e.preventDefault();if(busy){if(CTL)CTL.abort();return}const t=$('q').value.trim();if(!t&&!IMGS.length&&!DOCS.length)return;$('q').value='';$('q').style.height='';send(t||(DOCS.length&&!IMGS.length?'Resume este documento y señala los puntos más importantes.':$('sd').value==='homework'?'Resuelve paso a paso todas las tareas o ejercicios que aparecen en la imagen.':'Describe esta imagen.'))};
+window.calexConversation = {
+  current:()=>chatId,
+  saved:(id)=>{chatId=id;loadHist().catch(()=>{});}
+};
+$('row').onsubmit=e=>{e.preventDefault();if(window.calexNavigationBusy?.())return;if(busy){if(CTL)CTL.abort();return}const t=$('q').value.trim();if(!t&&!IMGS.length&&!DOCS.length)return;if(t&&!IMGS.length&&!DOCS.length&&window.calexAgenteDirecto&&window.calexAgenteDirecto(t)){$('q').value='';$('q').style.height='';return}$('q').value='';$('q').style.height='';send(t||(DOCS.length&&!IMGS.length?'Resume este documento y señala los puntos más importantes.':$('sd').value==='homework'?'Resuelve paso a paso todas las tareas o ejercicios que aparecen en la imagen.':'Describe esta imagen.'))};
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('row').requestSubmit()}};
 $('q').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(160,e.target.scrollHeight)+'px'};
 
