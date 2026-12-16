@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Calex para CalexOS: abre Calex en una ventana propia, como si fuera una app nativa.
+# Uso: calex [web|asistente|agente|tareas]
+set -u
+BASE="${CALEX_URL:-https://calex.federicoreta773.workers.dev}"
+MODO="${1:-web}"
+case "$MODO" in
+  web|principal) RUTA="/"; CLASE="Calex" ;;
+  asistente)     RUTA="/?assist=1&style=siri"; CLASE="CalexAsistente" ;;
+  agente)        RUTA="/agente"; CLASE="CalexAgente" ;;
+  tareas)        RUTA="/tareas"; CLASE="CalexTareas" ;;
+  *)             RUTA="/"; CLASE="Calex" ;;
+esac
+URL="$BASE$RUTA"
+PERFIL="${XDG_DATA_HOME:-$HOME/.local/share}/calexos/perfil-web"
+mkdir -p "$PERFIL"
+for b in chromium chromium-browser google-chrome-stable google-chrome brave-browser brave microsoft-edge-stable vivaldi-stable; do
+  if command -v "$b" >/dev/null 2>&1; then
+    exec "$b" --app="$URL" --class="$CLASE" --user-data-dir="$PERFIL" --no-first-run --no-default-browser-check
+  fi
+done
+if command -v xdg-open >/dev/null 2>&1; then exec xdg-open "$URL"; fi
+echo "Calex: no se encontró un navegador. Instale chromium: sudo pacman -S --needed chromium" >&2
+exit 1
