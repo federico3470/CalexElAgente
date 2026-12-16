@@ -1455,7 +1455,11 @@ export default {
       if (url.pathname.startsWith("/connectors")) { const cc = await connCtx(env, user, req); if (!cc) return json({ error: "Los conectores no están activados en este servidor" }, 503); const r = await CN.handle(req, url, cc, SEC); if (r) return r; }
       const apiPaths = /^\/(config|warm|gpu|modes|models|profile|chats|memory|chat|agente|account|remote|cloud|stt|pc|imagen|tareas)(\/|$)/;
       if (apiPaths.test(url.pathname)) return await api(req, env, url, user);
-      const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+      const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers);
+      // recursos estáticos: revalidación rápida en HTML/código de arranque; caché de una hora para JS, CSS, imágenes y descargas
+      const p = url.pathname, doc = p === "/" || p === "/index.html" || p === "/sw.js" || p === "/manifest.json" || p === "/iphone.html" || p === "/descargas/version.json";
+      if (!doc && r.ok && (req.method === "GET" || req.method === "HEAD")) h.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+      for (const [k, v] of Object.entries(SEC)) h.set(k, v);
       return new Response(r.body, { status: r.status, headers: h });
     } catch (e) { console.error("dot error:", e && e.stack ? e.stack : e); return json({ error: "Error del servidor" }, 500); }
   },
