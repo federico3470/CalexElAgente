@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Calex para CalexOS: abre Calex en una ventana propia, como si fuera una app nativa.
+# Calex para Auralis OS: abre Calex en una ventana propia, como si fuera una app nativa.
 # Uso: calex [web|asistente|agente|tareas]
 set -u
 BASE="${CALEX_URL:-https://calex.federicoreta773.workers.dev}"
 MODO="${1:-web}"
+EXTRA=()
 case "$MODO" in
   web|principal) RUTA="/"; CLASE="Calex" ;;
-  asistente)     RUTA="/?assist=1&style=siri"; CLASE="CalexAsistente" ;;
+  asistente)     RUTA="/?assist=1&style=siri"; CLASE="CalexAsistente"; EXTRA=(--window-size="${CALEX_ASIST_W:-460},${CALEX_ASIST_H:-760}") ;;
   agente)        RUTA="/agente"; CLASE="CalexAgente" ;;
   tareas)        RUTA="/tareas"; CLASE="CalexTareas" ;;
   *)             RUTA="/"; CLASE="Calex" ;;
@@ -16,7 +17,7 @@ PERFIL="${XDG_DATA_HOME:-$HOME/.local/share}/calexos/perfil-web"
 mkdir -p "$PERFIL"
 for b in chromium chromium-browser google-chrome-stable google-chrome brave-browser brave microsoft-edge-stable vivaldi-stable; do
   if command -v "$b" >/dev/null 2>&1; then
-    exec "$b" --app="$URL" --class="$CLASE" --user-data-dir="$PERFIL" --no-first-run --no-default-browser-check
+    exec "$b" --app="$URL" --class="$CLASE" --user-data-dir="$PERFIL" --no-first-run --no-default-browser-check "${EXTRA[@]}"
   fi
 done
 if command -v xdg-open >/dev/null 2>&1; then exec xdg-open "$URL"; fi
